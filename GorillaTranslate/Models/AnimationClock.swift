@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import QuartzCore
 import SwiftUI
 
@@ -53,7 +54,7 @@ class AnimationClock: ObservableObject {
         lastDate = .now
         let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
         link.preferredFrameRateRange = CAFrameRateRange(
-            minimum: frameRate >= 120 ? 80 : 30,
+            minimum: frameRate >= 120 ? 80 : min(30, Float(frameRate)),
             maximum: Float(frameRate),
             preferred: Float(frameRate)
         )
@@ -72,29 +73,40 @@ class AnimationClock: ObservableObject {
 
 // Ownership stays in the parent; only this small rendering surface observes ticks.
 struct ClockDrivenContent<Content: View>: View {
-    @ObservedObject var clock: AnimationClock
+    let clock: AnimationClock
     var running = true
     @ViewBuilder var content: (TimeInterval) -> Content
     @Environment(\.scenePhase) private var scenePhase
     @State private var consumerID = UUID()
+    @State private var elapsed: TimeInterval?
+
+    private var isRunning: Bool { running && scenePhase == .active }
 
     var body: some View {
-        content(clock.elapsed)
+        let ticks = isRunning ? clock.$elapsed.eraseToAnyPublisher()
+            : Empty<TimeInterval, Never>().eraseToAnyPublisher()
+        content(elapsed ?? clock.elapsed)
+            .onReceive(ticks) { elapsed = $0 }
             .onAppear { sync() }
-            .onChange(of: running) { _, _ in sync() }
-            .onChange(of: scenePhase) { _, _ in sync() }
+            .onChange(of: isRunning) { _, _ in sync() }
             .onDisappear { clock.release(consumerID) }
     }
 
     private func sync() {
-        if running && scenePhase == .active { clock.acquire(consumerID) }
-        else { clock.release(consumerID) }
+        if isRunning {
+            elapsed = clock.elapsed
+            clock.acquire(consumerID)
+        } else {
+            if elapsed == nil { elapsed = clock.elapsed }
+            clock.release(consumerID)
+        }
     }
 }
 
 // Sweep at the original cadence; while the band is invisible, wake only for
 // the next sweep instead of redrawing the same transparent layer every frame.
 struct SheenTimelineSchedule: TimelineSchedule {
+    var frameRate: Double = 120
     private let sweepDuration = 5.0
     private let pauses = [2.2, 4.6, 1.4, 3.4, 2.8, 5.2, 1.8]
 
@@ -114,7 +126,7 @@ struct SheenTimelineSchedule: TimelineSchedule {
     }
 
     func entries(from startDate: Date, mode: Mode) -> AnySequence<Date> {
-        let interval = mode == .lowFrequency ? 1.0 / 30.0 : 1.0 / 120.0
+        let interval = 1 / (mode == .lowFrequency ? min(30, frameRate) : frameRate)
         return AnySequence {
             var next = startDate
             return AnyIterator {

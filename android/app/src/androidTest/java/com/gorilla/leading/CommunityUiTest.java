@@ -1,6 +1,10 @@
 package com.gorilla.leading;
 
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -12,6 +16,7 @@ import android.content.Context;
 import androidx.activity.BackEventCompat;
 import androidx.activity.OnBackPressedCallback;
 import androidx.test.core.app.ActivityScenario;
+import androidx.core.content.FileProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import org.json.JSONObject;
@@ -41,6 +46,16 @@ public class CommunityUiTest {
         if(view instanceof TextView && ((TextView)view).getText().toString().equals(text))return view;
         if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++){
             View found=findText(((ViewGroup)view).getChildAt(i),text);if(found!=null)return found;
+        }
+        return null;
+    }
+
+    private static View findDescription(View view, String first, String second) {
+        CharSequence label=view.getContentDescription();
+        if(first.equals(label)||second.equals(label))return view;
+        if(view instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++){
+            View found=findDescription(group.getChildAt(i),first,second);
+            if(found!=null)return found;
         }
         return null;
     }
@@ -141,13 +156,13 @@ public class CommunityUiTest {
             scenario.onActivity(activity->{
                 ViewGroup bar=(ViewGroup)field(activity,"tabBar");
                 ViewGroup tabs=(ViewGroup)bar.getChildAt(bar.getChildCount()-1);
-                tabs.getChildAt(0).performClick();
+                tabs.getChildAt(1).performClick();
             });
             SystemClock.sleep(400);
             scenario.onActivity(activity->{
                 assertEquals("home",field(activity,"screen"));assertSame(originalBar[0],field(activity,"tabBar"));
-                assertEquals(0f,((View)field(activity,"tabPill")).getTranslationX(),.5f);
                 ViewGroup bar=(ViewGroup)field(activity,"tabBar");
+                assertEquals(bar.getWidth()/3,((View)field(activity,"tabPill")).getTranslationX(),.5f);
                 ViewGroup tabs=(ViewGroup)bar.getChildAt(bar.getChildCount()-1);
                 tabs.getChildAt(2).performClick();
             });
@@ -156,9 +171,25 @@ public class CommunityUiTest {
                 assertEquals("settings",field(activity,"screen"));assertSame(originalBar[0],field(activity,"tabBar"));
                 ViewGroup bar=(ViewGroup)field(activity,"tabBar");
                 assertEquals((bar.getWidth()/3)*2f,((View)field(activity,"tabPill")).getTranslationX(),1f);
-                ((ViewGroup)bar.getChildAt(bar.getChildCount()-1)).getChildAt(0).performClick();
+                ((ViewGroup)bar.getChildAt(bar.getChildCount()-1)).getChildAt(1).performClick();
             });
-            scenario.onActivity(activity->findText((View)field(activity,"body"),"使用須知").performClick());
+            scenario.onActivity(activity->{
+                View entry=findDescription((View)field(activity,"content"),"泊車互助","Parking community");
+                assertNotNull(entry);
+                entry.performClick();
+                View controls=(View)field(activity,"headerActions");
+                View gear=findDescription(controls,"車牌與提醒設定","Plates and reminder settings");
+                assertNotNull("The community gear belongs in its top-right toolbar",gear);
+                assertTrue(gear.performClick());
+                assertEquals("communitySettings",field(activity,"screen"));
+            });
+            scenario.onActivity(activity->{
+                activity.getOnBackPressedDispatcher().onBackPressed();
+                assertEquals("community",field(activity,"screen"));
+                View notice=findText((View)field(activity,"body"),"使用須知");
+                assertNotNull(notice);
+                ((View)notice.getParent()).performClick();
+            });
             capture("notice-dialog");
             InstrumentationRegistry.getInstrumentation().getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
         }
@@ -198,4 +229,54 @@ public class CommunityUiTest {
         foreign.packageName=context.getPackageName();foreign.setLongVersionCode(version+1);
         try{AppUpdates.checkPackage(installed,foreign,context.getPackageName(),version+1);fail("Foreign signing certificate accepted");}catch(Exception expected){}
     }
+    @Test public void communityPhotoRecognisesPlateAndWaitsForConfirmation() throws Exception {
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+            final File[] photo=new File[1];
+            scenario.onActivity(activity->{
+                try {
+                    View entry=findDescription((View)field(activity,"content"),"泊車互助","Parking community");
+                    assertNotNull(entry);
+                    entry.performClick();
+                    File folder=new File(activity.getCacheDir(),"parking-capture");
+                    assertTrue(folder.isDirectory()||folder.mkdirs());
+                    photo[0]=File.createTempFile("ocr-fixture-",".jpg",folder);
+                    Bitmap image=Bitmap.createBitmap(1200,420,Bitmap.Config.ARGB_8888);
+                    Canvas canvas=new Canvas(image);
+                    canvas.drawColor(Color.WHITE);
+                    Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+                    paint.setColor(Color.BLACK);
+                    paint.setTypeface(Typeface.create(Typeface.MONOSPACE,Typeface.BOLD));
+                    paint.setTextSize(180);
+                    paint.setTextAlign(Paint.Align.CENTER);
+                    canvas.drawText("AB 1234",600,275,paint);
+                    try(FileOutputStream stream=new FileOutputStream(photo[0])){
+                        assertTrue(image.compress(Bitmap.CompressFormat.JPEG,95,stream));
+                    }finally{image.recycle();}
+                    var uri=FileProvider.getUriForFile(activity,activity.getPackageName()+".updates",photo[0]);
+                    ((CommunityScanner)field(activity,"communityScanner")).readPhoto(uri,photo[0]::delete);
+                }catch(java.io.IOException error){throw new AssertionError(error);}
+            });
+            final boolean[] found={false};
+            long end=SystemClock.elapsedRealtime()+15_000;
+            while(!found[0]&&SystemClock.elapsedRealtime()<end){
+                scenario.onActivity(activity->{
+                    View body=(View)field(activity,"body");
+                    View result=findDescription(body,"確認 AB1234","Confirm AB1234");
+                    found[0]=result!=null&&result.isShown();
+                });
+                if(!found[0])SystemClock.sleep(200);
+            }
+            assertTrue("ML Kit should produce a tappable plate candidate",found[0]);
+            assertFalse("The private capture is deleted after decoding",photo[0].exists());
+            scenario.onActivity(activity->{
+                assertEquals("community",field(activity,"screen"));
+                View body=(View)field(activity,"body");
+                View live=findDescription(body,"返回即時掃描","Return to live scanning");
+                assertNotNull(live);
+                assertTrue(live.performClick());
+                assertNull(findDescription(body,"確認 AB1234","Confirm AB1234"));
+            });
+        }
+    }
+
 }

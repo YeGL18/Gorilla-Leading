@@ -1,6 +1,6 @@
 /* Gorilla Leading localization, generated and checked locally. */
 "繼續探測" = "Wciąż wykrywam";
-"已完成" = "Gotowe";
+"已完成" = "Zakończono";
 "手動停車點" = "Ręczny punkt parkowania";
 "左" = "W lewo";
 "地址膠囊 BorderBeam" = "Adres Kapsuła BorderBeam";
@@ -10,11 +10,11 @@
 "Parking Lots" = "Parkingi";
 "提升縮放" = "Podnieś i powiększ";
 "自動聲線" = "Automatyczny głos";
-"連結後可用 Apple 登入目前帳戶，保留已綁定車牌及對話。" = "Po połączeniu użyj Apple, aby zalogować się na to konto, zachowując połączone tablice i rozmowy.";
+"連結後可用 Apple 登入目前帳戶，保留已綁定車牌及對話。" = "Po powiązaniu możesz logować się na to konto przez Apple, zachowując numery rejestracyjne i rozmowy.";
 "Data & Diagnostics" = "Dane i diagnostyka";
 "開啟後地圖視角更新更流暢，但會增加耗電。關閉後更新頻率降低，延長電池壽命。" = "Po włączeniu aktualizacje widoku mapy są płynniejsze, ale zwiększają zużycie baterii. Po wyłączeniu częstotliwość aktualizacji jest zmniejszana, aby wydłużyć żywotność baterii.";
 "輸入航班編號，查看航司的客運大樓、值機櫃位及建議落客區。" = "Wprowadź numer lotu, aby znaleźć terminal linii lotniczej, przejścia odprawy i sugerowaną strefę zrzutu.";
-"修正樓層" = "Prawidłowa Podłoga";
+"修正樓層" = "Popraw piętro";
 "排程規劃" = "Planowanie harmonogramu";
 "將「%@」的 %d 次記錄合併到「%@」？相同樓層的名稱以所選停車場為準。" = "Scal %2$d odwiedzin z „%1$@” do „%3$@”? Istniejące nazwy pięter w wybranym obszarze mają pierwszeństwo.";
 "拍照後自動使用 LLM 識別" = "Rozpoznaj z LLM po zrobieniu zdjęcia";
@@ -25,7 +25,7 @@
 "The backup could not be read. No data was changed." = "Nie można było odczytać kopii zapasowej. Żadne dane nie zostały zmienione.";
 "卡爾曼濾波對比測試" = "Porównanie Filtrów Kalmana";
 "最後見到：%@" = "Ostatnio widziany: %@";
-"Gorilla 記憶" = "Pamięć Goryla";
+"Gorilla 記憶" = "Notatki Gorilla";
 "Could Not Create Card" = "Nie Można Utworzyć Karty";
 "未納入校準" = "Wykluczone z kalibracji";
 "示範行程" = "Podróż demonstracyjna";
@@ -59,7 +59,7 @@
 "Expanded" = "Rozszerzony";
 "開始使用" = "Zacznij";
 "起點樓層" = "Piętro startowe";
-"上圈" = "Ostatnie okrążenie";
+"上圈" = "Poprzednie okrążenie";
 "淺水灣 · 示範位置" = "Repulse Bay · Lokalizacja demonstracyjna";
 "已綁定" = "Powiązany";
 "Settings" = "Ustawienia";
@@ -79,7 +79,7 @@
 "暫未能直接開啟入錶易。已安裝的話，請開啟入錶易繳費；未安裝可前往 App Store。" = "Nie można otworzyć HKeMeter. Jeśli jest zainstalowany, otwórz go, aby zapłacić; w przeciwnym razie pobądź go z App Store.";
 "只顯示合適範圍內的泊位，狀態、車型與路線都留在地圖上。" = "Zobacz odpowiednie przestrzenie, dostępność, typy pojazdów i trasy bezpośrednio na mapie.";
 "確定要刪除此停車點嗎？刪除後會放入「最近刪除」，7 日內可以還原。" = "Usunąć ten punkt parkingowy? Możesz przywrócić go z Ostatnio usuniętych w ciągu 7 dni.";
-"Match Radius" = "Promień dopasowania";
+"Match Radius" = "Promień tego samego miejsca";
 "膠囊" = "Kapsułka";
 "日出後" = "Poranek";
 "樣本不足" = "Za mało próbek";
@@ -93,22 +93,22 @@
 "是，調整為「%@」" = "Tak, zmień na „%@”";
 "台北101" = "Tajpej 101";
 "+%lld" = "+%lld";
-"所有已綁定者共用同一條對話。推送不代表對方已閱讀，仍可在對話內查看。" = "Wszyscy powiązani z talerzem dzielą tę samą rozmowę. Powiadomienie push nie oznacza, że zostało przeczytane; wiadomości pozostają dostępne w rozmowie.";
+"所有已綁定者共用同一條對話。推送不代表對方已閱讀，仍可在對話內查看。" = "Wszyscy powiązani z numery rejestracyjnem dzielą tę samą rozmowę. Powiadomienie push nie oznacza, że zostało przeczytane; wiadomości pozostają dostępne w rozmowie.";
 "停車場資訊" = "Informacje o parkingu";
 "試聽逗留" = "Podgląd Pobytu";
 "當前狀態：" = "Aktualny status:";
 "附近咪錶位，未到埗先看見" = "Zobacz pobliskie liczniki przed przyjazdem";
 "—" = "—";
-"此車牌目前沒有可接收提醒的用戶。" = "Żaden użytkownik nie może obecnie otrzymywać przypomnień dla tego talerza.";
+"此車牌目前沒有可接收提醒的用戶。" = "Żaden użytkownik nie może obecnie otrzymywać przypomnień dla tego numer rejestracyjnya.";
 "快捷指令設定步驟：" = "Kroki konfiguracji skrótów:";
 "撳車牌結果確認；即時結果會保留約 4 秒。" = "Stuknij wynik tablicy, aby potwierdzić. Wyniki na żywo pozostają przez około 4 sekundy.";
 "高度曲線" = "Krzywa wysokości";
-"LLM 識別中..." = "LLM Rozpoznający...";
+"LLM 識別中..." = "Rozpoznawanie przez LLM...";
 "Liquid Glass + Rotate" = "Płynne szkło + Obróć";
 "啟動動畫" = "Uruchom Animację";
 "最終高度" = "Ostateczna wysokość";
 "Now" = "Teraz";
-"LLM 識別結果" = "Wynik LLM";
+"LLM 識別結果" = "Wynik rozpoznawania LLM";
 "照片中偵測到樓層資訊" = "Informacje o podłodze wykryte na zdjęciu";
 "四" = "Czw";
 "Peak G" = "Szczytowa siła G";
@@ -135,7 +135,7 @@
 "相機未開啟或此裝置不支援即時辨識，仍可手動輸入。" = "Kamera jest wyłączona lub rozpoznawanie na żywo nie jest dostępne na tym urządzeniu. Nadal możesz wprowadzić tabliczkę ręcznie.";
 "地址文字" = "Tekst adresu";
 "空格" = "Przestrzeń";
-"相機權限未開啟，可在設定啟用或手動輸入車牌。" = "Dostęp do kamery jest wyłączony. Włącz to w Ustawieniach lub wprowadź tabliczkę ręcznie.";
+"相機權限未開啟，可在設定啟用或手動輸入車牌。" = "Dostęp do aparatu jest wyłączony. Włącz go w Ustawieniach lub wpisz numer rejestracyjny ręcznie.";
 "第 %lld 頁，共 %lld 頁" = "Strona %lld z %lld";
 "系統模型尚未準備好，請稍後再試或使用快捷指令。" = "Model systemu nie jest gotowy. Spróbuj ponownie później lub użyj skrótów.";
 "適用車型未知" = "Nieznana kwalifikowalność pojazdu";
@@ -185,7 +185,7 @@
 "背景效果" = "Efekt Tła";
 "氣壓" = "Ciśnienie barometryczne";
 "#%lld" = "#%lld";
-"未能讀到完整車牌，請拉近重拍或手動輸入。" = "Nie mogłem odczytać całego talerza. Zrób bliższe zdjęcie lub wprowadź je ręcznie.";
+"未能讀到完整車牌，請拉近重拍或手動輸入。" = "Nie udało się odczytać całego numeru rejestracyjnego. Zrób zdjęcie z bliższej odległości lub wpisz numer ręcznie.";
 "手動" = "Podręcznik";
 "入場時間" = "Godzina wjazdu";
 "預設使用固定連線服務，毋須輸入網址。此處只供自訂服務；更換服務後需要重新登入。" = "Usługa stała jest używana domyślnie, bez wymaganego adresu URL. Ta opcja jest dla niestandardowej usługi. Zmiana usług wymaga ponownego zalogowania się.";
@@ -204,7 +204,7 @@
 "Next Event" = "Następne Wydarzenie";
 "Trip Details" = "Szczegóły wycieczki";
 "Restore could not start. No data was changed." = "Przywracanie nie może się uruchomić. Żadne dane nie zostały zmienione.";
-"對準完整車牌。" = "Celuj w kompletny talerz.";
+"對準完整車牌。" = "Umieść całą tablicę rejestracyjną w kadrze.";
 "主頁 compact 44h·270w" = "Dom kompaktowy 44h·270w";
 "登入查看提醒" = "Zaloguj się, aby wyświetlić przypomnienia";
 "推送通知" = "Powiadomienia push";
@@ -226,7 +226,7 @@
 "暫無地址叢集。" = "Brak klastrów adresowych.";
 "黎明前" = "Przed świtem";
 "最近一次預測" = "Najnowsze prognozy";
-"儲存車牌草稿" = "Zapisz projekt płyty";
+"儲存車牌草稿" = "Zapisz numer jako wersję roboczą";
 "最新" = "Najnowszy";
 "服務不支援此操作，請先更新 Windows 後端。" = "Ta operacja nie jest obsługiwana przez serwis. Najpierw zaktualizuj backend systemu Windows.";
 "本次行程 · 即時" = "Aktualna podróż · Na żywo";
@@ -240,7 +240,7 @@
 "開車到達" = "Przyjechałem samochodem";
 "3B 模型分析偵測到樓層資訊" = "Wykryto informacje o podłodze modelu 3B";
 "是，切換到「" = "Tak, przełącz się na \"";
-"A new place becomes active after a qualifying stay. Future visits match the nearest active place within its radius; inactive places do not match." = "Nowe miejsce staje się aktywne po kwalifikującym się pobycie. Przyszłe wizyty pasują do najbliższego aktywnego miejsca w jego promieniu; nieaktywne miejsca nie pasują.";
+"A new place becomes active after a qualifying stay. Future visits match the nearest active place within its radius; inactive places do not match." = "Jeden pobyt o wybranej długości w nierozpoznanym miejscu pozwala je zapamiętać. Następna wizyta jest przypisywana do najbliższego zapamiętanego punktu w promieniu. Wybierz „Nigdy”, aby rozpoznawanie nie wygasało.";
 "Name" = "Imię";
 "氣壓樣本" = "Próbki barometryczne";
 "選擇女聲並按下載圖標，可下載增強或優質版本。無需開啟 VoiceOver。" = "Wybierz kobiecy głos i dotknij jego ikony pobierania, aby uzyskać jakość ulepszoną lub premium. Nie musisz włączać funkcji VoiceOver.";
@@ -259,7 +259,7 @@
 "樓層探測觸發" = "Wyzwalacz Wykrywania Podłogi";
 "未見到任何車載藍牙裝置。手機同架車藍牙連住之後，呢度會自動出現。" = "Nie widziano jeszcze żadnych samochodowych urządzeń Bluetooth. Pojawiają się tutaj, gdy telefon połączy się z Bluetooth Twojego samochodu.";
 "24:00" = "24:00";
-"咪錶狀態" = "Status licznika";
+"咪錶狀態" = "Stan miejsca parkingowego";
 "查看提醒對話" = "Wyświetl rozmowy z przypomnieniem";
 "泊車辨識測試 (LLM)" = "Test rozpoznawania parkowania (LLM)";
 "• 默認：GPS 每秒更新，數字直接跳到新值" = "• Standard: GPS aktualizuje się raz na sekundę; liczby przeskakują do nowej wartości";
@@ -276,7 +276,7 @@
 "日" = "Słońce";
 "正在登記手機推送…" = "Rejestrowanie powiadomień push...";
 "主 APP 氣壓計狀態" = "Główny status altomierza aplikacji";
-"對準完整車牌，辨識結果會顯示喺下方。" = "Celuj w kompletny talerz. Wyniki uznania pojawiają się poniżej.";
+"對準完整車牌，辨識結果會顯示喺下方。" = "Umieść całą tablicę rejestracyjną w kadrze. Wyniki pojawią się poniżej.";
 "Gorilla Leading 應用程式圖示，配合定位、咪錶和時速功能" = "Ikona Gorilla Leading z lokalizacją, parkometrami i prędkością";
 "下載後返回 App，再按「試聽相機提醒」。若沒有適用女聲，只會播放兩聲提示音。" = "Po pobraniu wróć do aplikacji i przejrzyj alert aparatu. Bez kompatybilnego kobiecego głosu odtwarzany jest tylko dwutonowy alert.";
 "自由輸入文字" = "Napisz własną wiadomość";
@@ -310,10 +310,10 @@
 "帳號" = "Konto";
 "停車記錄" = "Historia parkowania";
 "預測: %@" = "Przewidywanie: %@";
-"對準完整車牌；可拉近鏡頭，或按「拍照辨識」。" = "Celuj w kompletny talerz. Zbliż się lub użyj funkcji Rozpoznaj ze zdjęcia.";
+"對準完整車牌；可拉近鏡頭，或按「拍照辨識」。" = "Umieść całą tablicę rejestracyjną w kadrze. Przybliż obraz lub użyj rozpoznawania ze zdjęcia.";
 "默認+滾動" = "Standard + Rolka";
 "Trip Date" = "Data Podróży";
-"Short completed stops are excluded from the timeline. Parking memory and its arrival timer remain immediate." = "Krótkie zakończone przystanki są wyłączone z osi czasu. Pamięć parkingowa i jej licznik przylotów pozostają natychmiastowe.";
+"Short completed stops are excluded from the timeline. Parking memory and its arrival timer remain immediate." = "Po wyjściu w historii pozostają postoje trwające co najmniej tyle, ile ustawiono. Trwający postój może pojawić się tymczasowo. Po osiągnięciu minimum zachowuje pierwotną godzinę przybycia. Czas parkowania jest liczony oddzielnie od wjazdu.";
 "最多 8 個字元，空格亦計算在內。不提供 I、O、Q。" = "Do 8 znaków, w tym spacje. I, O i Q nie są dostępne.";
 "此對話已過期，或你已無法存取。" = "Ta rozmowa wygasła lub nie jest już dostępna.";
 "刪除帳號與資料" = "Usuń konto i dane";
@@ -327,7 +327,7 @@
 "連線失敗，請檢查區域網絡及防火牆" = "Połączenie nie powiodło się. Sprawdź sieć lokalną i zaporę sieciową.";
 "對方：" = "Inne: ";
 "未能取得路線" = "Trasa niedostępna";
-"Nearby consecutive visits can be joined across a short gap. Raw events remain available and changing these rules does not delete records or photos." = "Pobliskie kolejne wizyty mogą być połączone przez krótką przerwę. Surowe wydarzenia pozostają dostępne, a zmiana tych zasad nie powoduje usunięcia rekordów ani zdjęć.";
+"Nearby consecutive visits can be joined across a short gap. Raw events remain available and changing these rules does not delete records or photos." = "Jeśli wyjdziesz o 14:00 i wrócisz w to samo miejsce o 14:10, przerwa wynosi 10 minut. W ramach limitu oś czasu może pokazać jedną wizytę. Oba oryginalne wpisy pozostają dostępne.";
 "資料來源與使用條款" = "Źródła i terminy danych";
 "等待行車" = "Oczekiwanie na jazdę";
 "相對高度" = "Względna wysokość";
@@ -345,7 +345,7 @@
 "泊車計時" = "Zegar parkowania";
 "橫向" = "Boczny";
 "拍照後自動識別車位號、樓層、區域代碼" = "Automatyczne rozpoznanie numeru miejsca parkingowego, piętra i numeru kierunkowego po zdjęciu";
-"光球" = "Kula";
+"光球" = "Świetlne kule";
 "識別方式：OCR (On-Device)" = "Metoda: OCR (na urządzeniu)";
 "參考高度" = "Wysokość odniesienia";
 "隱藏時速數字" = "Ukryj numer prędkości";
@@ -391,7 +391,7 @@
 "跟隨行程位置" = "Podążaj za pozycją podróży";
 "已核對客運大樓及值機櫃位；落客區位置仍待核實，請依現場指示。" = "Terminal i przejścia odprawy zostały sprawdzone. Miejsca odbioru nie są jeszcze zweryfikowane; podążaj za znakami na lotnisku.";
 "停車場名稱" = "Nazwa parkingu";
-"由你決定 Gorilla 可以看見甚麼" = "Ty decydujesz, do czego Gorilla może uzyskać dostęp";
+"由你決定 Gorilla 可以看見甚麼" = "Ty decydujesz, do czego Gorilla ma dostęp";
 "右" = "W prawo";
 "落客區待核實" = "Strefa zrzutu niezweryfikowana";
 "Restore failed. The safety copy has been retained." = "Przywracanie nie powiodło się. Kopia bezpieczeństwa została zachowana.";
@@ -402,7 +402,7 @@
 "開始路線模擬" = "Rozpocznij symulację trasy";
 "Replace Current Data" = "Zastąp bieżące dane";
 "相機提醒" = "Alerty z kamery";
-"自動切換（Toast）" = "Automatyczny przełącznik (Toast)";
+"自動切換（Toast）" = "Automatyczna zmiana (powiadomienie)";
 "Share Car Card" = "Udostępnij kartę samochodową";
 "純速度" = "Tylko Prędkość";
 "實時感測" = "Wykrywanie na żywo";
@@ -416,7 +416,7 @@
 "已學習！" = "Nauczyłem się!";
 "搜尋半徑" = "Promień wyszukiwania";
 "附近停車場" = "Pobliskie parkingi";
-"樓層探測" = "Wykrywanie podłogi";
+"樓層探測" = "Wykrywanie piętra";
 "提醒服務尚未設定，請稍後再試。" = "Usługa przypomnienia nie jest skonfigurowana. Spróbuj ponownie później.";
 "連接電腦" = "Połącz się z komputerem";
 "未識別樓層" = "Podłoga nie jest zidentyfikowana";
@@ -427,7 +427,7 @@
 "圖片已複製到剪貼簿。\n請按動作按鈕執行「%@」快捷指令。" = "Obraz skopiowany do schowka.\nNaciśnij przycisk akcji, aby uruchomić skrót \"%@\".";
 "可直接識別圖片" = "Dostępne rozpoznawanie obrazu";
 "嗶嗶 + 限速及單位" = "Sygnał + limit i jednostka";
-"波段" = "Sprzęt";
+"波段" = "Bieg";
 "≥ 85% 信心度" = "≥ 85% pewności";
 "Journey" = "Podróż";
 "車型及泊車限制以現場標誌為準" = "Sprawdź znaki na miejscu pod kątem ograniczeń dotyczących pojazdów i parkowania";
@@ -436,7 +436,7 @@
 "氣壓計只能量度高度變化。起點預設為地面；若已在停車場內開始探測，請選擇實際起點樓層。" = "Barometr mierzy zmiany wysokości, a nie piętra bezwzględne. Poziom początkowy jest domyślnie ustawiony na poziomie gruntu. Jeśli wykrywanie rozpoczęło się na parkingu, wybierz rzeczywistą podłogę początkową.";
 "%lf, %lf" = "%lf, %lf";
 "合併保留每次停車的位置、時間及樓層，並沿用所選停車場的名稱與自訂範圍。" = "Łączenie zachowuje lokalizację, czas i piętro każdej wizyty. Nazwa wybranego miejsca parkingowego i niestandardowa granica są zachowane.";
-"暫無動作" = "Brak aktualnych działań";
+"暫無動作" = "Nie wykryto manewru";
 "Performance Check" = "Kontrola wydajności";
 "加速" = "Przyśpieszyć";
 "停止模擬" = "Zatrzymaj symulację";
@@ -453,7 +453,7 @@
 "平滑滾動" = "Gładka rolka";
 "0" = "0";
 "選擇車位照片" = "Wybierz zdjęcie parkingowe";
-"只顯示附近且狀態有效的空置咪錶" = "Pokazuje tylko pobliskie wolne liczniki z aktualnym statusem";
+"只顯示附近且狀態有效的空置咪錶" = "Pokazuje tylko pobliskie wolne miejsca z parkometrem i aktualnymi danymi o zajętości.";
 "已泊好" = "Zaparkowano";
 "記錄停車位置、樓層、時間、相片與停車場。" = "Pamiętaj, gdzie zaparkowałeś, w tym piętro, godzinę, zdjęcia i parking.";
 "未有任何停車點記錄" = "Brak rekordów miejsc parkingowych";
@@ -463,8 +463,8 @@
 "6" = "6";
 "否，不是這裡" = "Nie, nie tutaj";
 "左右滑動切換照片，圖片抽離、層級處理、ease-in/out 動畫" = "Przesuń palcem w lewo/prawo, aby przełączyć zdjęcia; ekstrakcja karty, warstwowanie, animacja łatwego włączenia/wyjściowania";
-"泊車記憶按鈕" = "Park";
-"已開車（未離場）" = "Prowadzenie pojazdu (nie odjechał)";
+"泊車記憶按鈕" = "Parkowanie";
+"已開車（未離場）" = "Jazda (jeszcze na parkingu)";
 "4. Liquid Glass + Pulse Only" = "4. Płynne szkło + tylko impuls";
 "海拔變化" = "Zmiana wysokości";
 "命名停車場" = "Nazwa parkingu";
@@ -479,14 +479,14 @@
 "4. 「拷貝至剪貼簿」→ 選「圖像描述」結果" = "4. Skopiuj opis obrazu do schowka";
 "Replace Current Data?" = "Zastąpić Bieżące Dane?";
 "歸納樓層" = "Podłogi Obiektu";
-"Minimum Visit Length" = "Minimalna długość wizyty";
-"時程" = "Oś czasu";
+"Minimum Visit Length" = "Minimalny czas zapisywanej wizyty";
+"時程" = "Cykl dobowy";
 "一般車輛" = "Pojazdy ogólne";
 "已保存" = "Zapisane";
 "LiveActivity.minute.short" = "Min";
 "Replay Storage Limits" = "Zachowanych jest co najwyżej 100 podróży i 60 000 próbek. Starsze ukończone podróże są najpierw usuwane po osiągnięciu limitu pamięci.";
 "A" = "A";
-"先設定自己駕駛的車牌，亦可略過，直接幫其他車主發提醒。相同車牌可以多人綁定，所有綁定者共用提醒對話。" = "Ustaw tablicę, którą prowadzisz, lub pomiń to, aby wysyłać przypomnienia do innych kierowców. Wiele osób może połączyć ten sam talerz i dzielić się jego rozmowami z przypomnieniem.";
+"先設定自己駕駛的車牌，亦可略過，直接幫其他車主發提醒。相同車牌可以多人綁定，所有綁定者共用提醒對話。" = "Dodaj numer pojazdu, którym jeździsz, lub pomiń ten krok, aby wysyłać przypomnienia innym kierowcom. Osoby z tym samym powiązanym numerem współdzielą rozmowy z przypomnieniami.";
 "Windows 電腦" = "Komputer z systemem Windows";
 "香港慣例" = "Styl podłogi w Hongkongu";
 "原有音效" = "Oryginał";
@@ -502,10 +502,10 @@
 "純黑背景 + 金色點綴，時速超過 100 km/h 時金色變為橙紅色" = "Czarne tło ze złotymi akcentami, zmieniające się w pomarańczowo-czerwony powyżej 100 km/h.";
 "G" = "G";
 "根據過往習慣判斷" = "Na podstawie przeszłych nawyków";
-"相片辨識未完成，請重拍或手動輸入。" = "Rozpoznawanie zdjęć było niekompletne. Zrób kolejne zdjęcie lub wprowadź tabliczkę ręcznie.";
+"相片辨識未完成，請重拍或手動輸入。" = "Nie udało się odczytać całego numeru rejestracyjnego. Zrób zdjęcie z bliższej odległości lub wpisz numer ręcznie.";
 "這次停另一樓層" = "Tym Razem Inne Piętro";
 "Trip Replay" = "Odtwarzanie tras";
-"Activate After" = "Aktywuj Po";
+"Activate After" = "Zapamiętaj po jednym pobycie trwającym";
 "嗶嗶 + 80" = "Sygnały dźwiękowe + 80";
 "速度低於 20 km/h 時自動展開膠囊，不管有冇海拔變化。" = "Rozszerz się poniżej 20 km/h, niezależnie od wysokości.";
 "完成" = "Gotowe";
@@ -518,7 +518,7 @@
 "離公司距離" = "Do pracy";
 "重新載入" = "Ponownie załadować";
 "「我幫你墊錢入咗咪錶」只代表發送者的陳述，並非平台核實付款。所有咪錶操作由用戶在 App 外獨立完成。" = "\"Zapłaciłem za ciebie licznik\" to oświadczenie nadawcy, a nie płatność zweryfikowana przez platformę. Wszystkie operacje licznika są wykonywane niezależnie poza aplikacją.";
-"已有電郵帳戶？請先用電郵登入，再在設定連結 Apple，便可保留原有車牌與對話。" = "Masz już konto e-mail? Najpierw zaloguj się za pomocą poczty e-mail, a następnie połącz Apple w Ustawieniach, aby zachować swoje talerze i rozmowy.";
+"已有電郵帳戶？請先用電郵登入，再在設定連結 Apple，便可保留原有車牌與對話。" = "Masz już konto z adresem e-mail? Najpierw zaloguj się tym adresem, a następnie powiąż konto Apple w Ustawieniach, aby zachować numery rejestracyjne i rozmowy.";
 "逗留與開車音效會成組切換。泊車時間提醒使用獨立通知音效。" = "Dźwięki Stay i jazdy przełączają się jako para. Przypomnienia o czasie parkowania używają osobnego dźwięku powiadomienia.";
 "移除頂點" = "Usuń wierzchołek";
 "日落" = "Zachód słońca";
@@ -546,7 +546,7 @@
 "權限" = "Pozwolenie";
 "解除綁定" = "Odłączyć";
 "Stop Recording" = "Zatrzymaj nagrywanie";
-"未讀到完整車牌，請選下方候選結果，或拍照／手動輸入。" = "Nie odczytano kompletnego talerza. Wybierz kandydata poniżej, zrób zdjęcie lub wprowadź je ręcznie.";
+"未讀到完整車牌，請選下方候選結果，或拍照／手動輸入。" = "Nie udało się odczytać całego numeru rejestracyjnego. Wybierz wynik poniżej, zrób zdjęcie lub wpisz numer ręcznie.";
 "舉報不當訊息" = "Zgłoś nieodpowiednią wiadomość";
 "離場時間未記錄" = "Godzina odjazdu nie została odnotowana";
 "方案 B：窗口計算" = "Metoda B: Obliczanie okna";
@@ -557,13 +557,13 @@
 "收費時段暫無資料（%@）" = "Godziny ładowania niedostępne (%@)";
 "卡爾曼跳動" = "Kalman Jitter";
 "暫用預設時間，等待定位或日出日落資料" = "Domyślne czasy; oczekiwanie na dane o lokalizacji lub słońcu";
-"0 – 30,000 RPM" = "0 - 30 000 obrotów na minutę";
+"0 – 30,000 RPM" = "0 – 30,000 RPM";
 "恢復自動圓形範圍" = "Przywróć automatyczny krąg";
 "No saved destinations yet" = "Nie ma jeszcze zapisanych miejsc docelowych";
 "• 默認+滾動：GPS 每秒更新，數字平滑滾動過去" = "• Standard + Roll: GPS aktualizuje się raz na sekundę; liczby toczą się płynnie";
-"每個帳號最多綁定 20 個車牌，請先解除不再使用的車牌。" = "Każde konto może połączyć do 20 płyt. Odłącz płytki, których nie używasz już jako pierwsze.";
+"每個帳號最多綁定 20 個車牌，請先解除不再使用的車牌。" = "Z kontem można powiązać maksymalnie 20 numerów rejestracyjnych. Najpierw usuń powiązania numerów, których już nie używasz.";
 "啟動音效 2" = "Uruchom Dźwięk 2";
-"樓層識別" = "Wykrywanie podłogi";
+"樓層識別" = "Wykrywanie piętra";
 "移至座標" = "Przenieś do współrzędnych";
 "m" = "m";
 "專注模式" = "Tryb Ostrości";
@@ -659,9 +659,9 @@
 "最優路線按鈕" = "Trasa";
 "OCR 文字識別" = "Rozpoznawanie tekstu OCR";
 "GPS · 等待電腦遙測" = "GPS · Oczekiwanie na telemetrię PC";
-"掃描車牌" = "Płyta skanująca";
+"掃描車牌" = "Skanuj tablicę rejestracyjną";
 "資料署名" = "Atrybucja danych";
-"已找到候選車牌，撳下方按鈕確認。" = "Znaleziono kandydatów na tablice. Stuknij wynik poniżej, aby potwierdzić.";
+"已找到候選車牌，撳下方按鈕確認。" = "Wykryto numery rejestracyjne. Dotknij wyniku poniżej, aby go potwierdzić.";
 "%lld 樣本" = "%lld próbki";
 "Replay Save Failed" = "Nie mogłem uratować podróży. Sprawdź dostępną pamięć urządzenia.";
 "識別出樓層時彈出確認視窗" = "Pokaż wyskakujące okienko z potwierdzeniem po wykryciu podłogi";
@@ -692,23 +692,23 @@
 "新音效" = "Nowy";
 "%lld %@" = "%lld %@";
 "測速相機資料" = "Dane fotoradara";
-"Maximum Gap" = "Maksymalna różnica";
+"Maximum Gap" = "Maksymalna przerwa między wizytami";
 "黃色" = "Żółty";
 "Apple 身分驗證未通過，請重新登入。" = "Weryfikacja tożsamości Apple nie powiodła się. Zaloguj się ponownie.";
 "G-force" = "G-force";
 "30 Days" = "30 Dni";
 "清除全部停車點數據" = "Wyczyść wszystkie dane dotyczące punktów parkingowych";
 "請先登入，或重新登入。" = "Zaloguj się lub zaloguj ponownie.";
-"所有綁定者共用此對話" = "Udostępnione przez wszystkich powiązanych z tym talerzem";
-"附近空置咪錶" = "Pobliskie wolne liczniki";
+"所有綁定者共用此對話" = "Udostępnione przez wszystkich powiązanych z tym numery rejestracyjnem";
+"附近空置咪錶" = "Wolne miejsca w pobliżu";
 "App Version" = "Wersja aplikacji";
 "開啟提醒權限" = "Włącz uprawnienia do powiadamiania";
 "私隱" = "Prywatność";
-"正在檢查此車牌能否接收提醒…" = "Sprawdzanie, czy ten talerz może otrzymywać przypomnienia...";
+"正在檢查此車牌能否接收提醒…" = "Sprawdzanie, czy ten numer rejestracyjny może otrzymywać przypomnienia...";
 "個空置咪錶位" = "Dostępne liczniki";
 "確認修正" = "Potwierdź korektę";
 "GPS Waiting" = "GPS Czeka";
-"黑武士模式" = "Mroczny Rycerz";
+"黑武士模式" = "Mroczny rycerz";
 "支援與條款" = "Wsparcie i warunki";
 "使用條款" = "Warunki użytkowania";
 "跟隨系統語言" = "Język systemu";
@@ -766,7 +766,7 @@
 "觸發條件" = "Warunki wyzwalające";
 "→ 漸變中 %d%%" = "→ Mieszanie %d%%";
 "去到..." = "Idę do...";
-"新增我的車牌" = "Dodaj mój talerz";
+"新增我的車牌" = "Dodaj mój numer rejestracyjny";
 "輕型貨車" = "Lekki pojazd towarowy";
 "聲線與下載" = "Głosy i pobieranie";
 "%lld×" = "%lld×";
@@ -809,7 +809,7 @@
 "等待停留 10s" = "Poczekaj 10s na zatrzymanie";
 "拍照辨識" = "Rozpoznaj na podstawie zdjęcia";
 "泊車互助：掃描車牌" = "Społeczność parkingowa: Tablica skanująca";
-"逗留記憶" = "Odwiedź Pamięć";
+"逗留記憶" = "Zapis wizyty";
 "你：" = "Ty: ";
 "地址群組" = "Grupa adresowa";
 "km/h" = "km/h";
@@ -826,11 +826,11 @@
 "層" = " Podłogi";
 "請先開啟 Apple Intelligence，或使用快捷指令。" = "Włącz najpierw Apple Intelligence lub użyj skrótów.";
 "樣本不足，無法預測" = "Za mało próbek do przewidywania";
-"車牌：%@" = "Płyta: %@";
+"車牌：%@" = "Numer rejestracyjny: %@";
 "落客區按櫃位配對提供；地圖標點按落客道路及區域排列估算，代表大約位置。請以現場標誌為準。" = "Strefy wysiadania są dopasowane do alejek odprawy. Szpilki na mapie to przybliżone pozycje wzdłuż dróg odlotów; podążaj za znakami na lotnisku.";
 "油門" = "Przepustnica";
 "道路參考限速" = "Odniesienie do prędkości drogowej";
-"車牌與提醒" = "Tablice i przypomnienia";
+"車牌與提醒" = "Numery rejestracyjne i przypomnienia";
 "用於行程、泊車記憶與附近咪錶位。" = "Używany do podróży, pamięci parkingowej i pobliskich liczników.";
 "停車點數" = "Punkty parkingowe";
 "輸入航班" = "Wprowadź numer lotu";
@@ -844,15 +844,15 @@
 "航司對照表尚未匯入，暫時無法提供落客建議。" = "Katalog linii lotniczych nie został jeszcze dodany. Wskazówki dotyczące odbioru nie są dostępne.";
 "同位置的上落客區與地下停車場可分別設定歸納樓層；跨樓層停車場選擇所有樓層。" = "W przypadku zachodzących na siebie obszarów zrzutu i podziemnych parkingów, ustaw piętro każdego obiektu. Wybierz Wszystkie piętra dla parkingu obejmującego wiele pięter.";
 "封鎖" = "Blok";
-"確認車牌" = "Potwierdź tabliczkę";
+"確認車牌" = "Potwierdź numer rejestracyjny";
 "No Recorded Events" = "Brak Zarejestrowanych Wydarzeń";
 "需要 iOS 27" = "Wymaga iOS 27";
 "顯示泊車入場時間與已計時時長" = "Pokazuje, kiedy parkowanie się rozpoczęło i upłynął czas";
 "煞車" = "Hamulec";
 "導航" = "Nawigować";
-"🦍 Gorilla" = "🦍 Goryl";
+"🦍 Gorilla" = "🦍 Gorilla";
 "開啟入錶易" = "Otwórz HKeMeter";
-"我的車牌（本機草稿）" = "Moje tablice (lokalne wersje robocze)";
+"我的車牌（本機草稿）" = "Moje numery (wersje robocze na urządzeniu)";
 "模擬速度" = "Symulowana prędkość";
 "通知預覽" = "Podgląd powiadomień";
 "已學習地點" = "Uczone miejsca";
@@ -872,7 +872,7 @@
 "重置照片" = "Zresetuj zdjęcia";
 "App 會把圖片放剪貼簿 → 快捷指令讀取 → 結果回傳剪貼簿" = "Aplikacja kopiuje obraz → Skrót go czyta → wynik powraca ze schowka";
 "Score %lld (%lld次)" = "Wynik %lld (%lld razy)";
-"同一車牌可以多人綁定，共同接收提醒。解除綁定後不能再查看該車牌過往收到的對話。" = "Wiele osób może połączyć ten sam talerz, aby otrzymywać przypomnienia razem. Odłączenie usuwa dostęp do wcześniej otrzymanych rozmów.";
+"同一車牌可以多人綁定，共同接收提醒。解除綁定後不能再查看該車牌過往收到的對話。" = "Kilka osób może powiązać ten sam numer rejestracyjny, aby wspólnie odbierać przypomnienia. Po usunięciu powiązania utracisz dostęp do wcześniejszych rozmów odebranych dla tego numeru.";
 "Find My Car" = "Znajdź Mój Samochód";
 "6:00" = "6:00";
 "正在檢查遠端推送設定…" = "Sprawdzanie konfiguracji powiadomień push...";
@@ -880,7 +880,7 @@
 "繼續" = "Kontynuować";
 "次" = " Czasy";
 "時速來源" = "Źródło prędkości";
-"本圈" = "Obecne okrążenie";
+"本圈" = "Bieżące okrążenie";
 "超速時加讀減速提醒" = "Polecenie zwolnienia tylko ponad limit";
 "%d小時%d分鐘" = "%dh %dm";
 "開啟系統設定" = "Otwórz ustawienia systemu";
@@ -911,7 +911,7 @@
 "清除所有到訪記錄" = "Wyczyść wszystkie zapisy odwiedzin";
 "只嗶嗶兩聲" = "Tylko dwa sygnały dźwiękowe";
 "一" = "Pon";
-"地點樓層判定" = "Tryb Parking Floor";
+"地點樓層判定" = "Metoda ustalania piętra";
 "RPM" = "RPM";
 "更新" = "Zaktualizowano";
 "請核對實際車牌，避免提醒錯人。" = "Sprawdź rzeczywistą tablicę, aby uniknąć przypomnienia niewłaściwej osobie.";
@@ -972,7 +972,7 @@
 "%lld km/h" = "%lld km/h";
 "驗證電郵暫時無法寄出，請稍後再試。" = "Nie można wysłać wiadomości e-mail weryfikacyjnej. Spróbuj ponownie później.";
 "地面為 G 樓，上方為 1 樓、2 樓。" = "Poziom gruntu to G; poziomy powyżej to 1, 2 i tak dalej.";
-"已綁定車牌" = "Połączone płyty";
+"已綁定車牌" = "Powiązane numery rejestracyjne";
 "從你的慣常路線提供合時提示。" = "Terminowe sugestie oparte na twoich znanych trasach.";
 "私隱政策" = "Polityka prywatności";
 "交通相機、道路限速及咪錶資料由香港特別行政區政府運輸署提供，經 DATA.GOV.HK 發布。相關資料的知識產權屬香港特別行政區政府及有關資料提供者所有。" = "Kamera drogowa, ograniczenie prędkości drogowej i dane dotyczące parkowania z licznikiem są dostarczane przez Departament Transportu Rządu Hongkongu SAR za pośrednictwem DATA.GOV.HK. Prawa własności intelektualnej do danych należą do Rządu i odpowiednich dostawców danych.";
@@ -984,11 +984,11 @@
 "Gorilla Leading 並非政府官方應用程式。引用政府資料不代表政府認可本應用程式；資料按原樣提供，可能並非最新或完整。" = "Gorilla Leading nie jest oficjalną aplikacją rządową. Wykorzystanie danych rządowych nie oznacza poparcia rządu. Dane są dostarczane w stanie, w jakim się znajdują i mogą nie być aktualne lub kompletne.";
 "音效與觸感" = "Dźwięki i haptyka";
 "Pattern 規則數" = "Zasady wzorców";
-"目前動作" = "Obecna akcja";
+"目前動作" = "Bieżący manewr";
 "泊得更從容" = "Parkuj z ufnością";
 "%@ · %@" = "%@ · %@";
 "樓層" = "Poziom";
-"Merge Consecutive Visits" = "Połącz Kolejne Wizyty";
+"Merge Consecutive Visits" = "Łącz szybkie powroty";
 "Apple 登入服務暫未就緒，請更新 Windows 後端並設定 Apple 登入金鑰。" = "Zaloguj się Apple nie jest gotowy. Zaktualizuj backend systemu Windows i skonfiguruj jego klucz logowania Apple.";
 "VLM 車位識別" = "Rozpoznawanie punktowe VLM";
 "已持續" = "Trwa dla";
@@ -1033,10 +1033,10 @@
 "預測修正" = "Dostosowanie przewidywania";
 "目標時速" = "Prędkość docelowa";
 "暫時沒有訊息" = "Brak wiadomości jeszcze";
-"Gorilla 泊車記憶" = "Pamięć parkingowa Gorilla";
+"Gorilla 泊車記憶" = "Gorilla · Zapamiętane parkowanie";
 "未命名停車場" = "Nienazwany Parking";
 "等待開車" = "Czekam na jazdę";
-"評分" = "Wynik";
+"評分" = "Ocena";
 "光球配色" = "Paleta Orb";
 "Apple 車位識別測試" = "Test rozpoznawania parkowania w Apple";
 "Dark" = "Ciemny";
@@ -1047,16 +1047,16 @@
 "App 開啟並偵測到開車時，約提前 8 秒車程提醒前方固定相機（距離約 30–300 米）。音效遵從 iPhone 靜音設定。" = "Podczas gdy aplikacja jest otwarta i wykrywana jest jazda, kamery stacjonarne przed nami są ogłaszane w odległości około 8 sekund (około 30-300 metrów). Alerty przestrzegają trybu cichego.";
 "更新於 %@" = "Zaktualizowano %@";
 "等待進入停留中（連續靜止 10 秒）" = "Oczekiwanie na stan stacjonarny (10 sekund jeszcze)";
-"前往咪錶位" = "Idź do miernika";
+"前往咪錶位" = "Jedź do miejsca";
 "未泊車" = "Nie Zaparkowany";
 "交通相機標點及接近提醒" = "Znaczniki kamery i alerty podejścia";
-"車牌與提醒設定" = "Ustawienia tablicy i przypomnień";
+"車牌與提醒設定" = "Ustawienia numerów i przypomnień";
 "正在使用 Apple Intelligence 識別..." = "Rozpoznawanie z Apple Intelligence...";
 "例如 A12" = "Np. A12";
 "我駕駛的車型" = "Mój Typ Pojazdu";
 "重新驗證登入" = "Zweryfikuj logowanie ponownie";
 "範圍與速度模擬" = "Symulacja zasięgu i prędkości";
-"LLM 處理中..." = "Przetwarzanie LLM...";
+"LLM 處理中..." = "Przetwarzanie przez LLM...";
 "電腦遊戲" = "Gra na PC";
 "每日 07:00–19:00" = "Codziennie 07:00–19:00";
 "短暫停頓" = "Krótkie zatrzymanie";
@@ -1066,7 +1066,7 @@
 "rotate 關" = "Obracać się";
 "我的位置" = "Moja lokalizacja";
 "地圖詳情" = "Szczegóły mapy";
-"Deactivate After" = "Dezaktywuj Po";
+"Deactivate After" = "Wyłącz rozpoznawanie po przerwie dłuższej niż";
 "標準" = "Standard";
 "照片溶解伴隨高斯模糊，化為煙霧散去" = "Zdjęcie rozpuszcza się wraz z rozmyciem Gaussa, zanikając jak dym";
 "地圖、時速與目的地預測會隨行程更新，重要資訊逐層浮現。" = "Twoja mapa, prędkość i przewidywania miejsca docelowego aktualizują się podczas podróży, ujawniając, co ma znaczenie we właściwym czasie.";
@@ -1075,11 +1075,11 @@
 "在適當時機提示目的地、咪錶與泊車狀態。" = "Otrzymuj powiadomienia o miejscu docelowym, liczniku i statusie parkingu w odpowiednim czasie.";
 "泊車功能" = "Funkcje parkingowe";
 "Apple 聲線下載說明" = "Przewodnik pobierania Apple Voice";
-"Match Rule" = "Zasada dopasowania";
+"Match Rule" = "Rozpoznawanie miejsc";
 "起點 %@" = "Zacznij %@";
 "光球效果總開關" = "Przełącznik Master Orb";
 "咪錶狀態刷新時間" = "Interwał odświeżania stanu miernika";
-"登入後會先檢查此車牌是否有人接收提醒。" = "Po zalogowaniu najpierw sprawdzimy, czy ten talerz może otrzymywać przypomnienia.";
+"登入後會先檢查此車牌是否有人接收提醒。" = "Po zalogowaniu najpierw sprawdzimy, czy ten numer rejestracyjny może otrzymywać przypomnienia.";
 "score" = "Wynik";
 "語言" = "Język";
 "把地圖、時速、目的地和路線放在同一個駕駛畫面。" = "Zobacz swoją mapę, prędkość, miejsce docelowe i trasę w jednym widoku jazdy.";
@@ -1114,7 +1114,7 @@
 "收費暫無資料" = "Opłata niedostępna";
 "請選擇目的地" = "Proszę wybrać miejsce docelowe";
 "二" = "Wt";
-"學習地點" = "Uczone miejsca";
+"學習地點" = "Zapamiętane miejsca";
 "00:05:23" = "00:05:23";
 "按聲線旁的下載圖標取得增強或優質版本，無需開啟 VoiceOver。App 不會自動下載聲線。" = "Stuknij ikonę pobierania obok głosu, aby uzyskać ulepszoną lub najwyższą jakość. Nie musisz włączać funkcji VoiceOver. Aplikacja nie pobiera głosów automatycznie.";
 "樓層指數：" = "Indeks piętra: ";
@@ -1131,7 +1131,7 @@
 "五" = "Piątek";
 "地圖追蹤" = "Śledzenie mapy";
 "命中%lld 確認%lld 否認%lld" = "Dopasowania %lld · Potwierdzone %lld · Odrzucione %lld";
-"Active Places" = "Aktywne miejsca";
+"Active Places" = "Rozpoznane miejsce";
 "本 App 不提供咪錶付款或代繳。墊款、還錢與酬謝屬雙方自願私人安排，平台不介入金錢糾紛。" = "Ta aplikacja nie zapewnia płatności za liczniki ani nie płaci w Twoim imieniu. Zaliczki, spłaty i napiwki są dobrowolnymi umowami prywatnymi. Platforma nie obsługuje sporów finansowych.";
 "Delete" = "Wykreślić";
 "步行中" = "Pieszo";
@@ -1140,7 +1140,7 @@
 "保留泊車偵測同靈動島狀態；切走地圖渲染、資訊彈出、ETA／路線網絡請求" = "Zachowaj wykrywanie parkowania i Dynamic Island; wyłącz renderowanie mapy, wyskakujące okienka informacyjne, żądania ETA/trasy";
 "Delete All Trips?" = "Usunąć Wszystkie Podróże?";
 "重新檢查接收狀態" = "Sprawdź ponownie kwalifikowalność do dostawy";
-"新增車牌" = "Dodaj talerz";
+"新增車牌" = "Dodaj numer rejestracyjny";
 "傍晚" = "Wieczór";
 "未識別出可確認的車位資料" = "Nie potwierdzono żadnych potwierdzonych szczegółów dotyczących parkowania";
 "Recorded Journey" = "Nagrana podróż";
@@ -1197,7 +1197,7 @@
 "同街延伸上限" = "Limit przedłużenia tej samej ulicy";
 "力度變化較急促" = "Nagłe zmiany siły";
 "靜止 → 60" = "Zatrzymany → 60";
-"Floors" = "Podłogi";
+"Floors" = "Piętra";
 "總覽" = "Przegląd";
 "揸車到達嘅記錄點會聚合成停車場。同一個地點如果你又揸車去過又行路去過，兩種記錄會歸入同一個停車場（顯示做「N 停車點 · M 逗留點」）。改名會同步到地圖標點、學習地點同搜尋選單。" = "Przyjazdy podczas jazdy są pogrupowane na parkingi. Jazda samochodem i piesze wizyty w tym samym miejscu są pogrupowane razem. Zmiana nazwy aktualizuje również piny mapy, poznane miejsca i wyszukiwanie.";
 "重新寄出驗證碼" = "Wyślij ponownie kod weryfikacyjny";
@@ -1208,7 +1208,7 @@
 "逗留中" = "Pobyt";
 "停車流程測試" = "Test przepływu parkowania";
 "相同地點不同樓層" = "Wiele pięter na miejsce";
-"相片辨識完成，請揀選並核對車牌。" = "Rozpoznawanie zdjęć jest zakończone. Wybierz i potwierdź talerz.";
+"相片辨識完成，請揀選並核對車牌。" = "Rozpoznawanie zdjęć jest zakończone. Wybierz i potwierdź numer rejestracyjny.";
 "Show Less" = "Pokaż mniej";
 "嗶嗶 + Speed limit is 80 kilometers per hour" = "Sygnały dźwiękowe + ograniczenie prędkości wynosi 80 kilometrów na godzinę";
 "拖動模擬高度" = "Przeciągnij, aby zasymulować wysokość";
@@ -1226,7 +1226,7 @@
 "騎車中" = "Na rowerze";
 "Tap Haptics" = "Dotknij informacji zwrotnej";
 "記憶已退出" = "Pamięć się skończyła";
-"Normal Mode" = "Kule";
+"Normal Mode" = "Świetlne kule";
 "Default" = "Wartość domyślna";
 "只為帳號驗證使用電郵。無需綁定車牌亦可發提醒。請勿與他人分享驗證碼。" = "Twój adres e-mail jest używany tylko do weryfikacji konta. Możesz wysyłać przypomnienia bez łączenia tabliczki. Nigdy nie udostępniaj swojego kodu weryfikacyjnego.";
 "回覆已發送。" = "Odpowiedź wysłana.";
@@ -1260,7 +1260,7 @@
 "實際樓層" = "Rzeczywista Podłoga";
 "速度" = "Prędkość";
 "狀態未能更新：%@" = "Nie można zaktualizować statusu: %@";
-"Back" = "Z powrotem";
+"Back" = "Wstecz";
 "卡爾曼濾波" = "Wygładzanie Kalmana";
 "Records battery, system thermal state, CPU, memory and animation callback delays every 10 seconds. Callback timing is not rendered map FPS. No route coordinates or photos are recorded. Stops after three hours." = "Rejestruje opóźnienia wywołania zwrotnego baterii, stanu termicznego systemu, procesora, pamięci i animacji co 10 sekund. Czas wywołania zwrotnego nie jest renderowany przez mapę FPS. Nie są rejestrowane żadne współrzędne trasy ani zdjęcia. Zatrzymuje się po trzech godzinach.";
 "關於 Gorilla Leading" = "O Gorilla Leading";
@@ -1307,7 +1307,7 @@
 "登出" = "Wyloguj się";
 "為保護帳戶，請先重新驗證電郵登入，再連結 Apple。" = "Aby chronić swoje konto, zweryfikuj ponownie logowanie e-mail przed połączeniem Apple.";
 "傾斜" = "Przechylić";
-"New Places" = "Nowe miejsca";
+"New Places" = "Nierozpoznane miejsce";
 "星期一至六 08:00–24:00（公眾假期除外）" = "Pon–Sob 08:00–24:00 (z wyjątkiem dni ustawowo wolnych od pracy)";
 "Apple 帳戶" = "Konto Apple";
 "未連線" = "Oderwany";
@@ -1335,7 +1335,7 @@
 "30 → 0" = "30 → 0";
 "輕度" = "Światło";
 "星期一至五 17:30–24:00；星期六 08:00–24:00；星期日及公眾假期 10:00–24:00" = "Pon–Pt 17:30–24:00; Sob 08:00–24:00; Niedz./Święta 10:00–24:00";
-"車牌號碼" = "Rejestracja pojazdu";
+"車牌號碼" = "Numer rejestracyjny";
 "對話於建立後 7 日到期，回覆不會延長期限；不在手機永久儲存對話。車牌只用於泊車提醒，不作出售用途。" = "Rozmowy wygasają 7 dni po utworzeniu; odpowiedzi nie przedłużają tego okresu. Rozmowy nie są przechowywane na stałe w telefonie. Tablice są używane tylko do przypomnień o parkowaniu i nie są sprzedawane.";
 "我的位置地址" = "Mój adres";
 "Home" = "Główna";
@@ -1353,7 +1353,7 @@
 "Delete All Trips" = "Usuń Wszystkie Podróże";
 "發送提醒" = "Wyślij przypomnienie";
 "前往 App Store" = "Otwórz App Store";
-"關於 Gorilla" = "O Gorylu";
+"關於 Gorilla" = "O Gorilla";
 "1. 不要選「接收輸入」，直接開始" = "1. Zacznij bez wybierania opcji Receive Input";
 "相機提醒音效" = "Dźwięk alarmu kamery";
 "完整性未確認" = "Kompletność Niezweryfikowana";
@@ -1380,7 +1380,58 @@
 "高度差" = "Różnica wysokości";
 "不適用所選車型" = "Nieodpowiedni dla wybranego pojazdu";
 "最近到訪歷史（用於2-gram/3-gram連續站預測）" = "Ostatnie wizyty (używane do przewidywań 2-gramowych/3-gramowych kolejnych zatrzymań)";
-"模糊光暈：時速數字底下嘅模糊發光層。\n陀螺儀動畫：傾斜手機或加速時數字會跟隨擺動。\n隱藏時速數字：連單位一齊隱藏，其他顯示照舊。" = "Blask: miękkie światło za prędkością.\nRuch: zmiany prędkości wraz z pochyleniem lub przyspieszeniem.\nUkryj prędkość: ukrywa również urządzenie; inne informacje pozostają widoczne.";
+"模糊光暈：時速數字底下嘅模糊發光層。\n隱藏時速數字：連單位一齊隱藏，其他顯示照舊。" = "Blask: miękkie światło za prędkością.\nUkryj prędkość: ukrywa również urządzenie; inne informacje pozostają widoczne.";
 "識別方式：VLM (Cloud)" = "Metoda: VLM (Chmura)";
 "最佳" = "Najlepsze okrążenie";
 "整體平順" = "Ogólnie gładki";
+
+/* LPG filling station map */
+"石油氣加氣站" = "Stacje LPG";
+"專用加氣站" = "Stacja wyłącznie LPG";
+"複製名稱" = "Kopiuj nazwę";
+"名稱已複製" = "Skopiowano nazwę";
+"加氣站維修中" = "Prace konserwacyjne";
+"加氣站興建中" = "W budowie";
+"加氣站覆檢中" = "Ponowna weryfikacja w toku";
+"只供機場禁區車輛使用" = "Tylko pojazdy strefy zastrzeżonej lotniska";
+"機電工程署加氣站資料" = "Dane stacji LPG z EMSD";
+
+"F Mode" = "F Mode";
+
+"動畫樣式" = "Styl animacji";
+"展開動畫" = "Rozwinięcie";
+"漸開" = "Klasyczne odsłonięcie";
+"粒子光" = "Światło cząsteczek";
+
+/* Travel recording settings */
+"Live Activities" = "Aktywności na żywo";
+"Show your current driving or parking status on the Lock Screen and Dynamic Island." = "Pokazuje aktualny stan jazdy lub parkowania na ekranie blokady i w Dynamic Island.";
+"Background Recording" = "Rejestrowanie w tle";
+"Record location, visits, movement and parking floor changes while the app is in the background. When off, automatic recording resumes when you reopen the app." = "Rejestruje położenie, wizyty, ruch i zmiany poziomu parkingu, gdy aplikacja działa w tle. Po wyłączeniu automatyczna rejestracja wznawia się po ponownym otwarciu aplikacji.";
+
+// Destination prediction settings
+"Trips by weekday" = "Przejazdy według dnia tygodnia";
+"Learned trips" = "Zapamiętane przejazdy";
+"All days" = "Wszystkie dni";
+"Frequent routes" = "Częste trasy";
+"Occasional routes" = "Sporadyczne trasy";
+"No learned routes" = "Brak zapamiętanych tras";
+"Routes appear here as the app learns from your drives." = "Pojawią się tutaj trasy, których aplikacja nauczy się z Twoich przejazdów.";
+"There are no learned trips on this weekday." = "Brak zapamiętanych przejazdów w tym dniu tygodnia.";
+"How predictions work" = "Jak działają prognozy";
+"Confidence compares destinations for the same origin, weekday and time period." = "Pewność wynika z porównania celów przy tym samym miejscu rozpoczęcia, dniu tygodnia i przedziale czasu.";
+"Automatic destination selection" = "Automatyczny wybór celu";
+"其他目的地" = "Inne cele";
+"之後可能去：" = "Możliwy następny przystanek: ";
+"When several routes are likely, the app asks you to choose." = "Gdy kilka tras jest prawdopodobnych, aplikacja prosi o wybór.";
+
+"香港天文台氣溫" = "Temperatura w Obserwatorium w Hongkongu";
+
+"F Mode 顯示香港天文台觀測站的氣溫，附 HKO 來源標記；資料過期或無法取得時顯示破折號。" = "F Mode wyświetla temperaturę ze stacji Obserwatorium w Hongkongu z oznaczeniem HKO. Gdy dane są niedostępne lub nieaktualne, wyświetlana jest kreska.";
+
+// Manual trip recording
+"Trip Recording" = "Rejestrowanie tras";
+"Trip Recording Master Notice" = "Domyślnie wyłączone. Włącz, aby wyświetlić trasy na ekranie głównym. Wyłączenie zatrzymuje zapis i zachowuje zapisane trasy.";
+"Record This Session" = "Rozpocznij zapis";
+"Waiting to Record Trip" = "Oczekiwanie na rozpoczęcie jazdy";
+"Replay Session Notice" = "Rozpocznij ręcznie po każdym otwarciu aplikacji. Zapis zatrzymuje się w tle. Po powrocie rozpocznij ponownie. Wizyty w tle mają osobne ustawienie.";

@@ -10,11 +10,11 @@
 "Parking Lots" = "Tempat Letak Kereta";
 "提升縮放" = "Angkat & Zum";
 "自動聲線" = "Suara automatik";
-"連結後可用 Apple 登入目前帳戶，保留已綁定車牌及對話。" = "Selepas membuat pautan, gunakan Apple untuk log masuk ke akaun ini sambil mengekalkan plat dan perbualan yang telah dipautkan.";
+"連結後可用 Apple 登入目前帳戶，保留已綁定車牌及對話。" = "Selepas dipautkan, anda boleh log masuk ke akaun ini melalui Apple sambil mengekalkan nombor plat dan perbualan.";
 "Data & Diagnostics" = "Data & Diagnostik";
 "開啟後地圖視角更新更流暢，但會增加耗電。關閉後更新頻率降低，延長電池壽命。" = "Apabila diaktifkan, kemas kini paparan peta menjadi lebih lancar tetapi meningkatkan penggunaan bateri. Apabila dinyahaktifkan, kekerapan kemas kini dikurangkan untuk melanjutkan hayat bateri.";
 "輸入航班編號，查看航司的客運大樓、值機櫃位及建議落客區。" = "Masukkan nombor penerbangan untuk mencari terminal syarikat penerbangan, lorong daftar masuk dan zon penyerahan yang dicadangkan.";
-"修正樓層" = "Lantai yang Betul";
+"修正樓層" = "Betulkan tingkat";
 "排程規劃" = "Perancangan jadual";
 "將「%@」的 %d 次記錄合併到「%@」？相同樓層的名稱以所選停車場為準。" = "Gabungkan %2$d lawatan dari “%1$@” ke dalam “%3$@”? Nama tingkat sedia ada di kawasan yang dipilih diberi keutamaan.";
 "拍照後自動使用 LLM 識別" = "Kenali dengan LLM selepas mengambil foto";
@@ -25,7 +25,7 @@
 "The backup could not be read. No data was changed." = "Salinan sandaran tidak dapat dibaca. Tiada data yang diubah.";
 "卡爾曼濾波對比測試" = "Perbandingan Penapis Kalman";
 "最後見到：%@" = "Terakhir dilihat: %@";
-"Gorilla 記憶" = "Memori Gorila";
+"Gorilla 記憶" = "Rekod Gorilla";
 "Could Not Create Card" = "Tidak Dapat Mencipta Kad";
 "未納入校準" = "Dihilangkan daripada Kalibrasi";
 "示範行程" = "Perjalanan demo";
@@ -49,7 +49,7 @@
 "泊車已退出" = "Keluar Tempat Letak Kereta";
 "所有停車點" = "Semua Titik Tempat Letak Kereta";
 "Visit Recording" = "Lawatan Rakaman";
-"咪錶" = "Meter Tempat Letak Kereta";
+"咪錶" = "Meter parkir";
 "Height" = "tinggi";
 "此 Apple 帳戶或目前帳戶已連結其他身分，不能自動合併。" = "Akaun Apple ini atau akaun semasa anda sudah dikaitkan dengan identiti lain dan tidak dapat digabungkan secara automatik.";
 "全港咪錶位" = "Semua meter parkir Hong Kong";
@@ -59,7 +59,7 @@
 "Expanded" = "Ditempa";
 "開始使用" = "Mulakan";
 "起點樓層" = "Lantai Permulaan";
-"上圈" = "Litar Terakhir";
+"上圈" = "Pusingan sebelumnya";
 "淺水灣 · 示範位置" = "Teluk Repulse · Lokasi demo";
 "已綁定" = "Berkaitan";
 "Settings" = "Tetapan";
@@ -79,7 +79,7 @@
 "暫未能直接開啟入錶易。已安裝的話，請開啟入錶易繳費；未安裝可前往 App Store。" = "Tidak dapat membuka HKeMeter. Jika telah dipasang, buka ia untuk membayar; jika tidak, dapatkan dari App Store.";
 "只顯示合適範圍內的泊位，狀態、車型與路線都留在地圖上。" = "Lihat ruang yang berkaitan, ketersediaan, jenis kenderaan, dan laluan secara langsung pada peta.";
 "確定要刪除此停車點嗎？刪除後會放入「最近刪除」，7 日內可以還原。" = "Padam titik tempat letak kereta ini? Anda boleh memulihkannya daripada Dipadam Baru-baru Ini dalam tempoh 7 hari.";
-"Match Radius" = "Jarak Jauh Padanan";
+"Match Radius" = "Jejari bagi tempat yang sama";
 "膠囊" = "kapsul";
 "日出後" = "pagi";
 "樣本不足" = "Cekungan Sampel Tidak Cukup";
@@ -99,16 +99,16 @@
 "當前狀態：" = "Status Semasa:";
 "附近咪錶位，未到埗先看見" = "Lihat meter berdekatan sebelum anda tiba";
 "—" = "—";
-"此車牌目前沒有可接收提醒的用戶。" = "Tiada pengguna yang boleh menerima peringatan untuk pinggan ini pada masa ini.";
+"此車牌目前沒有可接收提醒的用戶。" = "Tiada pengguna yang boleh menerima peringatan untuk nombor plat ini pada masa ini.";
 "快捷指令設定步驟：" = "Langkah Pengaturan Pintasan:";
-"撳車牌結果確認；即時結果會保留約 4 秒。" = "Ketuk hasil pinggan untuk mengesahkan. Hasil langsung kekal selama kira-kira 4 saat.";
+"撳車牌結果確認；即時結果會保留約 4 秒。" = "Ketuk hasil nombor plat untuk mengesahkan. Hasil langsung kekal selama kira-kira 4 saat.";
 "高度曲線" = "Kurva Ketinggian";
-"LLM 識別中..." = "LLM Mengiktiraf...";
+"LLM 識別中..." = "Mengecam dengan LLM...";
 "Liquid Glass + Rotate" = "Kaca Cecair + Putar";
 "啟動動畫" = "Animasi Pelancaran";
 "最終高度" = "Ketinggian Akhir";
 "Now" = "sekarang";
-"LLM 識別結果" = "Keputusan LLM";
+"LLM 識別結果" = "Hasil pengecaman LLM";
 "照片中偵測到樓層資訊" = "Maklumat lantai dikesan dalam foto";
 "四" = "Khamis";
 "Peak G" = "G puncak";
@@ -135,7 +135,7 @@
 "相機未開啟或此裝置不支援即時辨識，仍可手動輸入。" = "Kamera dimatikan atau pengenalan langsung tidak tersedia pada peranti ini. Anda masih boleh memasukkan plat nombor secara manual.";
 "地址文字" = "Teks Alamat";
 "空格" = "ruang";
-"相機權限未開啟，可在設定啟用或手動輸入車牌。" = "Akses kamera dinyahdayakan. Aktifkannya dalam Tetapan atau masukkan plat secara manual.";
+"相機權限未開啟，可在設定啟用或手動輸入車牌。" = "Akses kamera dimatikan. Benarkan dalam Tetapan atau masukkan nombor plat secara manual.";
 "第 %lld 頁，共 %lld 頁" = "Halaman %lld daripada %lld";
 "系統模型尚未準備好，請稍後再試或使用快捷指令。" = "Model sistem tidak sedia. Cuba lagi kemudian atau gunakan Pintasan.";
 "適用車型未知" = "Kelayakan kenderaan tidak diketahui";
@@ -185,7 +185,7 @@
 "背景效果" = "Kesan Latar Belakang";
 "氣壓" = "Tekanan Barometer";
 "#%lld" = "#%lld";
-"未能讀到完整車牌，請拉近重拍或手動輸入。" = "Tidak dapat membaca plat yang lengkap. Ambil foto yang lebih dekat atau masukkan secara manual.";
+"未能讀到完整車牌，請拉近重拍或手動輸入。" = "Nombor plat tidak dapat dibaca sepenuhnya. Ambil gambar dari jarak lebih dekat atau masukkannya secara manual.";
 "手動" = "buku panduan";
 "入場時間" = "Waktu masuk";
 "預設使用固定連線服務，毋須輸入網址。此處只供自訂服務；更換服務後需要重新登入。" = "Perkhidmatan tetap digunakan secara lalai, tanpa sebarang URL diperlukan. Pilihan ini adalah untuk perkhidmatan tersuai. Mengubah perkhidmatan memerlukan log masuk semula.";
@@ -204,7 +204,7 @@
 "Next Event" = "Acara Seterusnya";
 "Trip Details" = "Butiran Perjalanan";
 "Restore could not start. No data was changed." = "Pemulihan tidak dapat dimulakan. Tiada data yang diubah.";
-"對準完整車牌。" = "Sasarkan pinggan yang lengkap.";
+"對準完整車牌。" = "Pastikan seluruh plat kenderaan berada dalam bingkai.";
 "主頁 compact 44h·270w" = "Rumah padat 44j·270w";
 "登入查看提醒" = "Log masuk untuk melihat peringatan";
 "推送通知" = "Notifikasi push";
@@ -226,7 +226,7 @@
 "暫無地址叢集。" = "Tiada kumpulan alamat.";
 "黎明前" = "Sebelum Fajar";
 "最近一次預測" = "Ramalan Terkini";
-"儲存車牌草稿" = "Simpan draf pinggan";
+"儲存車牌草稿" = "Simpan draf nombor plat";
 "最新" = "Terkini";
 "服務不支援此操作，請先更新 Windows 後端。" = "Operasi ini tidak disokong oleh perkhidmatan. Kemas kini bahagian belakang Windows terlebih dahulu.";
 "本次行程 · 即時" = "Perjalanan semasa · Langsung";
@@ -240,7 +240,7 @@
 "開車到達" = "Tiba dengan kereta";
 "3B 模型分析偵測到樓層資訊" = "Maklumat lantai model 3B dikesan";
 "是，切換到「" = "Ya, tukar kepada \"";
-"A new place becomes active after a qualifying stay. Future visits match the nearest active place within its radius; inactive places do not match." = "Tempat baru menjadi aktif selepas penginapan yang layak. Lawatan masa depan akan sepadan dengan tempat aktif terdekat dalam jejari tersebut; tempat yang tidak aktif tidak akan sepadan.";
+"A new place becomes active after a qualifying stay. Future visits match the nearest active place within its radius; inactive places do not match." = "Satu singgahan selama tempoh pilihan di lokasi yang belum sepadan membolehkan aplikasi mengingati lokasi itu. Lawatan seterusnya dipadankan dengan lokasi terdekat yang diingati dalam jejari. Pilih “Tidak pernah” supaya padanan tidak tamat tempoh.";
 "Name" = "nama";
 "氣壓樣本" = "Sampel Barometri";
 "選擇女聲並按下載圖標，可下載增強或優質版本。無需開啟 VoiceOver。" = "Pilih suara wanita dan ketuk ikon muat turunnya untuk kualiti Tingkatkan atau Premium. Anda tidak perlu mengaktifkan VoiceOver.";
@@ -259,7 +259,7 @@
 "樓層探測觸發" = "Pengaktif Pengesanan Lantai";
 "未見到任何車載藍牙裝置。手機同架車藍牙連住之後，呢度會自動出現。" = "Tiada peranti Bluetooth kereta dilihat lagi. Ia akan muncul di sini sebaik sahaja telefon anda bersambung ke Bluetooth kereta anda.";
 "24:00" = "24:00";
-"咪錶狀態" = "Status meter";
+"咪錶狀態" = "Status petak parkir";
 "查看提醒對話" = "Lihat perbualan peringatan";
 "泊車辨識測試 (LLM)" = "Ujian Pengenalan Tempat Letak Kereta (LLM)";
 "• 默認：GPS 每秒更新，數字直接跳到新值" = "• Piawaian: Kemas kini GPS sekali setiap saat; nombor melompat ke nilai baharu";
@@ -276,7 +276,7 @@
 "日" = "matahari";
 "正在登記手機推送…" = "Mendaftar pemberitahuan push…";
 "主 APP 氣壓計狀態" = "Status Altimeter Aplikasi Utama";
-"對準完整車牌，辨識結果會顯示喺下方。" = "Sasarkan pinggan yang lengkap. Keputusan pengiktirafan akan dipaparkan di bawah.";
+"對準完整車牌，辨識結果會顯示喺下方。" = "Pastikan seluruh plat kenderaan berada dalam bingkai. Hasil akan dipaparkan di bawah.";
 "Gorilla Leading 應用程式圖示，配合定位、咪錶和時速功能" = "Ikon aplikasi Gorilla Leading dengan lokasi, meter parkir dan kelajuan";
 "下載後返回 App，再按「試聽相機提醒」。若沒有適用女聲，只會播放兩聲提示音。" = "Selepas memuat turun, kembali ke aplikasi dan pratonton amaran kamera. Tanpa suara wanita yang serasi, hanya amaran dua nada yang dimainkan.";
 "自由輸入文字" = "Tulis mesej anda sendiri";
@@ -310,16 +310,16 @@
 "帳號" = "akaun";
 "停車記錄" = "Sejarah Tempat Letak Kereta";
 "預測: %@" = "Ramalan: %@";
-"對準完整車牌；可拉近鏡頭，或按「拍照辨識」。" = "Sasarkan pinggan yang lengkap. Pergi lebih dekat atau gunakan Kenali dari foto.";
+"對準完整車牌；可拉近鏡頭，或按「拍照辨識」。" = "Pastikan seluruh plat kenderaan berada dalam bingkai. Zum masuk atau gunakan pengecaman daripada foto.";
 "默認+滾動" = "Standard + Gulung";
 "Trip Date" = "Tarikh Perjalanan";
-"Short completed stops are excluded from the timeline. Parking memory and its arrival timer remain immediate." = "Hentian pendek yang selesai dikecualikan daripada garis masa. Memori tempat letak kereta dan penggera ketibaannya kekal serta-merta.";
+"Short completed stops are excluded from the timeline. Parking memory and its arrival timer remain immediate." = "Selepas anda beredar, singgahan yang mencapai tempoh pilihan kekal dalam sejarah. Singgahan yang sedang berlangsung boleh dipaparkan buat sementara. Apabila cukup tempoh, masa ketibaan asal dikekalkan. Masa parkir dikira secara berasingan dari waktu masuk.";
 "最多 8 個字元，空格亦計算在內。不提供 I、O、Q。" = "Sehingga 8 aksara, termasuk ruang. I, O dan Q tidak tersedia.";
 "此對話已過期，或你已無法存取。" = "Perbualan ini telah tamat tempoh atau tidak lagi boleh diakses.";
 "刪除帳號與資料" = "Padam akaun dan data";
 "詳情" = "Butiran";
 "→ %@" = "→ %@";
-"樓層指數：%lld" = "Indeks lantai: %lld";
+"樓層指數：%lld" = "Indeks tingkat: %lld";
 "從你確認過的行程模式提供目的地提示。" = "Dapatkan cadangan destinasi daripada corak perjalanan yang anda sahkan.";
 "自訂車牌請手動輸入。辨識後仍需確認車牌。" = "Masukkan plat yang diperibadikan secara manual. Anda masih perlu mengesahkan plat tersebut selepas pengenalan.";
 "%@咪錶" = "%@ · Meter tempat letak kereta";
@@ -327,7 +327,7 @@
 "連線失敗，請檢查區域網絡及防火牆" = "Sambungan gagal. Semak rangkaian tempatan dan tembok api.";
 "對方：" = "Lain-lain: ";
 "未能取得路線" = "Laluan Tidak Tersedia";
-"Nearby consecutive visits can be joined across a short gap. Raw events remain available and changing these rules does not delete records or photos." = "Lawatan berturut-turut berdekatan boleh disambungkan merentasi jurang yang singkat. Acara mentah kekal tersedia dan mengubah peraturan ini tidak memadam rekod atau foto.";
+"Nearby consecutive visits can be joined across a short gap. Raw events remain available and changing these rules does not delete records or photos." = "Jika anda beredar pada 14:00 dan kembali ke tempat yang sama pada 14:10, selanya 10 minit. Dalam had yang dipilih, garis masa boleh memaparkan satu lawatan. Kedua-dua rekod asal masih boleh dilihat.";
 "資料來源與使用條款" = "Sumber data dan istilah";
 "等待行車" = "Menunggu Memandu";
 "相對高度" = "Ketinggian Berbanding";
@@ -345,7 +345,7 @@
 "泊車計時" = "Timer Tempat Letak Kereta";
 "橫向" = "lateral";
 "拍照後自動識別車位號、樓層、區域代碼" = "Pengenalan automatik nombor tempat letak kereta, tingkat, dan kod kawasan selepas foto";
-"光球" = "bulatan";
+"光球" = "Bebola cahaya";
 "識別方式：OCR (On-Device)" = "Kaedah: OCR (Pada Peranti)";
 "參考高度" = "Ketinggian Rujukan";
 "隱藏時速數字" = "Sembunyikan Nombor Kelajuan";
@@ -391,7 +391,7 @@
 "跟隨行程位置" = "Ikuti kedudukan perjalanan";
 "已核對客運大樓及值機櫃位；落客區位置仍待核實，請依現場指示。" = "Lorong terminal dan daftar masuk telah diperiksa. Lokasi penyerahan barang belum disahkan; ikuti papan tanda di lapangan terbang.";
 "停車場名稱" = "Nama tempat letak kereta";
-"由你決定 Gorilla 可以看見甚麼" = "Anda memutuskan apa yang boleh diakses oleh Gorilla";
+"由你決定 Gorilla 可以看見甚麼" = "Anda menentukan perkara yang boleh diakses oleh Gorilla";
 "右" = "elok";
 "落客區待核實" = "Zon penyerahan tidak disahkan";
 "Restore failed. The safety copy has been retained." = "Pemulihan gagal. Salinan keselamatan telah disimpan.";
@@ -402,7 +402,7 @@
 "開始路線模擬" = "Mulakan Simulasi Laluan";
 "Replace Current Data" = "Gantikan Data Semasa";
 "相機提醒" = "Amaran Kamera";
-"自動切換（Toast）" = "Penukaran Automatik (Kekacang)";
+"自動切換（Toast）" = "Tukar automatik (pemberitahuan)";
 "Share Car Card" = "Kongsi Kad Kereta";
 "純速度" = "Kelajuan Sahaja";
 "實時感測" = "Pengesanan Langsung";
@@ -416,7 +416,7 @@
 "已學習！" = "Belajar!";
 "搜尋半徑" = "Jarak carian";
 "附近停車場" = "Tempat Letak Kereta Berdekatan";
-"樓層探測" = "Pengesanan lantai";
+"樓層探測" = "Pengesanan tingkat";
 "提醒服務尚未設定，請稍後再試。" = "Perkhidmatan peringatan tidak dikonfigurasi. Sila cuba lagi kemudian.";
 "連接電腦" = "Sambungkan ke PC";
 "未識別樓層" = "Lantai tidak dikenal pasti";
@@ -427,7 +427,7 @@
 "圖片已複製到剪貼簿。\n請按動作按鈕執行「%@」快捷指令。" = "Imej disalin ke papan klip.\nTekan Butang Tindakan untuk menjalankan pintasan \"%@\".";
 "可直接識別圖片" = "Pengenalan imej tersedia";
 "嗶嗶 + 限速及單位" = "Bip + had dan unit";
-"波段" = "alat-alatan";
+"波段" = "Gear";
 "≥ 85% 信心度" = "≥ 85% keyakinan";
 "Journey" = "perjalanan";
 "車型及泊車限制以現場標誌為準" = "Semak papan tanda di tapak untuk sekatan kenderaan dan tempat letak kereta";
@@ -436,7 +436,7 @@
 "氣壓計只能量度高度變化。起點預設為地面；若已在停車場內開始探測，請選擇實際起點樓層。" = "Barometer mengukur perubahan ketinggian, bukan tingkat mutlak. Tingkat permulaan lalai ditetapkan pada aras tanah. Jika pengesanan bermula di dalam tempat letak kereta, pilih tingkat permulaan sebenar.";
 "%lf, %lf" = "%lf, %lf";
 "合併保留每次停車的位置、時間及樓層，並沿用所選停車場的名稱與自訂範圍。" = "Penggabungan mengekalkan lokasi, masa dan tingkat setiap lawatan. Nama kawasan tempat letak kereta yang dipilih dan sempadan tersuai dikekalkan.";
-"暫無動作" = "Tiada tindakan semasa";
+"暫無動作" = "Tiada pergerakan dikesan";
 "Performance Check" = "Semakan Prestasi";
 "加速" = "memecut";
 "停止模擬" = "Hentikan Simulasi";
@@ -453,7 +453,7 @@
 "平滑滾動" = "Gulung Lancar";
 "0" = "0";
 "選擇車位照片" = "Pilih foto tempat letak kereta";
-"只顯示附近且狀態有效的空置咪錶" = "Menunjukkan meter kosong berhampiran dengan status semasa sahaja";
+"只顯示附近且狀態有效的空置咪錶" = "Hanya memaparkan petak parkir bermeter berdekatan yang kosong dengan data penghunian terkini.";
 "已泊好" = "Diparkir";
 "記錄停車位置、樓層、時間、相片與停車場。" = "Ingat di mana anda memarkir kereta, termasuk lantai, masa, foto, dan tempat letak kereta.";
 "未有任何停車點記錄" = "Tiada rekod titik tempat letak kereta";
@@ -463,8 +463,8 @@
 "6" = "6";
 "否，不是這裡" = "Tidak, tidak di sini";
 "左右滑動切換照片，圖片抽離、層級處理、ease-in/out 動畫" = "Ketuk kiri/kanan untuk menukar foto; pengeksrakan kad, lapisan, animasi mudah masuk/keluar";
-"泊車記憶按鈕" = "meletak";
-"已開車（未離場）" = "Memandu (Belum Berlepas)";
+"泊車記憶按鈕" = "Parkir";
+"已開車（未離場）" = "Memandu (belum keluar dari parkir)";
 "4. Liquid Glass + Pulse Only" = "4. Kaca Cecair + Hanya Denyut";
 "海拔變化" = "Perubahan altitud";
 "命名停車場" = "Nama tempat letak kereta";
@@ -479,14 +479,14 @@
 "4. 「拷貝至剪貼簿」→ 選「圖像描述」結果" = "4. Salin penerangan imej ke papan klip";
 "Replace Current Data?" = "Gantikan Data Semasa?";
 "歸納樓層" = "Lantai Kemudahan";
-"Minimum Visit Length" = "Panjang Lawatan Minimum";
-"時程" = "Garis masa";
+"Minimum Visit Length" = "Tempoh minimum untuk merekod lawatan";
+"時程" = "Kitaran harian";
 "一般車輛" = "Kenderaan am";
 "已保存" = "Disimpan";
 "LiveActivity.minute.short" = "minit";
 "Replay Storage Limits" = "Sebanyak maksimum 100 perjalanan dan 60,000 sampel disimpan. Perjalanan yang telah diselesaikan yang lebih lama dikeluarkan terlebih dahulu apabila had penyimpanan dicapai.";
 "A" = "A";
-"先設定自己駕駛的車牌，亦可略過，直接幫其他車主發提醒。相同車牌可以多人綁定，所有綁定者共用提醒對話。" = "Tetapkan plat nombor yang anda gunakan untuk memandu, atau langkau ini untuk menghantar peringatan kepada pemandu lain. Pelbagai orang boleh mengaitkan plat nombor yang sama dan berkongsi perbualan peringatannya.";
+"先設定自己駕駛的車牌，亦可略過，直接幫其他車主發提醒。相同車牌可以多人綁定，所有綁定者共用提醒對話。" = "Tambah nombor plat kenderaan yang anda pandu atau langkau langkah ini untuk menghantar peringatan kepada pemandu lain. Mereka yang memautkan nombor sama berkongsi perbualan peringatan.";
 "Windows 電腦" = "PC Windows";
 "香港慣例" = "Gaya Lantai Hong Kong";
 "原有音效" = "yang mula-mula";
@@ -502,14 +502,14 @@
 "純黑背景 + 金色點綴，時速超過 100 km/h 時金色變為橙紅色" = "Latar belakang hitam dengan aksen emas, beralih kepada jingga-merah di atas 100 km/j.";
 "G" = "G";
 "根據過往習慣判斷" = "Berdasarkan tabiat masa lalu";
-"相片辨識未完成，請重拍或手動輸入。" = "Pengenalan foto tidak lengkap. Ambil foto lain atau masukkan plat secara manual.";
+"相片辨識未完成，請重拍或手動輸入。" = "Nombor plat tidak dapat dibaca sepenuhnya. Ambil gambar dari jarak lebih dekat atau masukkannya secara manual.";
 "這次停另一樓層" = "Lantai Berbeza Kali Ini";
 "Trip Replay" = "Main semula perjalanan";
-"Activate After" = "Aktifkan Selepas";
+"Activate After" = "Ingat tempat selepas satu singgahan selama";
 "嗶嗶 + 80" = "Bip + 80";
 "速度低於 20 km/h 時自動展開膠囊，不管有冇海拔變化。" = "Lebarkan di bawah 20 km/j, tanpa mengira ketinggian.";
 "完成" = "Selesai";
-"識別中..." = "Mengiktiraf...";
+"識別中..." = "Sedang mengecam...";
 "非開車到達" = "Tiba tanpa memandu";
 "Include Exact Location" = "Sertakan Lokasi Tepat";
 "Record Foreground Trips" = "Rekod Perjalanan Hadapan";
@@ -518,13 +518,13 @@
 "離公司距離" = "Untuk bekerja";
 "重新載入" = "Muat Semula";
 "「我幫你墊錢入咗咪錶」只代表發送者的陳述，並非平台核實付款。所有咪錶操作由用戶在 App 外獨立完成。" = "“Saya membayar meter untuk anda” adalah kenyataan pengirim, bukan pembayaran yang disahkan oleh platform. Semua operasi meter dilakukan secara bebas di luar aplikasi.";
-"已有電郵帳戶？請先用電郵登入，再在設定連結 Apple，便可保留原有車牌與對話。" = "Sudah mempunyai akaun e-mel? Log masuk dengan e-mel terlebih dahulu, kemudian pautkan Apple dalam Tetapan untuk menyimpan plat dan perbualan anda.";
+"已有電郵帳戶？請先用電郵登入，再在設定連結 Apple，便可保留原有車牌與對話。" = "Sudah ada akaun e-mel? Log masuk dengan e-mel itu dahulu, kemudian pautkan Akaun Apple dalam Tetapan untuk mengekalkan nombor plat dan perbualan anda.";
 "逗留與開車音效會成組切換。泊車時間提醒使用獨立通知音效。" = "Bunyi kekal dan pemanduan berbunyi bertukar sebagai pasangan. Peringatan masa parkir menggunakan bunyi pemberitahuan berasingan.";
 "移除頂點" = "Buang Titik Sudut";
 "日落" = "senja";
 "日出日落 API 說明及使用要求" = "Dokumenasi API dan keperluan penggunaan matahari terbit dan matahari terbenam";
 "Pause" = "jeda";
-"Never" = "tidak";
+"Never" = "Tidak pernah";
 "Show Full Route" = "Tunjukkan Laluan Penuh";
 "理解你的路，也記住你停低的地方。" = "Memahami laluan anda dan ingat di mana anda berhenti.";
 "直接圖片識別需要 iOS 27 或以上；此系統請使用快捷指令。" = "Pengenalan imej langsung memerlukan iOS 27 atau lebih baru. Sila gunakan Pintasan pada sistem ini.";
@@ -546,7 +546,7 @@
 "權限" = "kebenaran";
 "解除綁定" = "Putuskan pautan";
 "Stop Recording" = "Hentikan Rakaman";
-"未讀到完整車牌，請選下方候選結果，或拍照／手動輸入。" = "Tiada pinggan lengkap dibaca. Pilih calon di bawah, ambil foto atau masukkan secara manual.";
+"未讀到完整車牌，請選下方候選結果，或拍照／手動輸入。" = "Nombor plat tidak dapat dibaca sepenuhnya. Pilih hasil di bawah, ambil gambar atau masukkannya secara manual.";
 "舉報不當訊息" = "Laporkan mesej yang tidak sesuai";
 "離場時間未記錄" = "Masa berlepas tidak direkodkan";
 "方案 B：窗口計算" = "Kaedah B: Pengiraan Tingkap";
@@ -561,9 +561,9 @@
 "恢復自動圓形範圍" = "Pulihkan Bulatan Automatik";
 "No saved destinations yet" = "Tiada destinasi disimpan lagi";
 "• 默認+滾動：GPS 每秒更新，數字平滑滾動過去" = "• Standard + Gulung: Kemas kini GPS sekali setiap saat; nombor bergulung dengan lancar";
-"每個帳號最多綁定 20 個車牌，請先解除不再使用的車牌。" = "Setiap akaun boleh mengaitkan sehingga 20 pinggan. Cabut kaitan pinggan yang tidak lagi anda gunakan terlebih dahulu.";
+"每個帳號最多綁定 20 個車牌，請先解除不再使用的車牌。" = "Setiap akaun boleh memautkan sehingga 20 nombor plat. Nyahpaut nombor yang tidak lagi digunakan terlebih dahulu.";
 "啟動音效 2" = "Bunyi Pelancaran 2";
-"樓層識別" = "Pengesanan Lantai";
+"樓層識別" = "Pengesanan tingkat";
 "移至座標" = "Pergerakan ke Koordinat";
 "m" = "m";
 "專注模式" = "Mod Fokus";
@@ -602,7 +602,7 @@
 "Long press on the map to select a location" = "Tekan lama pada peta untuk memilih lokasi";
 "關閉" = "Tutup";
 "狀態更新 %@" = "Status dikemas kini %@";
-"識別中" = "Mengiktiraf";
+"識別中" = "Sedang mengecam";
 "Close" = "Tutup";
 "每次最長可購買 %d 分鐘" = "Sehingga %d minit setiap pembayaran";
 "Color" = "Warna";
@@ -615,7 +615,7 @@
 "緯度" = "garis lintang";
 "停車點" = "Titik Tempat Letak Kereta";
 "跟隨" = "ikut";
-"略過，開始掃牌" = "Langkau dan imbas pinggan";
+"略過，開始掃牌" = "Langkau dan imbas nombor plat";
 "3-gram: " = "3-gram: ";
 "香港特別行政區政府運輸署／DATA.GOV.HK" = "Jabatan Pengangkutan Kerajaan SAR Hong Kong / DATA.GOV.HK";
 "未有這間航司的落客資料，請查看機場或航司指示。" = "Tiada maklumat penyerahan tersedia untuk syarikat penerbangan ini. Semak arahan lapangan terbang atau syarikat penerbangan.";
@@ -626,7 +626,7 @@
 "預測閾值" = "Ambang Ramalan";
 "%lld:00" = "%lld:00";
 "即時速度" = "Kelajuan langsung";
-"儲存草稿，開始掃牌" = "Simpan draf dan imbas sebuah pinggan";
+"儲存草稿，開始掃牌" = "Simpan draf dan imbas sebuah nombor plat";
 "未能連接推送服務，請稍後重新整理。" = "Tidak dapat menyambung ke perkhidmatan push. Segarkan semula kemudian.";
 "暫無可用咪錶資料" = "Tiada data meter tersedia";
 "Delete Trip?" = "Padam Perjalanan?";
@@ -659,9 +659,9 @@
 "最優路線按鈕" = "Laluan";
 "OCR 文字識別" = "Pengenalan Teks OCR";
 "GPS · 等待電腦遙測" = "GPS · Menunggu telemetry PC";
-"掃描車牌" = "Papan imbasan";
+"掃描車牌" = "Imbas nombor plat";
 "資料署名" = "Pengaitan data";
-"已找到候選車牌，撳下方按鈕確認。" = "Calon plat ditemui. Ketuk keputusan di bawah untuk mengesahkan.";
+"已找到候選車牌，撳下方按鈕確認。" = "Calon nombor plat ditemui. Ketik hasil di bawah untuk mengesahkannya.";
 "%lld 樣本" = "%lld sampel";
 "Replay Save Failed" = "Tidak dapat menyimpan perjalanan. Semak storan yang tersedia pada peranti.";
 "識別出樓層時彈出確認視窗" = "Tunjukkan pop-up pengesahan apabila tingkat dikesan";
@@ -692,23 +692,23 @@
 "新音效" = "baharu";
 "%lld %@" = "%lld %@";
 "測速相機資料" = "Data kamera kelajuan";
-"Maximum Gap" = "Jurang Maksimum";
+"Maximum Gap" = "Sela maksimum antara lawatan";
 "黃色" = "kuning";
 "Apple 身分驗證未通過，請重新登入。" = "Pengesahan identiti Apple gagal. Sila log masuk semula.";
 "G-force" = "G-force";
 "30 Days" = "30 Hari";
 "清除全部停車點數據" = "Kosongkan Semua Data Titik Tempat Letak Kereta";
 "請先登入，或重新登入。" = "Sila log masuk atau log masuk semula.";
-"所有綁定者共用此對話" = "Dikongsi oleh semua yang dikaitkan dengan pinggan ini";
-"附近空置咪錶" = "Meter kosong berhampiran";
+"所有綁定者共用此對話" = "Dikongsi oleh semua yang dikaitkan dengan nombor plat ini";
+"附近空置咪錶" = "Petak kosong berdekatan";
 "App Version" = "Versi Aplikasi";
 "開啟提醒權限" = "Aktifkan kebenaran pemberitahuan";
 "私隱" = "Privasi";
-"正在檢查此車牌能否接收提醒…" = "Memeriksa sama ada pinggan ini boleh menerima peringatan…";
+"正在檢查此車牌能否接收提醒…" = "Memeriksa sama ada nombor plat ini boleh menerima peringatan…";
 "個空置咪錶位" = "meter yang tersedia";
 "確認修正" = "Sahkan Pembetulan";
 "GPS Waiting" = "Menunggu GPS";
-"黑武士模式" = "Pahlawan Gelap";
+"黑武士模式" = "Kesatria gelap";
 "支援與條款" = "Sokongan & Terma";
 "使用條款" = "Terma Penggunaan";
 "跟隨系統語言" = "Ikut bahasa sistem";
@@ -766,7 +766,7 @@
 "觸發條件" = "Keadaan Pencetus";
 "→ 漸變中 %d%%" = "→ Pencampuran %d%%";
 "去到..." = "Pergi ke...";
-"新增我的車牌" = "Tambah pinggan saya";
+"新增我的車牌" = "Tambah nombor plat saya";
 "輕型貨車" = "Kenderaan barang ringan";
 "聲線與下載" = "Suara dan muat turun";
 "%lld×" = "%lld×";
@@ -809,7 +809,7 @@
 "等待停留 10s" = "Tunggu 10 saat untuk Berhenti";
 "拍照辨識" = "Kenali dari foto";
 "泊車互助：掃描車牌" = "Komuniti Tempat Letak Kereta: Imbas plat nombor";
-"逗留記憶" = "Lawati Memori";
+"逗留記憶" = "Rekod lawatan";
 "你：" = "Anda: ";
 "地址群組" = "Kumpulan alamat";
 "km/h" = "km/h";
@@ -826,11 +826,11 @@
 "層" = " lantai";
 "請先開啟 Apple Intelligence，或使用快捷指令。" = "Aktifkan Apple Intelligence terlebih dahulu, atau gunakan Pintasan.";
 "樣本不足，無法預測" = "Tidak cukup sampel untuk meramalkan";
-"車牌：%@" = "Piring: %@";
+"車牌：%@" = "Nombor plat: %@";
 "落客區按櫃位配對提供；地圖標點按落客道路及區域排列估算，代表大約位置。請以現場標誌為準。" = "Zon penyerahan ditabungkan dengan lorong daftar masuk. Pin peta adalah kedudukan anggaran sepanjang jalan berlepas; ikuti papan tanda di lapangan terbang.";
 "油門" = "pendikit";
 "道路參考限速" = "Rujukan kelajuan jalan raya";
-"車牌與提醒" = "Piring dan peringatan";
+"車牌與提醒" = "Nombor plat dan peringatan";
 "用於行程、泊車記憶與附近咪錶位。" = "Digunakan untuk perjalanan, memori tempat letak kereta, dan meter berhampiran.";
 "停車點數" = "Titik Tempat Letak Kereta";
 "輸入航班" = "Masukkan nombor penerbangan";
@@ -844,15 +844,15 @@
 "航司對照表尚未匯入，暫時無法提供落客建議。" = "Direktori syarikat penerbangan belum ditambah lagi. Panduan penyerahan tidak tersedia.";
 "同位置的上落客區與地下停車場可分別設定歸納樓層；跨樓層停車場選擇所有樓層。" = "Untuk kawasan penyerahan yang bertindih dan tempat letak kereta bawah tanah, tetapkan tingkat setiap kemudahan. Pilih Semua Tingkat untuk tempat letak kereta yang merentasi beberapa tingkat.";
 "封鎖" = "ketul";
-"確認車牌" = "Sahkan pinggan";
+"確認車牌" = "Sahkan nombor plat";
 "No Recorded Events" = "Tiada Acara Dijadualkan";
 "需要 iOS 27" = "Memerlukan iOS 27";
 "顯示泊車入場時間與已計時時長" = "Menunjukkan bila tempat letak kereta bermula dan masa berlalu";
 "煞車" = "brek";
 "導航" = "mengemudikan";
-"🦍 Gorilla" = "🦍 Gorila";
+"🦍 Gorilla" = "🦍 Gorilla";
 "開啟入錶易" = "Buka HKeMeter";
-"我的車牌（本機草稿）" = "Pinggan saya (draf tempatan)";
+"我的車牌（本機草稿）" = "Nombor plat saya (draf pada peranti)";
 "模擬速度" = "Kelajuan simulasi";
 "通知預覽" = "Pratinjau pemberitahuan";
 "已學習地點" = "Tempat yang Diketahui";
@@ -872,7 +872,7 @@
 "重置照片" = "Tetapkan Semula Foto";
 "App 會把圖片放剪貼簿 → 快捷指令讀取 → 結果回傳剪貼簿" = "Aplikasi menyalin imej → Pintasan membacanya → hasil dikembalikan melalui papan klip";
 "Score %lld (%lld次)" = "Markah %lld (%lld kali)";
-"同一車牌可以多人綁定，共同接收提醒。解除綁定後不能再查看該車牌過往收到的對話。" = "Pelbagai orang boleh mengaitkan pinggan yang sama untuk menerima peringatan bersama. Pemutusan pengaitan akan menghilangkan akses anda kepada perbualan yang telah diterima sebelum ini.";
+"同一車牌可以多人綁定，共同接收提醒。解除綁定後不能再查看該車牌過往收到的對話。" = "Beberapa orang boleh memautkan nombor plat yang sama untuk menerima peringatan bersama. Selepas dinyahpaut, anda tidak lagi dapat melihat perbualan yang pernah diterima untuk nombor itu.";
 "Find My Car" = "Cari Kereta Saya";
 "6:00" = "6:00";
 "正在檢查遠端推送設定…" = "Memeriksa konfigurasi pemberitahuan push…";
@@ -880,7 +880,7 @@
 "繼續" = "terus-menerus";
 "次" = " kali";
 "時速來源" = "Sumber Kelajuan";
-"本圈" = "Larian Semasa";
+"本圈" = "Pusingan semasa";
 "超速時加讀減速提醒" = "Amaran perlahan hanya apabila melebihi had";
 "%d小時%d分鐘" = "%dh %dm";
 "開啟系統設定" = "Buka Tetapan Sistem";
@@ -902,7 +902,7 @@
 "%d 分鐘 / HK$%.2f" = "%d minit / HK$%.2f";
 "選擇車輛" = "Pilih Kenderaan";
 "90 Days" = "90 Hari";
-"逗留記憶按鈕" = "melawat";
+"逗留記憶按鈕" = "Lawatan";
 "等待高度穩定" = "Menunggu ketinggian";
 "音效" = "bunyi";
 "持續時間" = "jangka masa";
@@ -911,7 +911,7 @@
 "清除所有到訪記錄" = "Kosongkan Semua Rekod Lawatan";
 "只嗶嗶兩聲" = "Hanya dua bip";
 "一" = "Isnin";
-"地點樓層判定" = "Mod Lantai Tempat Letak Kereta";
+"地點樓層判定" = "Kaedah penentuan tingkat parkir";
 "RPM" = "RPM";
 "更新" = "Dikemas kini";
 "請核對實際車牌，避免提醒錯人。" = "Semak plat sebenar untuk mengelakkan mengingatkan orang yang salah.";
@@ -969,10 +969,10 @@
 "模糊光暈：時速數字底下嘅模糊發光層。\n陀螺儀動畫：傾斜手機或加速時數字會跟隨擺動。\n隱藏時速數字：連 km/h 單位一齊隱藏，其他顯示照舊。" = "Cahaya bersinar: cahaya lembut di belakang kelajuan.\nPergerakan: kelajuan berubah dengan condongan atau pecutan.\nSembunyikan kelajuan: juga menyembunyikan km/j; maklumat lain kekal kelihatan.";
 "目的地：" = "Kepada: ";
 "地點目錄" = "Tempat";
-"%lld km/h" = "%lld km/j";
+"%lld km/h" = "%lld km/h";
 "驗證電郵暫時無法寄出，請稍後再試。" = "E-mel pengesahan tidak dapat dihantar. Sila cuba lagi kemudian.";
 "地面為 G 樓，上方為 1 樓、2 樓。" = "Tahap aras tanah ialah G; tahap di atas ialah 1, 2, dan seterusnya.";
-"已綁定車牌" = "Piring yang disambungkan";
+"已綁定車牌" = "Nombor plat dipautkan";
 "從你的慣常路線提供合時提示。" = "Cadangan tepat pada masanya berdasarkan laluan yang anda kenali.";
 "私隱政策" = "Dasar Privasi";
 "交通相機、道路限速及咪錶資料由香港特別行政區政府運輸署提供，經 DATA.GOV.HK 發布。相關資料的知識產權屬香港特別行政區政府及有關資料提供者所有。" = "Data kamera trafik, had kelajuan jalan dan tempat letak kereta berbilangan meter disediakan oleh Jabatan Pengangkutan Kerajaan SAR Hong Kong melalui DATA.GOV.HK. Hak harta intelek terhadap data tersebut adalah milik Kerajaan dan penyedia data yang berkenaan.";
@@ -984,11 +984,11 @@
 "Gorilla Leading 並非政府官方應用程式。引用政府資料不代表政府認可本應用程式；資料按原樣提供，可能並非最新或完整。" = "Gorilla Leading bukanlah aplikasi kerajaan rasmi. Penggunaan data kerajaan tidak bermakna sokongan kerajaan. Data disediakan seperti adanya dan mungkin tidak terkini atau lengkap.";
 "音效與觸感" = "Bunyi & Haptik";
 "Pattern 規則數" = "Peraturan Corak";
-"目前動作" = "Tindakan semasa";
+"目前動作" = "Pergerakan semasa";
 "泊得更從容" = "Parkir dengan yakin";
 "%@ · %@" = "%@ · %@";
 "樓層" = "Tingkat";
-"Merge Consecutive Visits" = "Gabungkan Lawatan Berterusan";
+"Merge Consecutive Visits" = "Gabungkan kunjungan semula yang rapat";
 "Apple 登入服務暫未就緒，請更新 Windows 後端並設定 Apple 登入金鑰。" = "Log masuk Apple tidak sedia. Kemas kini bahagian belakang Windows dan konfigurasikan kunci log masuk Applenya.";
 "VLM 車位識別" = "Pengenalan Titik VLM";
 "已持續" = "Berterusan untuk";
@@ -1033,10 +1033,10 @@
 "預測修正" = "Penyesuaian Ramalan";
 "目標時速" = "Kelajuan Sasaran";
 "暫時沒有訊息" = "Tiada mesej lagi";
-"Gorilla 泊車記憶" = "Memori Tempat Letak Kereta Gorila";
+"Gorilla 泊車記憶" = "Gorilla · Rekod parkir";
 "未命名停車場" = "Tempat Letak Kereta Tanpa Nama";
 "等待開車" = "Menunggu untuk memandu";
-"評分" = "nota muzik";
+"評分" = "Skor";
 "光球配色" = "Palet Orb";
 "Apple 車位識別測試" = "Ujian Pengiktirafan Tempat Letak Kereta";
 "Dark" = "gelap";
@@ -1047,16 +1047,16 @@
 "App 開啟並偵測到開車時，約提前 8 秒車程提醒前方固定相機（距離約 30–300 米）。音效遵從 iPhone 靜音設定。" = "Semasa aplikasi dibuka dan pemanduan dikesan, kamera tetap di hadapan akan diumumkan kira-kira 8 saat kemudian (kira-kira 30–300 meter). Amaran menghormati Mod Senyap.";
 "更新於 %@" = "Dikemas kini %@";
 "等待進入停留中（連續靜止 10 秒）" = "Menunggu keadaan tetap (10 saat masih)";
-"前往咪錶位" = "Pergi ke meter";
+"前往咪錶位" = "Ke petak parkir";
 "未泊車" = "Tidak Disediakan Tempat Letak Kereta";
 "交通相機標點及接近提醒" = "Penanda kamera dan amaran pendekatan";
-"車牌與提醒設定" = "Tetapan pinggan dan peringatan";
+"車牌與提醒設定" = "Tetapan nombor plat dan peringatan";
 "正在使用 Apple Intelligence 識別..." = "Mengenali dengan Apple Intelligence...";
 "例如 A12" = "contohnya A12";
 "我駕駛的車型" = "Jenis Kenderaan Saya";
 "重新驗證登入" = "Sahkan log masuk lagi";
 "範圍與速度模擬" = "Simulasi Julat dan Kelajuan";
-"LLM 處理中..." = "Pemprosesan LLM...";
+"LLM 處理中..." = "Memproses dengan LLM...";
 "電腦遊戲" = "Permainan PC";
 "每日 07:00–19:00" = "Harian 07:00–19:00";
 "短暫停頓" = "Hentian ringkas";
@@ -1066,7 +1066,7 @@
 "rotate 關" = "putar keluar";
 "我的位置" = "Lokasi Saya";
 "地圖詳情" = "Butiran Peta";
-"Deactivate After" = "Nonaktifkan Selepas";
+"Deactivate After" = "Hentikan padanan jika tidak dikunjungi selama";
 "標準" = "ukuran";
 "照片溶解伴隨高斯模糊，化為煙霧散去" = "Foto larut dengan kabur Gaussian, memudar seperti asap";
 "地圖、時速與目的地預測會隨行程更新，重要資訊逐層浮現。" = "Ramalan peta, kelajuan, dan destinasi anda dikemas kini semasa anda melancong, mendedahkan apa yang penting pada masa yang tepat.";
@@ -1075,7 +1075,7 @@
 "在適當時機提示目的地、咪錶與泊車狀態。" = "Dapatkan amaran status destinasi, meter, dan tempat letak kereta yang tepat pada masanya.";
 "泊車功能" = "Ciri-ciri Tempat Letak Kereta";
 "Apple 聲線下載說明" = "Panduan Muat Turun Suara Apple";
-"Match Rule" = "Peraturan Padanan";
+"Match Rule" = "Padanan tempat";
 "起點 %@" = "Mulakan %@";
 "光球效果總開關" = "Tukar Laluan Orb Utama";
 "咪錶狀態刷新時間" = "Selang masa segar semula status meter";
@@ -1114,7 +1114,7 @@
 "收費暫無資料" = "Yuran tidak tersedia";
 "請選擇目的地" = "Sila Pilih Destinasi";
 "二" = "Selasa";
-"學習地點" = "Tempat yang Diketahui";
+"學習地點" = "Lokasi yang dipelajari";
 "00:05:23" = "00:05:23";
 "按聲線旁的下載圖標取得增強或優質版本，無需開啟 VoiceOver。App 不會自動下載聲線。" = "Ketuk ikon muat turun di sebelah suara untuk kualiti Tingkatkan atau Premium. Anda tidak perlu mengaktifkan VoiceOver. Aplikasi tidak memuat turun suara secara automatik.";
 "樓層指數：" = "Indeks lantai: ";
@@ -1131,7 +1131,7 @@
 "五" = "Jumaat";
 "地圖追蹤" = "Penjejakan Peta";
 "命中%lld 確認%lld 否認%lld" = "Satu padanan %lld · Disahkan %lld · Ditolak %lld";
-"Active Places" = "Tempat Aktif";
+"Active Places" = "Tempat sepadan";
 "本 App 不提供咪錶付款或代繳。墊款、還錢與酬謝屬雙方自願私人安排，平台不介入金錢糾紛。" = "Aplikasi ini tidak menyediakan pembayaran meter atau membayar bagi pihak anda. Bayaran pendahuluan, bayaran balik dan tip adalah urusan persendirian sukarela. Platform ini tidak mengendalikan pertikaian kewangan.";
 "Delete" = "potong";
 "步行中" = "Berjalan";
@@ -1140,7 +1140,7 @@
 "保留泊車偵測同靈動島狀態；切走地圖渲染、資訊彈出、ETA／路線網絡請求" = "Kekalkan pengesanan tempat letak kereta & Dynamic Island; matikan penyusunan peta, pop-up maklumat, permintaan ETA/laluan";
 "Delete All Trips?" = "Padam Semua Perjalanan?";
 "重新檢查接收狀態" = "Semak kelayakan penghantaran sekali lagi";
-"新增車牌" = "Tambah pinggan";
+"新增車牌" = "Tambah nombor plat";
 "傍晚" = "petang";
 "未識別出可確認的車位資料" = "Tiada butiran tempat letak kereta yang disahkan dikenali";
 "Recorded Journey" = "Perjalanan Dijelaskan";
@@ -1156,7 +1156,7 @@
 "單站目的地" = "Destinasi tunggal";
 "Save" = "Simpan";
 "Export Diagnostics" = "Diagnostik Eksport";
-"進行中" = "sedang berlangsung";
+"進行中" = "Sedang berlangsung";
 "開啟 iPhone 設定" = "Buka Tetapan iPhone";
 "修改交通方式" = "Tukar Mod Perjalanan";
 "1 year" = "1 tahun";
@@ -1197,7 +1197,7 @@
 "同街延伸上限" = "Had lanjutan jalanan yang sama";
 "力度變化較急促" = "Perubahan tiba-tiba dalam daya";
 "靜止 → 60" = "Berhenti → 60";
-"Floors" = "Lantai";
+"Floors" = "Tingkat";
 "總覽" = "Gambaran Keseluruhan";
 "揸車到達嘅記錄點會聚合成停車場。同一個地點如果你又揸車去過又行路去過，兩種記錄會歸入同一個停車場（顯示做「N 停車點 · M 逗留點」）。改名會同步到地圖標點、學習地點同搜尋選單。" = "Lawatan yang datang dengan kereta dikumpulkan ke dalam tempat letak kereta. Lawatan dengan kereta dan berjalan kaki ke tempat yang sama dikumpulkan bersama. Penamaan semula juga mengemas kini pin peta, tempat yang dipelajari, dan carian.";
 "重新寄出驗證碼" = "Hantar semula kod pengesahan";
@@ -1226,7 +1226,7 @@
 "騎車中" = "Berbasikal";
 "Tap Haptics" = "Maklum Balas Sentuhan";
 "記憶已退出" = "Memori berakhir";
-"Normal Mode" = "Bentuk bulat";
+"Normal Mode" = "Bebola cahaya";
 "Default" = "mungkir";
 "只為帳號驗證使用電郵。無需綁定車牌亦可發提醒。請勿與他人分享驗證碼。" = "E-mel anda hanya digunakan untuk pengesahan akaun. Anda boleh menghantar peringatan tanpa mengaitkan plat. Jangan sekali-kali berkongsi kod pengesahan anda.";
 "回覆已發送。" = "Balasan dihantar.";
@@ -1260,7 +1260,7 @@
 "實際樓層" = "Lantai Sebenar";
 "速度" = "Kelajuan";
 "狀態未能更新：%@" = "Tidak dapat mengemas kini status: %@";
-"Back" = "belakang";
+"Back" = "Kembali";
 "卡爾曼濾波" = "Penyejukan Kalman";
 "Records battery, system thermal state, CPU, memory and animation callback delays every 10 seconds. Callback timing is not rendered map FPS. No route coordinates or photos are recorded. Stops after three hours." = "Merekodkan kelewatan panggilan balik bateri, keadaan termal sistem, CPU, memori dan animasi setiap 10 saat. Masa panggilan balik tidak dipaparkan sebagai FPS peta. Tiada koordinat laluan atau foto direkodkan. Berhenti selepas tiga jam.";
 "關於 Gorilla Leading" = "Mengenai Gorilla Leading";
@@ -1307,7 +1307,7 @@
 "登出" = "Log keluar";
 "為保護帳戶，請先重新驗證電郵登入，再連結 Apple。" = "Untuk melindungi akaun anda, sahkan log masuk e-mel anda sekali lagi sebelum mengaitkan Apple.";
 "傾斜" = "miring";
-"New Places" = "Tempat Baru";
+"New Places" = "Tempat belum sepadan";
 "星期一至六 08:00–24:00（公眾假期除外）" = "Isnin–Sabtu 08:00–24:00 (kecuali cuti umum)";
 "Apple 帳戶" = "Akaun Apple";
 "未連線" = "Tidak disambungkan";
@@ -1335,7 +1335,7 @@
 "30 → 0" = "30 → 0";
 "輕度" = "cahaya";
 "星期一至五 17:30–24:00；星期六 08:00–24:00；星期日及公眾假期 10:00–24:00" = "Isnin–Jumaat 17:30–24:00; Sabtu 08:00–24:00; Ahad/cuti umum 10:00–24:00";
-"車牌號碼" = "Pendaftaran kenderaan";
+"車牌號碼" = "Nombor plat";
 "對話於建立後 7 日到期，回覆不會延長期限；不在手機永久儲存對話。車牌只用於泊車提醒，不作出售用途。" = "Perbualan tamat tempoh 7 hari selepas penciptaan; balasan tidak melanjutkan tempoh ini. Perbualan tidak disimpan secara kekal pada telefon anda. Pelat digunakan untuk peringatan tempat letak kereta sahaja dan tidak dijual.";
 "我的位置地址" = "Alamat saya";
 "Home" = "Utama";
@@ -1353,7 +1353,7 @@
 "Delete All Trips" = "Padam Semua Perjalanan";
 "發送提醒" = "Hantar peringatan";
 "前往 App Store" = "Buka App Store";
-"關於 Gorilla" = "Tentang Gorila";
+"關於 Gorilla" = "Tentang Gorilla";
 "1. 不要選「接收輸入」，直接開始" = "1. Mulakan tanpa memilih Terima Input";
 "相機提醒音效" = "Bunyi amaran kamera";
 "完整性未確認" = "Kesempurnaan Tidak Disahkan";
@@ -1380,7 +1380,58 @@
 "高度差" = "Perbezaan Ketinggian";
 "不適用所選車型" = "Tidak sesuai untuk kenderaan terpilih";
 "最近到訪歷史（用於2-gram/3-gram連續站預測）" = "Lawatan terkini (digunakan untuk ramalan berhenti berturut-turut 2-gram/3-gram)";
-"模糊光暈：時速數字底下嘅模糊發光層。\n陀螺儀動畫：傾斜手機或加速時數字會跟隨擺動。\n隱藏時速數字：連單位一齊隱藏，其他顯示照舊。" = "Cahaya bersinar: cahaya lembut di belakang kelajuan.\nPergerakan: kelajuan berubah dengan condongan atau pecutan.\nSukar bergerak: juga menyembunyikan unit; maklumat lain kekal kelihatan.";
+"模糊光暈：時速數字底下嘅模糊發光層。\n隱藏時速數字：連單位一齊隱藏，其他顯示照舊。" = "Cahaya bersinar: cahaya lembut di belakang kelajuan.\nSukar bergerak: juga menyembunyikan unit; maklumat lain kekal kelihatan.";
 "識別方式：VLM (Cloud)" = "Kaedah: VLM (Awan)";
-"最佳" = "Pusingan Terbaik";
+"最佳" = "Pusingan terbaik";
 "整體平順" = "Secara amnya licin";
+
+/* LPG filling station map */
+"石油氣加氣站" = "Stesen pengisian LPG";
+"專用加氣站" = "Stesen khas LPG";
+"複製名稱" = "Salin nama";
+"名稱已複製" = "Nama disalin";
+"加氣站維修中" = "Dalam penyelenggaraan";
+"加氣站興建中" = "Dalam pembinaan";
+"加氣站覆檢中" = "Semakan semula sedang dijalankan";
+"只供機場禁區車輛使用" = "Kenderaan kawasan larangan lapangan terbang sahaja";
+"機電工程署加氣站資料" = "Data stesen LPG EMSD";
+
+"F Mode" = "F Mode";
+
+"動畫樣式" = "Gaya Animasi";
+"展開動畫" = "Kembang";
+"漸開" = "Paparan Klasik";
+"粒子光" = "Cahaya Zarah";
+
+/* Travel recording settings */
+"Live Activities" = "Aktiviti Langsung";
+"Show your current driving or parking status on the Lock Screen and Dynamic Island." = "Paparkan status pemanduan atau parkir semasa pada Skrin Kunci dan Dynamic Island.";
+"Background Recording" = "Rakaman Latar Belakang";
+"Record location, visits, movement and parking floor changes while the app is in the background. When off, automatic recording resumes when you reopen the app." = "Rakam lokasi, lawatan, pergerakan dan perubahan aras parkir semasa app berada di latar belakang. Jika dimatikan, rakaman automatik disambung apabila anda membuka semula app.";
+
+// Destination prediction settings
+"Trips by weekday" = "Perjalanan mengikut hari";
+"Learned trips" = "Perjalanan yang dipelajari";
+"All days" = "Semua hari";
+"Frequent routes" = "Laluan kerap";
+"Occasional routes" = "Laluan sekali-sekala";
+"No learned routes" = "Tiada laluan yang dipelajari";
+"Routes appear here as the app learns from your drives." = "Laluan muncul di sini setelah aplikasi mempelajarinya daripada perjalanan anda.";
+"There are no learned trips on this weekday." = "Tiada perjalanan yang dipelajari untuk hari ini.";
+"How predictions work" = "Cara ramalan berfungsi";
+"Confidence compares destinations for the same origin, weekday and time period." = "Tahap keyakinan membandingkan destinasi bagi tempat berlepas, hari dan julat masa yang sama.";
+"Automatic destination selection" = "Pemilihan destinasi secara automatik";
+"其他目的地" = "Destinasi lain";
+"之後可能去：" = "Kemungkinan hentian seterusnya: ";
+"When several routes are likely, the app asks you to choose." = "Jika beberapa laluan berkemungkinan, aplikasi meminta anda memilih.";
+
+"香港天文台氣溫" = "Suhu Balai Cerap Hong Kong";
+
+"F Mode 顯示香港天文台觀測站的氣溫，附 HKO 來源標記；資料過期或無法取得時顯示破折號。" = "F Mode memaparkan suhu stesen Balai Cerap Hong Kong dengan label sumber HKO. Tanda sempang dipaparkan jika data tidak tersedia atau sudah lapuk.";
+
+// Manual trip recording
+"Trip Recording" = "Rakaman perjalanan";
+"Trip Recording Master Notice" = "Dimatikan secara lalai. Hidupkan untuk memaparkan perjalanan di Utama. Mematikannya menghentikan rakaman dan mengekalkan perjalanan tersimpan.";
+"Record This Session" = "Mula merakam";
+"Waiting to Record Trip" = "Menunggu perjalanan bermula";
+"Replay Session Notice" = "Mulakan secara manual setiap kali membuka app. Rakaman berhenti di latar belakang. Mulakan semula selepas kembali. Rakaman lawatan di latar belakang ditetapkan berasingan.";

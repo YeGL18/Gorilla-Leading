@@ -1,5 +1,41 @@
 # Gorilla Leading TestFlight
 
+## 1.1 (14) — 2026-11-21
+
+Trip recording now has a default-off master switch in Settings. Enabling it reveals Trip Replay on Home, but capture still requires the user to turn on Start Recording in the library for the current foreground session. Entering the background ends that session. Disabling recording keeps existing trips, including old history beyond the retention window until recording or an explicit retention change resumes. Replay motion subscriptions and periodic work are inactive while stopped. Background visit recording and Live Activities retain their separate controls. This snapshot also includes the accumulated F Mode, animation, map, airport and prediction refinements.
+
+Seven focused recorder and UI tests passed, including upgrade defaults, original archive preservation, manual start, relaunch/background reset and damaged-event recovery. All twenty localization catalogs passed checks. The signed Release archive at `/private/tmp/GorillaLeading-1.1-14.xcarchive` reports **1.1 (14)** for both the app and widget and passed the no-AMap/export-compliance checks. Traditional Chinese release notes are in `distribution/TestFlight-1.1-14-notes.txt`.
+
+Apple accepted the upload on 2026-11-21 at 00:33 Hong Kong time (`Upload succeeded`, `EXPORT SUCCEEDED`). Assignment to Self Testing and Friends Testing and external review remain pending because the App Store Connect browser session requires sign-in. Upload acceptance does not yet establish tester availability.
+
+Version policy: `1.1` is the user-facing feature version. Build `14` continues the monotonically increasing upload sequence after 1.0 (13). Update both app and widget together. Existing 1.0 builds retain their original identifiers.
+
+## 1.0 (13) — 2026-11-13
+
+Build 13 slows the start of Particle Light, fits the expanded map to the window corners, and fixes background visit name assignment and future timestamps. The signed Release archive at `/private/tmp/GorillaLeading-1.0-13.xcarchive` reports build 13 for both the app and widget and passed the archive export-compliance and no-AMap checks.
+
+Apple accepted the upload at 21:18 Hong Kong time. Traditional Chinese What to Test notes were saved. Both Self Testing and Friends Testing show **Testing** for build 13, and Friends Testing retains the public link at https://testflight.apple.com/join/eFYTTma6.
+
+## 1.0 (12) — 2026-11-13
+
+The address capsule now scales proportionally past both its compact and expanded sizes, with increasing resistance and a spring on release. Dragging down from compact and up from expanded uses the same elastic behavior as crossing those endpoints during a resize. The iPhone simulator passed all four portrait gestures and a cancelled drag. The app and widget archive both report build 12.
+
+Apple accepted build 12 for processing at 16:54 Hong Kong time. TestFlight group assignment is pending App Store Connect web access.
+
+## 1.0 (11) — 2026-11-13
+
+The Gorilla wordmark in Particle Light is 10% smaller. Simulator recordings verify the centered wordmark in light and dark appearance. The app and widget both report build 11, and the archive passed the no-AMap and export-compliance checks.
+
+Apple accepted build 11 for processing at 16:46 Hong Kong time. TestFlight group assignment is pending a renewed App Store Connect web login.
+
+## 1.0 (10) — 2026-11-13
+
+Particle Light is the default for users who have not saved an animation style. The light band eases in more slowly and takes 1.91 seconds to travel. Particle Light plays on cold launch and after returning from the background, including above a presented sheet. The simulator verified both launch paths and retained the presented sheet. The app and widget archive both report build 10 and passed the archive export-compliance and no-AMap checks.
+
+Build 9 was uploaded during testing and should be kept out of the tester groups. A simulator launch exposed a crash in its animation overlay. Build 10 replaces that overlay and was installed on the development iPhone 16 Pro and iPad Pro.
+
+Apple accepted build 10 for processing at 13:24 Hong Kong time. TestFlight group assignment is pending a renewed App Store Connect web login.
+
 ## 1.0 (8) — prepared 2026-11-05
 
 App and widget carry build 8. This update adds twenty complete interface/permission/Live Activity localizations, matching camera-alert speech and automatic same-language system-voice selection, background-energy reductions, the revised Live Activity content, and airport-guide/map/replay refinements. New interface translations were generated on the developer's Mac using Apple's on-device Translation framework, then checked for catalog coverage, placeholders and selected terminology; no runtime translation service or model is bundled in the app. Notes are in `distribution/TestFlight-1.0-8-notes.txt`.

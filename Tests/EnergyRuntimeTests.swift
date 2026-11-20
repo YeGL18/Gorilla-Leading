@@ -297,6 +297,19 @@ final class EnergyRuntimeTests: XCTestCase {
         XCTAssertGreaterThan(abs(midpoint.sun.y - (start.y + end.y) / 2), 0.1)
     }
 
+    func testShortDawnPaletteBlendStaysVisibleDuringEntrance() {
+        let schedule = TimePhaseSchedule(civilDawn: 5.8, sunrise: 6.2, sunset: 18.1)
+        let hour = 6.3
+        let entrance = TimePhaseEntrance(targetHour: hour, schedule: schedule)
+        let frames = (0...300).map { index in
+            entrance.frame(progress: entrance.playbackProgress(at: Double(index) / 300), targetHour: hour)
+        }
+        let visibleDawnBlend = frames.filter { $0.phase == .preDawn && (0.05...0.95).contains($0.progress) }
+        XCTAssertGreaterThanOrEqual(visibleDawnBlend.count, 60)
+        XCTAssertTrue(zip(frames, frames.dropFirst()).allSatisfy { first, next in first.hour <= next.hour })
+        XCTAssertEqual(frames.last, TimePhaseVisualState(hour: hour, schedule: schedule))
+    }
+
     func testEntranceRemainsForwardAcrossMidnightAndSeasonalSchedules() {
         for sunset in [17.6, 18.1, 19.1] {
             let schedule = TimePhaseSchedule(civilDawn: 5.8, sunrise: 6.2, sunset: sunset)
@@ -314,6 +327,38 @@ final class EnergyRuntimeTests: XCTestCase {
         let schedule = TimePhaseSchedule(civilDawn: 5.8, sunrise: 6.2, sunset: 18.1)
         let midnight = TimePhaseEntrance(targetHour: 23.9999, schedule: schedule)
         XCTAssertEqual(midnight.frame(progress: 1, targetHour: 0.0001).hour, 0.0001, accuracy: 0.000001)
+    }
+
+    func testNightColdStartDoesNotReplaySunset() async throws {
+        let manager = TimePhaseManager(weatherService: WeatherService())
+        manager.setPreviewHour(2)
+        let expected = TimePhaseVisualState(hour: 2, schedule: manager.schedule)
+        var phases: [TimePhase] = []
+        let subscription = manager.$visualState.map(\.phase).removeDuplicates().sink { phases.append($0) }
+        defer { manager.stop() }
+
+        manager.start(animateEntranceOnFirstAppearance: true)
+        XCTAssertEqual(manager.blendedColors, expected.colors)
+        XCTAssertEqual(manager.sunPosition, expected.sun)
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(phases, [.deepNight])
+        withExtendedLifetime(subscription) {}
+    }
+
+    func testResumingVisibleBackgroundDoesNotReplayItsDaytimeEntrance() {
+        let manager = TimePhaseManager(weatherService: WeatherService())
+        manager.setPreviewHour(14.5)
+        let expected = TimePhaseVisualState(hour: 14.5, schedule: manager.schedule)
+        defer { manager.stop() }
+
+        let firstFrame = manager.initialEntranceState
+        manager.start(animateEntranceOnFirstAppearance: true)
+        XCTAssertEqual(manager.visualState, firstFrame)
+        XCTAssertLessThan(manager.currentHour, expected.hour)
+        manager.stop()
+        manager.start(animateEntranceOnFirstAppearance: true)
+        XCTAssertEqual(manager.currentHour, expected.hour)
+        XCTAssertEqual(manager.sunPosition, expected.sun)
     }
 
     func testLateSunTimesBlendIntoTheRemainingEntrance() {

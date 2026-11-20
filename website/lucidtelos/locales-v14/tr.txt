@@ -1,0 +1,130 @@
+0|Gorilla Leading · Her yolculuğu hatırla.
+1|İçeriğe geç
+2|Keşfet
+3|Yardım
+4|Betaya katıl
+5|Her yolculuğu hatırla.
+6|Park, kamera uyarıları ve hedef önerileri.
+7|Her sürüşün ayrıntıları bir arada.
+8|iOS betasına katıl
+9|iOS · TestFlight üzerinden
+10|Tüm özellikleri keşfet
+11|Yola çıkıştan park edişe.
+12|Her şey bir bakışta.
+13|Keşfetmek için bir özellik seç.
+14|Park hafızası
+15|Konum, kat ve park yeri. Birlikte kaydedilir.
+16|Kamera uyarıları
+17|Hız ve kırmızı ışık kameraları için uyarılar.
+18|Hedef önerileri
+19|Ziyaret alışkanlıklarına göre sonraki durak.
+20|Hong Kong parkmetreleri
+21|Yakındaki boş yerler bir bakışta.
+22|Sürüş bilgileri
+23|Hız, G kuvveti ve sürüş olayları.
+24|Yolculuğu yeniden izle
+25|Rotanı zaman çizelgesinde oynat.
+26|Havalimanında yolcu indirme
+27|Havayoluna göre indirme rehberi.
+28|Park topluluğu
+29|Plakayı tarayıp sürücüyü bilgilendir.
+30|Canlı Etkinlikler
+31|Kilit ekranında ve Dynamic Island’da.
+32|Oyun telemetrisi
+33|Windows yarışlarına bağlan.
+34|Gündüz ve gece
+35|Renk, ses ve dokunuş.
+36|Veri araçları
+37|Kayıtlar, yedekler ve cihaz tanılama.
+38|Tüm küçük ayrıntılar.
+39|Hatırlamak için tek yer.
+40|Ayrılmadan önce park yerini kaydet.
+41|Sürüşünü anlık olarak gör.
+42|Yolculuğu daha sonra yeniden izle.
+43|Arabayı park et.
+44|Ayrıntıları düşünmeyi bırak.
+45|Ne zaman geldin? Hangi kat ve park yeri?
+46|Dönüş için konum ve fotoğraf kaydet.
+47|Konum, kat ve park yerini kaydet
+48|Park saatini kaydet
+49|Fotoğraf ve metin tanıma
+50|Örnek özellik sahnesi
+51|Giriş 12:40 · Bölge P1 · Kat B2 · Yer A18
+52|Sürüş bilgilerin.
+53|Açık ve göz önünde.
+54|Anlık hız, G kuvveti ve sürüş olayları.
+55|Sana uygun bir görünümle.
+56|Hız ve G kuvveti
+57|Hızlanma, frenleme ve viraj
+58|Yakındaki trafik kamerası uyarıları
+59|Hız
+60|G kuvveti
+61|Hızlan
+62|Frenle
+63|Dön
+64|Özellik çizimi
+65|Hız, G kuvveti ve sürüş olayları
+66|Geçtiğin yollar.
+67|Bir kez daha bak.
+68|Rota, hız, rakım ve sürüş olayları.
+69|Zaman çizelgesinde yolculuğuna geri dön.
+70|Konum takibiyle rota oynatma
+71|Hız, rakım ve yolculuk istatistikleri
+72|Zaman çizelgesinde gezin
+73|Rota ve oynatma çizelgesi
+74|Sürüşe odaklan.
+75|Ayrıntıları Gorilla’ya bırak.
+76|Daha yakından.
+77|Özellik ve ayar yardımı
+78|Haritada hız ve kırmızı ışık kameralarını gör, yaklaşınca uyarı al. Sesleri, sesli bildirimleri ve görünümü Ayarlar’dan düzenle.
+79|Hedef önerileri
+80|Gorilla, sık ziyaret edilen yerlere ve yolculuk düzenine göre hedef önerir. Hedef ara, seç ve yönet; rota, mesafe ve tahmini sürüş süresini gör.
+81|Hong Kong parkmetrelerini boş yer ve araç türüne göre bul, ardından yol tarifi al. Uygunluk alınan verilere ve sahadaki duruma bağlıdır.
+82|Havalimanı indirme rehberi
+83|Uçuş numarasıyla havayolu koduna göre genel terminal ve indirme bilgilerini ve rota mesafesini gör. Konumlar yaklaşık olup canlı uçuş bilgisi değildir. Havalimanı ve havayolunun güncel talimatlarına uy.
+84|Plakayı tara veya gir, doğrula ve park bildirimi gönder. Kendi plakanı bağla ve bildirim konuşmalarını gör. Bağlantılı özellikler yapılandırılmış topluluk hizmetini gerektirir.
+85|Canlı Etkinlikler ve Dynamic Island
+86|Önemli bilgileri Canlı Etkinlikte ve desteklenen iPhone’larda Dynamic Island’da gör. Park, sürüş ve hedef ayrıntıları mevcut durumuna göre değişir.
+87|Windows’ta Assetto Corsa telemetrisine bağlan ve sürüş bilgilerini Gorilla’da gör. Ağ ve oyun ayarları için Yardım’a bak.
+88|Görünüm ve ses
+89|Görünüm, renk, ışık ve rakam stilini seç. Görünüm gün doğumu ve batımını izleyebilir. Uyarı sesleri ve dokunuşlar ayarlanabilir.
+90|Kayıtlar, yedekler ve tanılama
+91|Kayıtlı konum, park yeri ve ziyaretleri yönet. Ayarlar, fotoğraflar ve yolculukları içeren uygulama yedeklerini dışa aktar ve geri yükle. Performans kontrolü pil, sıcaklık durumu, CPU ve belleği kaydedebilir.
+92|Yükle. Yola çık.
+93|TestFlight’a katıl
+94|Apple TestFlight üzerinden
+95|Gorilla iOS betasını yükle.
+96|İzinlerini seç
+97|Konum, fotoğraf ve bildirimlere gerektiğinde izin ver.
+98|Seçim senin.
+99|Yolculuğa başla
+100|Sürüşü gör, park ayrıntılarını kaydet
+101|ve geçtiğin yolları yeniden izle.
+102|Yola çıkmadan önce.
+103|Gorilla’yı nasıl yüklerim?
+104|Gorilla, TestFlight üzerinden herkese açık iOS betası olarak sunulur. Apple TestFlight’ı yükleyip bu sayfadaki beta bağlantısını aç. Kontenjan ve sürümler TestFlight’ta gösterilir.
+105|Park hafızası neleri kaydeder?
+106|Park konumu, giriş saati, kat ve park yeri ile arabanı bulmana yardımcı olacak fotoğraf ve metin tanımayı kaydeder.
+107|Parkmetreler nasıl çalışır?
+108|Yakındaki Hong Kong parkmetrelerini gör, yer seç ve yol tarifi al. Yerel işaretlere ve gerçek koşullara uy.
+109|Yolculuk tekrarında neler görünür?
+110|Kayıtlı yolculuğu rota, hız, rakım, istatistikler, hızlanma, frenleme ve viraj olaylarıyla zaman çizelgesinde oynat.
+111|Yarış simülatörüne bağlanabilir miyim?
+112|Windows’ta Assetto Corsa telemetrisine bağlanarak sürüş bilgilerini Gorilla’da gör. Kurulum için Yardım’a bak.
+113|İzinlerimi seçebilir miyim?
+114|Evet. Her izin senin kontrolünde; özellikler gerekli erişimlerle çalışır. Verilerin nasıl kullanıldığını gizlilik politikasında okuyabilirsin.
+115|Başka bir sorun mu var?
+116|Bize ulaş
+117|Sonraki sürüşte Gorilla’yı da götür.
+118|Park ettiğin yer. Geçtiğin yollar.
+119|Her yolculuğun ayrıntıları için bir yer.
+120|TestFlight betası · Kontenjan ve sürümler TestFlight uygunluğuna bağlıdır
+121|Gizlilik
+122|Koşullar
+123|Tüm projeler
+124|Gorilla Leading · LucidTelos’a dön
+125|Ana gezinme
+126|Alt bilgi gezinmesi
+127|Gorilla özelliklerini keşfet
+128|Gorilla yanında
+129|Örnek park sahnesi: P1 bölgesi, B2 katı, A18 yerinde kırmızı BMW konsept araç. Sütunda P1 ve B2, zeminde B2-A18 yazar.

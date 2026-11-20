@@ -15,12 +15,21 @@ final class AirportMapPreloader {
     static let shared = AirportMapPreloader()
     private var preparedForActivation = false
     private var snapshotter: MKMapSnapshotter?
+    private var warmup: Task<Void, Never>?
     private var timeout: Task<Void, Never>?
     private var requestID = UUID()
 
     func prepareForForeground() {
         guard !preparedForActivation else { return }
         preparedForActivation = true
+        warmup = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .seconds(10)) } catch { return }
+            self?.warmup = nil
+            self?.startSnapshot()
+        }
+    }
+
+    private func startSnapshot() {
         let options = MKMapSnapshotter.Options()
         options.region = MKCoordinateRegion(center: MapCameraMotion.airportCenter,
             latitudinalMeters: 1400, longitudinalMeters: 1400)
@@ -50,12 +59,18 @@ final class AirportMapPreloader {
         }
     }
 
-    func stopForBackground() {
+    func cancelForVisibleMap() {
+        warmup?.cancel()
+        warmup = nil
         requestID = UUID()
         snapshotter?.cancel()
         snapshotter = nil
         timeout?.cancel()
         timeout = nil
+    }
+
+    func stopForBackground() {
+        cancelForVisibleMap()
         preparedForActivation = false
     }
 }
@@ -213,6 +228,16 @@ final class NonSelectableUserLocationView: MKUserLocationView {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? { nil }
 }
 
+private final class LPGStationAnnotation: NSObject, MKAnnotation {
+    let station: LPGStation
+    let coordinate: CLLocationCoordinate2D
+
+    init(_ station: LPGStation) {
+        self.station = station
+        coordinate = station.coordinate.wgs84ToGCJ02
+    }
+}
+
 private final class AirportZoneAnnotation: NSObject, MKAnnotation {
     let zone: AirportDropOffCatalog.Zone
     let coordinate: CLLocationCoordinate2D
@@ -234,6 +259,7 @@ final class ParkingPointAnnotation: NSObject, MKAnnotation {
     var isAutomotive: Bool
     var isLatest = false
     var recordCount = 1
+    var groupID: ParkingRecordGroup.ID?
 
     init(pointID: UUID, coordinate: CLLocationCoordinate2D, title: String?, subtitle: String?, isAutomotive: Bool = true) {
         self.pointID = pointID
@@ -271,6 +297,7 @@ final class ParkingRangeRenderer: MKCircleRenderer {
 struct HomeMapContext {
     weak var session: HomeMapSession?
     var isActive = true
+    var suspendsUpdates = false
 }
 
 private struct HomeMapContextKey: EnvironmentKey {
@@ -300,8 +327,10 @@ final class HomeMapSession: ObservableObject {
             host.addSubview(container)
             container.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         }
-        if host.bounds.width > 0, host.bounds.height > 0 { container.frame = host.bounds }
-        host.setNeedsLayout()
+        if host.bounds.width > 0, host.bounds.height > 0, container.frame != host.bounds {
+            container.frame = host.bounds
+            host.setNeedsLayout()
+        }
         return changedHost
     }
 
@@ -328,11 +357,12 @@ final class HomeMapHost: UIView {
         guard let session, session.activeHost === self,
               let container = session.container, let coordinator = session.coordinator,
               bounds.width > 0, bounds.height > 0 else { return }
-        container.frame = bounds
+        if container.frame != bounds { container.frame = bounds }
+        guard !coordinator.homeMapUpdatesSuspended else { return }
         coordinator.updateMapFrame(in: container, centerOffset: CGPoint(
             x: coordinator.parent.centerOffsetX, y: coordinator.parent.centerOffsetY
         ))
-        coordinator.startPendingAirportFlightIfReady()
+        coordinator.updateAirportOverviewCamera()
         coordinator.startPendingAirportReturnIfReady()
     }
 }
@@ -341,16 +371,15 @@ struct MapView: UIViewRepresentable {
     @AppStorage("trafficCameraEnabled") private var trafficCameraEnabled = true
     @ObservedObject private var markerOverview = MapMarkerOverviewState.shared
     @ObservedObject private var meterManager = ParkingMeterManager.shared
-    @Binding var savedRegion: MKCoordinateRegion?
-    @Binding var savedCamera: MKMapCamera?
     @Binding var flyTrigger: Int
+    var presentationTrackingTrigger = 0
     var isLandscape: Bool
     var routeOverlay: MKPolyline?
     var routeAnimationOverlay: MKPolyline?
     var followHeading: Bool
     var continuousFollow: Bool = false
     var drivingState: Bool? = nil
-    var hkDetailMode: Bool = false
+    private var hkDetailMode: Bool { markerOverview.mode != .nearby }
     var northOverrideTrackingToken: Int
     var parkingPoints: [ParkingPointRecord]
     var parkingPointTitlePrefixesByID: [UUID: String]
@@ -406,7 +435,7 @@ struct MapView: UIViewRepresentable {
         if homeMapContext.isActive {
             context.coordinator.parent = self
             if reusesRenderer { context.coordinator.lastFlyTrigger = flyTrigger }
-            session.attach(to: host)
+            _ = session.attach(to: host)
         }
         return host
     }
@@ -415,7 +444,6 @@ struct MapView: UIViewRepresentable {
         let container = MapPresentationContainer()
         container.clipsToBounds = true
         let mapView = NonAdjustingMapView()
-        mapView.showsUserLocation = true
         mapView.userTrackingMode = .none
         mapView.showsCompass = false
         mapView.pointOfInterestFilter = .excludingAll
@@ -456,12 +484,10 @@ struct MapView: UIViewRepresentable {
         // 只採用 app 已確認仍然有效的 GPS fix。MapKit 在未有定位時可能回傳
         // 模擬器／系統預設的美國座標，會令首次飛入由 San Francisco 開始。
         let directAirportEntry = markerOverview.mode == .airport && !markerOverview.airportAnimateEntry
-        let center = (directAirportEntry ? MapCameraMotion.airportCenter : (locationManager.mapReferenceLocation?.coordinate
-            ?? hongKongMapFallback.coordinate)).wgs84ToGCJ02
+        let camera = directAirportEntry
+            ? MKMapCamera(lookingAtCenter: MapCameraMotion.airportCenter.wgs84ToGCJ02, fromDistance: 3400, pitch: 0, heading: 0)
+            : context.coordinator.cameraForPresentation()
         mapView.allowCameraChange = true
-        let camera = MKMapCamera()
-        camera.centerCoordinate = center
-        camera.centerCoordinateDistance = directAirportEntry ? 3400 : 50000
         mapView.setCamera(camera, animated: false)
         mapView.allowCameraChange = false
 
@@ -523,8 +549,8 @@ struct MapView: UIViewRepresentable {
 
     func updateUIView(_ view: UIView, context: Context) {
         if let host = view as? HomeMapHost {
-            guard homeMapContext.isActive, let session = host.session,
-                  let container = session.container else { return }
+            guard let session = host.session, let container = session.container else { return }
+            guard homeMapContext.isActive else { session.release(host); return }
             if session.attach(to: host) {
                 // Each tab has a local trigger counter; switching hosts is not a new flight.
                 context.coordinator.lastFlyTrigger = flyTrigger
@@ -536,9 +562,13 @@ struct MapView: UIViewRepresentable {
     }
 
     private func updateMapContainer(_ container: UIView, context: Context) {
-        context.coordinator.parent = self
+        let coordinator = context.coordinator
+        coordinator.parent = self
+        coordinator.suspendHomeMapUpdates(homeMapContext.suspendsUpdates)
+        guard !coordinator.homeMapUpdatesSuspended else { return }
         (container as? MapPresentationContainer)?.softenEdges(cornerRadius: softenedEdgeCornerRadius)
         guard let mapView = context.coordinator.mapView else { return }
+        if !mapView.showsUserLocation { mapView.showsUserLocation = true }
 
         // 更新指南針可見性
         if let compass = context.coordinator.compassButton {
@@ -596,9 +626,6 @@ struct MapView: UIViewRepresentable {
             context.coordinator.autoZoomTimer?.invalidate()
             context.coordinator.autoZoomTimer = nil
         }
-        context.coordinator.updateMeterDetailSelection(meterManager.selectedMeter)
-        context.coordinator.updateMeterNoticeOverview(meterManager.notice)
-
         // 繪製模式以 session 判斷進入；飛行期間尚未建立 canvas，不能用 canvas 判斷是否已開始。
         if boundaryDrawVertices != nil {
             if context.coordinator.boundaryMapGestures == nil || context.coordinator.boundaryDrawSessionID != boundaryDrawBridge?.sessionID {
@@ -608,6 +635,26 @@ struct MapView: UIViewRepresentable {
             context.coordinator.refreshBoundaryCanvas()
         } else if context.coordinator.boundaryMapGestures != nil {
             context.coordinator.endBoundaryDraw(on: mapView)
+        }
+
+        // Read the shared mode once. A SwiftUI update caused by the route or
+        // overlay can arrive before the outer home view updates its layout.
+        let mode = markerOverview.mode
+        if !coordinator.isBoundaryDrawing, mode != coordinator.lastMarkerOverviewMode {
+            let returningFromAirport = coordinator.lastMarkerOverviewMode == .airport
+            coordinator.lastMarkerOverviewMode = mode
+            if mode == .nearby {
+                coordinator.exitHkDetailMode(returningFromAirport: returningFromAirport)
+            } else {
+                coordinator.enterHkDetailMode(mapView: mapView)
+            }
+        }
+        coordinator.updateMeterDetailSelection(meterManager.selectedMeter)
+        coordinator.updateMeterNoticeOverview(meterManager.notice)
+
+        if presentationTrackingTrigger != context.coordinator.lastPresentationTrackingTrigger {
+            context.coordinator.lastPresentationTrackingTrigger = presentationTrackingTrigger
+            if routePriorityToken == nil { context.coordinator.recenterForPresentation() }
         }
         
         if flyTrigger > 0 && flyTrigger != context.coordinator.lastFlyTrigger {
@@ -636,7 +683,8 @@ struct MapView: UIViewRepresentable {
             let animChanged = context.coordinator.currentRouteAnimationOverlay !== animOverlay
             if tokenChanged || overlayChanged || animChanged {
                 let coordinator = context.coordinator
-                let shouldAnimateRouteZoom = tokenChanged && routeOverlayToken != nil && routeOverlayToken == routeOverlayAnimationToken
+                let shouldAnimateRouteZoom = !coordinator.airportReturnOwnsCamera && tokenChanged &&
+                    routeOverlayToken != nil && routeOverlayToken == routeOverlayAnimationToken
                 let shouldAnimateDraw = animOverlay != nil
                 coordinator.prepareRouteDrawAnimation(shouldAnimate: shouldAnimateDraw)
                 if let cur = coordinator.currentRouteOverlay {
@@ -755,8 +803,10 @@ struct MapView: UIViewRepresentable {
             context.coordinator.routeZoomTimer = nil
             context.coordinator.routeReturnTimer?.invalidate()
             context.coordinator.routeReturnTimer = nil
-            if !context.coordinator.isBoundaryDrawing { context.coordinator.isFlying = false }
-            context.coordinator.pendingAutoZoom = true
+            if !coordinator.airportReturnOwnsCamera {
+                if !coordinator.isBoundaryDrawing { coordinator.isFlying = false }
+                coordinator.pendingAutoZoom = true
+            }
             context.coordinator.prepareRouteDrawAnimation(shouldAnimate: false)
         }
 
@@ -784,6 +834,7 @@ struct MapView: UIViewRepresentable {
             context.coordinator.meterLayer.sync(map: mapView, meters: displayedMeters, manager: meterManager)
         }
         context.coordinator.updateAirportMarker()
+        context.coordinator.updateLPGStations(show: markerOverview.mode == .lpg)
         context.coordinator.trafficCameraLayer.sync(mapView, enabled: trafficCameraEnabled,
                                                   location: locationManager.lastLocation,
                                                   mode: markerOverview.mode)
@@ -797,19 +848,7 @@ struct MapView: UIViewRepresentable {
             context.coordinator.stopContinuousHeading()
         }
 
-        // 香港地圖細覽模式：飛到香港、停用自動追蹤
-        if !context.coordinator.isBoundaryDrawing &&
-            (hkDetailMode != context.coordinator.lastHkDetailMode || markerOverview.mode != context.coordinator.lastMarkerOverviewMode) {
-            let returningFromAirport = context.coordinator.lastMarkerOverviewMode == .airport
-            context.coordinator.lastHkDetailMode = hkDetailMode
-            context.coordinator.lastMarkerOverviewMode = markerOverview.mode
-            if hkDetailMode {
-                context.coordinator.enterHkDetailMode(mapView: mapView)
-            } else {
-                context.coordinator.exitHkDetailMode(returningFromAirport: returningFromAirport)
-            }
-        }
-        context.coordinator.startPendingAirportFlightIfReady()
+        context.coordinator.updateAirportOverviewCamera()
         context.coordinator.startPendingAirportReturnIfReady()
         if context.coordinator.meterDetailTracking.isWaiting && context.coordinator.autoZoomTimer == nil {
             context.coordinator.scheduleAutoZoom()
@@ -843,13 +882,35 @@ struct MapView: UIViewRepresentable {
     class Coordinator: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
         let meterLayer = MeterMapLayer()
         let trafficCameraLayer = TrafficCameraMapLayer()
+        private var lpgAnnotations: [LPGStationAnnotation] = []
+
+        func updateLPGStations(show: Bool) {
+            guard let mapView else { return }
+            if show, lpgAnnotations.isEmpty {
+                lpgAnnotations = LPGStation.bundled.map(LPGStationAnnotation.init)
+                mapView.addAnnotations(lpgAnnotations)
+            } else if !show, !lpgAnnotations.isEmpty {
+                mapView.removeAnnotations(lpgAnnotations)
+                lpgAnnotations.removeAll()
+            }
+        }
         var parent: MapView
         weak var mapView: NonAdjustingMapView?
         weak var container: UIView?
+        private(set) var homeMapUpdatesSuspended = false
+
+        func suspendHomeMapUpdates(_ suspended: Bool) {
+            guard homeMapUpdatesSuspended != suspended else { return }
+            homeMapUpdatesSuspended = suspended
+            if suspended {
+                freezeAutomaticCamera(reassertCamera: false)
+                mapView?.showsUserLocation = false
+            }
+        }
 
         func detachHomeHost() {
-            stopDrivingTracking()
-            stopContinuousHeading()
+            freezeAutomaticCamera(reassertCamera: false)
+            mapView?.showsUserLocation = false
             // Release closures capturing ContentView when its last map host goes away.
             parent.onSelectParkingPoint = { _ in }
             parent.onMoveParkingPoint = { _, _ in }
@@ -866,10 +927,16 @@ struct MapView: UIViewRepresentable {
         private func updateCameraCheckValue() {
             guard cameraChecksEnabled, let mapView else { return }
             let camera = mapView.camera
-            container?.accessibilityValue = "latitude=\(camera.centerCoordinate.latitude) longitude=\(camera.centerCoordinate.longitude) zoom=\(camera.centerCoordinateDistance) manual=\(manualCameraControl ? 1 : 0) held=\(isUserInteracting ? 1 : 0) flying=\(isFlying ? 1 : 0) renderer=\(ObjectIdentifier(mapView))"
+            var value = "latitude=\(camera.centerCoordinate.latitude) longitude=\(camera.centerCoordinate.longitude) zoom=\(camera.centerCoordinateDistance) manual=\(manualCameraControl ? 1 : 0) held=\(isUserInteracting ? 1 : 0) flying=\(isFlying ? 1 : 0) renderer=\(ObjectIdentifier(mapView))"
+            if MapMarkerOverviewState.shared.mode == .airport, let container, container.bounds.height > 0 {
+                let point = mapView.convert(MapCameraMotion.airportCenter.wgs84ToGCJ02, toPointTo: container)
+                value += " airportY=\(point.y / container.bounds.height)"
+            }
+            container?.accessibilityValue = value
         }
 #endif
         var lastFlyTrigger = 0
+        var lastPresentationTrackingTrigger = 0
         var isLandscape = false
         var showSatellite = false
         var mapStyleIndex = 0
@@ -881,7 +948,6 @@ struct MapView: UIViewRepresentable {
         var boundaryMapGestures: (scroll: Bool, zoom: Bool, pitch: Bool, rotate: Bool, userCamera: Bool)?
         var isBoundaryFlightInProgress: Bool { boundaryMapGestures != nil && boundaryCanvas == nil }
         var isBoundaryDrawing: Bool { parent.boundaryDrawVertices != nil }
-        private var cameraSnapshotTimer: Timer?
         var autoZoomTimer: Timer?
         var flyTimer: Timer?
         var isFlying = false {
@@ -892,7 +958,6 @@ struct MapView: UIViewRepresentable {
             }
         }
         var hasShownHighAltitude = false
-        var hasInitialized = false
         var lastNorthOverrideTrackingToken: Int = 0
         var northOverrideArmed = false
         weak var compassButton: MKCompassButton?
@@ -901,7 +966,6 @@ struct MapView: UIViewRepresentable {
         var centerOffsetY: CGFloat = 0
         var hasAppliedMapLayout = false
         var lastMapContainerSize: CGSize = .zero
-        var lastHkDetailMode = false
         var lastMarkerOverviewMode = MapMarkerOverviewMode.nearby
         private var hkAnnotations: [MKPointAnnotation] = []
 
@@ -948,8 +1012,8 @@ struct MapView: UIViewRepresentable {
         var meterDetailTracking = MeterDetailTrackingGate()
 
         private var automaticCameraPaused: Bool {
-            TrafficCameraStore.shared.selected != nil || isUserInteracting || manualCameraControl || meterOverviewID != nil || isMeterRouteOverviewActive ||
-                meterDetailTracking.isPaused || parent.hkDetailMode || pendingAirportReturn || isBoundaryDrawing ||
+            homeMapUpdatesSuspended || TrafficCameraStore.shared.selected != nil || isUserInteracting || manualCameraControl || meterOverviewID != nil || isMeterRouteOverviewActive ||
+                meterDetailTracking.isPaused || parent.hkDetailMode || airportReturnOwnsCamera || isBoundaryDrawing ||
                 parent.selectedParkingPointID != nil ||
                 (parent.homeMapContext.session != nil && parent.homeMapContext.session?.activeHost == nil)
         }
@@ -971,6 +1035,7 @@ struct MapView: UIViewRepresentable {
             autoZoomTimer = nil
             realTimeUpdateTimer?.invalidate()
             realTimeUpdateTimer = nil
+            airportReturnInProgress = false
             isFlying = false
             pendingAutoZoom = false
             if reassertCamera, let mapView, let camera = mapView.camera.copy() as? MKMapCamera {
@@ -988,7 +1053,7 @@ struct MapView: UIViewRepresentable {
         }
 
         func updateMeterNoticeOverview(_ notice: MeterNotice?) {
-            guard !isBoundaryDrawing else { return }
+            guard !isBoundaryDrawing, !airportReturnOwnsCamera else { return }
             if meterOverviewID != nil && meterOverviewID != notice?.id {
                 endMeterOverview()
                 if !automaticCameraPaused, let mapView,
@@ -1123,9 +1188,17 @@ struct MapView: UIViewRepresentable {
             smoothPanTimer = nil
             lastTrackingDistanceUpdate = 0
             let link = CADisplayLink(target: TrackingDisplayLinkTarget(self), selector: #selector(TrackingDisplayLinkTarget.tick(_:)))
-            link.preferredFrameRateRange = CAFrameRateRange(minimum: 120, maximum: 120, preferred: 120)
+            applyTrackingFrameRate(to: link)
             drivingDisplayLink = link
             link.add(to: .main, forMode: .common)
+        }
+
+        private func applyTrackingFrameRate(to link: CADisplayLink) {
+            let device = ProcessInfo.processInfo
+            let reduced = device.isLowPowerModeEnabled || device.thermalState != .nominal
+            let maximum: Float = reduced ? 30 : 60
+            guard link.preferredFrameRateRange.maximum != maximum else { return }
+            link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: maximum, preferred: maximum)
         }
 
         private func updateDrivingMotion(_ location: CLLocation) {
@@ -1136,7 +1209,8 @@ struct MapView: UIViewRepresentable {
         private func drivingTrackingFrame(_ link: CADisplayLink) {
             AnimationDiagnostics.callback?("map_tracking", link.timestamp, max(link.duration, link.targetTimestamp - link.timestamp))
             guard UIApplication.shared.applicationState == .active,
-                  let mapView, hasShownHighAltitude, isDriving, !isFlying, !automaticCameraPaused else {
+                  let mapView, mapView.window != nil, hasShownHighAltitude, isDriving,
+                  !isFlying, !automaticCameraPaused else {
                 stopDrivingTracking()
                 return
             }
@@ -1147,6 +1221,7 @@ struct MapView: UIViewRepresentable {
             if link.timestamp - lastTrackingDistanceUpdate >= 0.25 {
                 cachedDrivingDistance = trackingDistance(for: sample)
                 cachedSoftTracking = UserDefaults.standard.integer(forKey: "mapTrackingAnimation") == 1
+                applyTrackingFrameRate(to: link)
                 lastTrackingDistanceUpdate = link.timestamp
             }
             let alpha = MapCameraMotion.response(frameDuration: dt, soft: cachedSoftTracking)
@@ -1263,7 +1338,7 @@ struct MapView: UIViewRepresentable {
         }
 
         func updateMeterDetailSelection(_ meter: ParkingMeter?, forceOverview: Bool = false) {
-            guard !isBoundaryDrawing else { return }
+            guard !isBoundaryDrawing, !airportReturnOwnsCamera else { return }
             updateMeterDetailPresentation(meter != nil)
             guard let meter else {
                 selectedMeterOverviewID = nil
@@ -1310,6 +1385,7 @@ struct MapView: UIViewRepresentable {
         private var lastParkingInputRevision: Int?
         private var lastParkingInputSelection: UUID?
         private var parkingAnnotationsByID: [UUID: ParkingPointAnnotation] = [:]
+        private var parkingAnnotationsByGroup: [ParkingRecordGroup.ID: ParkingPointAnnotation] = [:]
         private var parkingRepresentativeByPointID: [UUID: UUID] = [:]
         private var parkingRangeOverlay: MKOverlay?
         private var parkingRangeHash: Int?
@@ -1342,8 +1418,14 @@ struct MapView: UIViewRepresentable {
         private weak var heldParkingMarker: ParkingRecordMarkerView?
         private weak var draggingParkingAnnotation: ParkingPointAnnotation?
         private var dragTargetCoordinate: CLLocationCoordinate2D?
-        private var parkingDragTimer: Timer?
+        private var parkingDragLink: CADisplayLink?
+        private var lastParkingDragFrame: CFTimeInterval = 0
         private var parkingDragReleaseTime: CFTimeInterval?
+        private var parkingDragOrigin: CLLocationCoordinate2D?
+        private var parkingDragSource: (point: ParkingPointRecord, lotID: UUID)?
+        private var highlightedMergeGroup: ParkingRecordGroup.ID?
+        private var mergePulseGroup: ParkingRecordGroup.ID?
+        private var lastMergeProbe: CFTimeInterval = 0
         private var isHKDragging = false
         private weak var draggingHKAnnotation: MKPointAnnotation?
         private var hkDragTitle: String?
@@ -1360,7 +1442,6 @@ struct MapView: UIViewRepresentable {
             drivingDisplayLink?.invalidate()
             speedObserver?.cancel()
             locationObserver?.cancel()
-            cameraSnapshotTimer?.invalidate()
             autoZoomTimer?.invalidate()
             flyTimer?.invalidate()
             smoothPanTimer?.invalidate()
@@ -1371,7 +1452,7 @@ struct MapView: UIViewRepresentable {
             boundaryFlightTimer?.invalidate()
             routeDrawTimer?.invalidate()
             routeFadeTimer?.invalidate()
-            parkingDragTimer?.invalidate()
+            parkingDragLink?.invalidate()
             parkingRangeFadeTimer?.invalidate()
             continuousHeadingTimer?.invalidate()
         }
@@ -1381,8 +1462,6 @@ struct MapView: UIViewRepresentable {
             stopDrivingTracking()
             speedObserver?.cancel()
             locationObserver?.cancel()
-            cameraSnapshotTimer?.invalidate()
-            cameraSnapshotTimer = nil
             autoZoomTimer?.invalidate()
             flyTimer?.invalidate()
             smoothPanTimer?.invalidate()
@@ -1393,7 +1472,7 @@ struct MapView: UIViewRepresentable {
             boundaryFlightTimer?.invalidate()
             routeDrawTimer?.invalidate()
             routeFadeTimer?.invalidate()
-            parkingDragTimer?.invalidate()
+            stopParkingDragFrames()
             parkingRangeFadeTimer?.invalidate()
             continuousHeadingTimer?.invalidate()
         }
@@ -1502,7 +1581,8 @@ struct MapView: UIViewRepresentable {
         func startContinuousHeading() {
             guard UIApplication.shared.applicationState == .active else { return }
             guard hasShownHighAltitude, continuousHeadingTimer == nil, !automaticCameraPaused,
-                  !isFlying, drivingDisplayLink == nil else { return }
+                  !isFlying, drivingDisplayLink == nil, let mapView,
+                  abs(MapCameraMotion.headingDelta(from: mapView.camera.heading, to: correctedHeading)) > 0.3 else { return }
             let frameInterval = 1.0 / 60.0
             continuousHeadingTimer = Timer.scheduledTimer(withTimeInterval: frameInterval, repeats: true) { [weak self] timer in
                 guard UIApplication.shared.applicationState == .active else {
@@ -1510,13 +1590,13 @@ struct MapView: UIViewRepresentable {
                     timer.invalidate()
                     return
                 }
-                guard let self, let mapView = self.mapView,
-                      !self.automaticCameraPaused, !self.isFlying else { return }
+                guard let self, let mapView = self.mapView else { timer.invalidate(); return }
+                guard !self.automaticCameraPaused, !self.isFlying else { self.stopContinuousHeading(); return }
                 let targetHeading = self.correctedHeading
                 let currentHeading = mapView.camera.heading
                 let headingDiff = targetHeading - currentHeading
                 let normalizedDiff = atan2(sin(headingDiff * .pi / 180), cos(headingDiff * .pi / 180)) * 180 / .pi
-                guard abs(normalizedDiff) > 0.3 else { return }
+                guard abs(normalizedDiff) > 0.3 else { self.stopContinuousHeading(); return }
                 mapView.allowCameraChange = true
                 let camera = mapView.camera
                 camera.heading = currentHeading + normalizedDiff * 0.12
@@ -1536,32 +1616,29 @@ struct MapView: UIViewRepresentable {
         private var airportZoneAnnotations: [AirportZoneAnnotation] = []
         private var framedAirportZone: String?
         private var pendingAirportFlight = false
+        private var airportOverviewSize: CGSize = .zero
         private var pendingAirportReturn = false
-        private var airportNeedsOriginSeed = false
-
-        private func publishAirportEntryStatus() {
-            DispatchQueue.main.async { [weak self] in
-                guard let self else { return }
-                let state = MapMarkerOverviewState.shared
-                let waiting = state.mode == .airport && state.airportAnimateEntry && self.pendingAirportFlight
-                if state.airportWaitingForLocation != waiting { state.airportWaitingForLocation = waiting }
+        private var airportReturnInProgress = false
+        var airportReturnOwnsCamera: Bool { pendingAirportReturn || airportReturnInProgress }
+        func updateAirportOverviewCamera() {
+            let overview = MapMarkerOverviewState.shared
+            guard parent.hkDetailMode, overview.mode == .airport, let mapView, let container,
+                  container.bounds.width > 0, container.bounds.height > 0,
+                  mapView.bounds.width > 0, mapView.bounds.height > 0 else { return }
+            let size = container.bounds.size
+            let entering = pendingAirportFlight
+            guard entering || (airportOverviewSize != .zero && airportOverviewSize != size &&
+                               !isFlying && !isUserInteracting && !manualCameraControl && overview.airportTarget == nil)
+            else { return }
+            airportOverviewSize = size
+            let location = parent.locationManager.lastLocation.flatMap {
+                MapCameraMotion.isUsableAirportOrigin($0) ? $0 : nil
             }
-        }
-
-        func startPendingAirportFlightIfReady() {
-            guard pendingAirportFlight, parent.hkDetailMode, MapMarkerOverviewState.shared.mode == .airport,
-                  let mapView, let container, container.bounds.width > 0, container.bounds.height > 0 else { return }
-            let animated = MapMarkerOverviewState.shared.airportAnimateEntry
-            let location = parent.locationManager.lastLocation
-            if animated {
-                guard !parent.locationManager.isGPSLost, let location,
-                      MapCameraMotion.isUsableAirportOrigin(location) else { return }
-            }
+            let hasPositionedMap = hasShownHighAltitude && parent.locationManager.mapReferenceLocation != nil
+            let animated = entering && overview.airportAnimateEntry && (hasPositionedMap || location != nil)
             pendingAirportFlight = false
-            publishAirportEntryStatus()
-            if animated, airportNeedsOriginSeed, let location {
-                // A cold renderer may only contain the Hong Kong fallback or a
-                // persisted location. Establish the confirmed live origin first.
+            if animated, !hasPositionedMap, let location {
+                // The renderer hasn't been positioned yet. Seed it with a recent fix.
                 let origin = mapView.camera.copy() as! MKMapCamera
                 origin.centerCoordinate = location.coordinate.wgs84ToGCJ02
                 origin.centerCoordinateDistance = trackingDistance(for: location)
@@ -1571,32 +1648,32 @@ struct MapView: UIViewRepresentable {
                 mapView.setCamera(origin, animated: false)
                 mapView.allowCameraChange = false
                 hasShownHighAltitude = true
-                hasInitialized = true
             }
-            airportNeedsOriginSeed = false
-            let center = MapCameraMotion.airportCenter.wgs84ToGCJ02
-            let aspect = container.bounds.height / container.bounds.width
-            let distance = max(2600, min(6000, 1700 * aspect))
+            let distance = max(2600, min(6000, 1700 * size.height / size.width))
+            // Aim south of the terminals so they land above the flight input.
+            // Scale the offset with zoom instead of sampling MapKit's projection mid-rotation.
+            let airport = MapCameraMotion.airportCenter.wgs84ToGCJ02
+            let point = MKMapPoint(airport)
+            let southOffset = distance * 0.105 * MKMapPointsPerMeterAtLatitude(airport.latitude)
+            let center = MKMapPoint(x: point.x, y: point.y + southOffset).coordinate
             if animated {
                 flyToCoordinate(mapView: mapView, coordinate: center,
-                    distance: distance, duration: 4.5, airportOverview: true)
+                    distance: distance, duration: 4.5, airportOverview: true, airportEntry: true)
             } else {
                 let camera = MKMapCamera(lookingAtCenter: center, fromDistance: distance, pitch: 0, heading: 0)
                 mapView.allowCameraChange = true
                 mapView.setCamera(camera, animated: false)
                 mapView.allowCameraChange = false
                 hasShownHighAltitude = true
-                hasInitialized = true
             }
         }
 
         func startPendingAirportReturnIfReady() {
             guard pendingAirportReturn, MapMarkerOverviewState.shared.mode == .nearby,
                   !isUserInteracting, !manualCameraControl, let mapView,
-                  !parent.locationManager.isGPSLost, let location = parent.locationManager.lastLocation,
-                  MapCameraMotion.isUsableAirportOrigin(location) else { return }
+                  let location = parent.locationManager.mapReferenceLocation else { return }
             pendingAirportReturn = false
-            flyToLocation(mapView: mapView, location: location)
+            flyToLocation(mapView: mapView, location: location, returningFromAirport: true)
         }
 
         func updateAirportMarker() {
@@ -1657,6 +1734,8 @@ struct MapView: UIViewRepresentable {
 
         func enterHkDetailMode(mapView: MKMapView) {
             pendingAirportReturn = false
+            pendingAirportFlight = false
+            airportOverviewSize = .zero
             removeHkAnnotations(mapView: mapView)
             // 停止所有追蹤
             endMeterOverview()
@@ -1677,10 +1756,8 @@ struct MapView: UIViewRepresentable {
                 mapView.isUserInteractionEnabled = true
                 mapView.allowsUserCameraChanges = true
                 manualCameraControl = false
-                airportNeedsOriginSeed = !hasShownHighAltitude
                 pendingAirportFlight = true
-                publishAirportEntryStatus()
-                startPendingAirportFlightIfReady()
+                updateAirportOverviewCamera()
                 return
             }
 
@@ -1692,7 +1769,13 @@ struct MapView: UIViewRepresentable {
             mapView.setCamera(camera, animated: false)
             let west = MKMapPoint(CLLocationCoordinate2D(latitude: 22.14, longitude: 113.82))
             let east = MKMapPoint(CLLocationCoordinate2D(latitude: 22.58, longitude: 114.46))
-            let bounds = MKMapRect(x: west.x, y: east.y, width: east.x - west.x, height: west.y - east.y)
+            var bounds = MKMapRect(x: west.x, y: east.y, width: east.x - west.x, height: west.y - east.y)
+            if MapMarkerOverviewState.shared.mode == .lpg, !lpgAnnotations.isEmpty {
+                bounds = lpgAnnotations.reduce(MKMapRect.null) { bounds, annotation in
+                    let point = MKMapPoint(annotation.coordinate)
+                    return bounds.union(MKMapRect(x: point.x, y: point.y, width: 1, height: 1))
+                }.insetBy(dx: -1_200, dy: -1_200)
+            }
             mapView.setVisibleMapRect(bounds, edgePadding: UIEdgeInsets(
                 top: mapView.bounds.height * 0.14, left: 24,
                 bottom: mapView.bounds.height * 0.20, right: 24), animated: true)
@@ -1706,8 +1789,7 @@ struct MapView: UIViewRepresentable {
         func exitHkDetailMode(returningFromAirport: Bool = false) {
             guard let mapView else { return }
             pendingAirportFlight = false
-            airportNeedsOriginSeed = false
-            publishAirportEntryStatus()
+            airportOverviewSize = .zero
             removeHkAnnotations(mapView: mapView)
             pendingAutoZoom = true
             isDriving = parent.locationManager.speed >= drivingSpeedThreshold
@@ -1720,7 +1802,6 @@ struct MapView: UIViewRepresentable {
                 endMeterRouteOverview()
                 pendingAirportReturn = true
                 mapView.allowsUserCameraChanges = true
-                startPendingAirportReturnIfReady()
                 return
             }
             startTracking(useHongKongFallback: true)
@@ -1778,13 +1859,11 @@ struct MapView: UIViewRepresentable {
                 .dropFirst()
                 .compactMap { $0 }
                 .sink { [weak self] location in
-                    if let self, let mapView = self.mapView {
-                        self.trafficCameraLayer.sync(mapView,
-                            enabled: UserDefaults.standard.object(forKey: "trafficCameraEnabled") as? Bool ?? true,
-                            location: location, mode: MapMarkerOverviewState.shared.mode)
-                    }
-                    guard let self = self, self.isDriving, !self.isFlying,
-                          !self.automaticCameraPaused else { return }
+                    guard let self, let mapView = self.mapView, mapView.window != nil,
+                          UIApplication.shared.applicationState == .active else { return }
+                    self.trafficCameraLayer.sync(mapView, enabled: self.parent.trafficCameraEnabled,
+                                                 location: location, mode: MapMarkerOverviewState.shared.mode)
+                    guard self.isDriving, !self.isFlying, !self.automaticCameraPaused else { return }
                     let now = Date().timeIntervalSince1970
                     let interval: TimeInterval = UserDefaults.standard.bool(forKey: "highFrequencyTracking") ? 0.12 : 0.5
                     guard now - self.lastCameraUpdateTime >= interval else { return }
@@ -2148,7 +2227,10 @@ struct MapView: UIViewRepresentable {
             centerOffsetY = centerOffset.y
             lastMapContainerSize = container.bounds.size
             hasAppliedMapLayout = true
-            let targetFrame = NonAdjustingMapView.displayFrame(in: container.bounds.size, centerOffset: centerOffset)
+            // MapKit can keep its previous inset-adjusted center while the
+            // capsule moves. Use the rendered center, which may lag the insets.
+            let viewportOffset = CGPoint(x: centerOffset.x, y: centerOffset.y + cameraViewportCorrectionY)
+            let targetFrame = NonAdjustingMapView.displayFrame(in: container.bounds.size, centerOffset: viewportOffset)
             guard mapView.frame != targetFrame else { return }
             if shouldAnimateOffset {
                 UIView.animate(withDuration: 0.40, delay: 0, options: [.curveEaseInOut, .beginFromCurrentState]) {
@@ -2162,17 +2244,26 @@ struct MapView: UIViewRepresentable {
             }
         }
 
+        private var cameraViewportCorrectionY: CGFloat = 0
+
+        private func updateCameraViewportCorrection() {
+            guard let mapView, let container, mapView.window != nil, mapView.bounds.height > 0,
+                  !automaticCameraPaused, !isFlying else { return }
+            let center = mapView.convert(mapView.camera.centerCoordinate, toPointTo: mapView)
+            let correction = 2 * (center.y - mapView.bounds.midY)
+            guard correction.isFinite, abs(correction) <= mapView.bounds.height / 2,
+                  abs(correction - cameraViewportCorrectionY) > 1 else { return }
+            cameraViewportCorrectionY = correction
+            updateMapFrame(in: container, centerOffset: CGPoint(x: centerOffsetX, y: centerOffsetY))
+        }
+
         func beginManualCameraControl() {
             guard !isBoundaryFlightInProgress, !isUserInteracting else { return }
             manualCameraControl = true
             isUserInteracting = true
             mapView?.allowsUserCameraChanges = true
             pendingAirportReturn = false
-            if pendingAirportFlight {
-                pendingAirportFlight = false
-                airportNeedsOriginSeed = false
-                publishAirportEntryStatus()
-            }
+            pendingAirportFlight = false
             // Cancel our timers, but let MapKit continue this same delivered
             // pan/pinch. Reapplying even an unchanged camera cancels its gesture.
             endMeterOverview(reassertCamera: false)
@@ -2184,7 +2275,6 @@ struct MapView: UIViewRepresentable {
 
         func endManualCameraControl() {
             guard !isBoundaryFlightInProgress else { return }
-            hasInitialized = true
             isUserInteracting = false
             manualCameraControl = true
             pendingAutoZoom = true
@@ -2473,6 +2563,12 @@ struct MapView: UIViewRepresentable {
                     isApplyingParkingSelection = false
                     draggingParkingPointID = anno.pointID
                     draggingParkingAnnotation = anno
+                    parkingDragOrigin = anno.coordinate
+                    if let lot = ParkingFloorStore.shared.lot(containing: anno.pointID),
+                       let point = lot.points.first(where: { $0.id == anno.pointID }) {
+                        parkingDragSource = (point, lot.id)
+                    }
+                    lastMergeProbe = 0
                     let anchor = mapView.convert(anno.coordinate, toPointTo: mapView)
                     parkingDragGrabOffset = CGPoint(x: pt.x - anchor.x, y: pt.y - anchor.y)
                     dragTargetCoordinate = anno.coordinate
@@ -2481,11 +2577,6 @@ struct MapView: UIViewRepresentable {
                     mapView.isZoomEnabled = false
                     mapView.isPitchEnabled = false
 
-                    parkingDragTimer?.invalidate()
-                    parkingDragTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
-                        self?.advanceParkingDrag()
-                    }
-                    RunLoop.current.add(parkingDragTimer!, forMode: .common)
                 } else if let anno = nearestHKAnnotation(at: pt) {
                     beginUserInteractionIfNeeded()
                     parent.onSelectHKLocation(nil)
@@ -2517,6 +2608,7 @@ struct MapView: UIViewRepresentable {
                 if isParkingPointDragging || isHKDragging {
                     let offset = isParkingPointDragging ? parkingDragGrabOffset : .zero
                     dragTargetCoordinate = mapView.convert(CGPoint(x: pt.x - offset.x, y: pt.y - offset.y), toCoordinateFrom: mapView)
+                    if isParkingPointDragging { startParkingDragFrames() }
                 }
 
             case .ended, .cancelled, .failed:
@@ -2531,13 +2623,13 @@ struct MapView: UIViewRepresentable {
                             CGPoint(x: pt.x - parkingDragGrabOffset.x, y: pt.y - parkingDragGrabOffset.y),
                             toCoordinateFrom: mapView)
                         parkingDragReleaseTime = CACurrentMediaTime()
+                        startParkingDragFrames()
                         return
                     }
-                    finishParkingDrag()
+                    finishParkingDrag(commit: false)
                     return
                 } else if isHKDragging {
                     isHKDragging = false
-                    hasInitialized = true
                     isUserInteracting = false
                     pendingAutoZoom = true
                     mapView.isScrollEnabled = true
@@ -2568,9 +2660,32 @@ struct MapView: UIViewRepresentable {
             }
         }
 
-        private func advanceParkingDrag() {
+        private final class ParkingDragFrames: NSObject {
+            weak var coordinator: Coordinator?
+            init(_ coordinator: Coordinator) { self.coordinator = coordinator }
+            @objc func tick(_ link: CADisplayLink) { coordinator?.advanceParkingDrag(link) }
+        }
+
+        private func startParkingDragFrames() {
+            guard parkingDragLink == nil else { return }
+            let link = CADisplayLink(target: ParkingDragFrames(self), selector: #selector(ParkingDragFrames.tick(_:)))
+            let power = ProcessInfo.processInfo
+            let maximum: Float = power.isLowPowerModeEnabled || power.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue ? 60 : 120
+            link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: maximum, preferred: maximum)
+            link.add(to: .main, forMode: .common)
+            parkingDragLink = link
+        }
+
+        private func stopParkingDragFrames() {
+            parkingDragLink?.invalidate()
+            parkingDragLink = nil
+            lastParkingDragFrame = 0
+        }
+
+        private func advanceParkingDrag(_ link: CADisplayLink) {
+            AnimationDiagnostics.callback?("parking_marker_drag", link.timestamp, max(link.duration, link.targetTimestamp - link.timestamp))
             guard isParkingPointDragging, let mapView, let annotation = draggingParkingAnnotation,
-                  let target = dragTargetCoordinate else { return }
+                  let target = dragTargetCoordinate else { stopParkingDragFrames(); return }
             let current = mapView.convert(annotation.coordinate, toPointTo: mapView)
             let destination = mapView.convert(target, toPointTo: mapView)
             let remaining = hypot(destination.x - current.x, destination.y - current.y)
@@ -2580,9 +2695,37 @@ struct MapView: UIViewRepresentable {
                 finishParkingDrag()
                 return
             }
-            guard remaining > 0.01 else { return }
-            let next = ParkingMarkerMotion.advance(from: annotation.coordinate, to: target)
+            guard remaining > 0.01 else {
+                highlightMergeTarget(mergeTarget(at: target))
+                stopParkingDragFrames()
+                return
+            }
+            let dt = lastParkingDragFrame == 0 ? link.targetTimestamp - link.timestamp : link.timestamp - lastParkingDragFrame
+            lastParkingDragFrame = link.timestamp
+            let next = ParkingMarkerMotion.advance(from: annotation.coordinate, to: target, frameDuration: min(0.05, dt))
             annotation.coordinate = next
+            let now = CACurrentMediaTime()
+            if now - lastMergeProbe >= 0.075 {
+                lastMergeProbe = now
+                highlightMergeTarget(mergeTarget(at: next))
+            }
+        }
+
+        private func mergeTarget(at coordinate: CLLocationCoordinate2D) -> ParkingRecordGroup.ID? {
+            guard let source = parkingDragSource else { return nil }
+            return ParkingFloorStore.shared.mergeTarget(for: source.point, from: source.lotID,
+                                                       at: coordinate.gcj02ToWGS84)
+        }
+
+        private func highlightMergeTarget(_ group: ParkingRecordGroup.ID?) {
+            guard highlightedMergeGroup != group, let mapView else { return }
+            if let id = highlightedMergeGroup, let annotation = parkingAnnotationsByGroup[id] {
+                (mapView.view(for: annotation) as? ParkingRecordMarkerView)?.showMergeTarget(false)
+            }
+            highlightedMergeGroup = group
+            if let group, let annotation = parkingAnnotationsByGroup[group] {
+                (mapView.view(for: annotation) as? ParkingRecordMarkerView)?.showMergeTarget(true)
+            }
         }
 
         func beginParkingHold(at point: CGPoint) {
@@ -2601,18 +2744,21 @@ struct MapView: UIViewRepresentable {
             heldParkingMarker = nil
         }
 
-        private func finishParkingDrag() {
+        private func finishParkingDrag(commit: Bool = true) {
             guard isParkingPointDragging else { return }
-            parkingDragTimer?.invalidate()
-            parkingDragTimer = nil
+            stopParkingDragFrames()
             parkingDragReleaseTime = nil
             let movedID = draggingParkingPointID
             let coordinate = draggingParkingAnnotation?.coordinate
+            let targetGroup = commit ? coordinate.flatMap(mergeTarget(at:)) : nil
+            highlightMergeTarget(nil)
+            if !commit, let origin = parkingDragOrigin { draggingParkingAnnotation?.coordinate = origin }
+            parkingDragOrigin = nil
+            parkingDragSource = nil
             draggingParkingPointID = nil
             draggingParkingAnnotation = nil
             dragTargetCoordinate = nil
             isParkingPointDragging = false
-            hasInitialized = true
             isUserInteracting = false
             pendingAutoZoom = true
             mapView?.endAnnotationDrag()
@@ -2620,7 +2766,12 @@ struct MapView: UIViewRepresentable {
             mapView?.isRotateEnabled = true
             mapView?.isZoomEnabled = true
             mapView?.isPitchEnabled = true
-            if let movedID, let coordinate { parent.onMoveParkingPoint(movedID, coordinate) }
+            if commit, let movedID, let coordinate {
+                parent.onMoveParkingPoint(movedID, coordinate)
+                if let targetGroup, ParkingFloorStore.shared.recordGroup(containing: movedID)?.id == targetGroup {
+                    mergePulseGroup = targetGroup
+                }
+            }
             scheduleAutoZoom()
         }
 
@@ -2637,6 +2788,26 @@ struct MapView: UIViewRepresentable {
         private func fallbackTrackingDistance(for location: CLLocation) -> CLLocationDistance {
             guard location.horizontalAccuracy >= 0 else { return 8000 }
             return max(3000, min(12000, location.horizontalAccuracy * 4))
+        }
+
+        func cameraForPresentation() -> MKMapCamera {
+            let preciseLocation = validTrackingLocation
+            let location = preciseLocation ?? parent.locationManager.mapReferenceLocation ?? hongKongMapFallback
+            let minimumDistance = preciseLocation == nil ? fallbackTrackingDistance(for: location) : 0
+            return MKMapCamera(lookingAtCenter: location.coordinate.wgs84ToGCJ02,
+                               fromDistance: max(trackingDistance(for: location), minimumDistance),
+                               pitch: isDriving ? drivingPitch : idlePitch,
+                               heading: parent.followHeading ? correctedHeading : 0)
+        }
+
+        func recenterForPresentation() {
+            guard let mapView, !automaticCameraPaused, !isFlying else { return }
+            hasShownHighAltitude = true
+            let camera = cameraForPresentation()
+            mapView.allowCameraChange = true
+            mapView.setCamera(camera, animated: false)
+            mapView.allowCameraChange = false
+            updateCameraViewportCorrection()
         }
 
         func startTracking(useHongKongFallback: Bool = false) {
@@ -2674,13 +2845,11 @@ struct MapView: UIViewRepresentable {
         private func showHighAltitudeView(mapView: NonAdjustingMapView, location: CLLocation) {
             // makeUIView 已設定高空鏡頭。沿用當前鏡頭作起點，不能在 GPS 到來後重設高度／中心。
             hasShownHighAltitude = true
-            hasInitialized = true
-            parent.savedRegion = mapView.region
             pendingAutoZoom = false
         }
 
         func scheduleAutoZoom() {
-            guard mapView != nil, !meterDetailTracking.isPresented, !isBoundaryDrawing,
+            guard mapView != nil, !meterDetailTracking.isPresented, !isBoundaryDrawing, !airportReturnOwnsCamera,
                   parent.selectedParkingPointID == nil,
                   meterOverviewID == nil, !isMeterRouteOverviewActive, !isFlying,
                   (!isDriving || meterDetailTracking.isWaiting || manualCameraControl), !isUserInteracting else { return }
@@ -2712,11 +2881,13 @@ struct MapView: UIViewRepresentable {
         }
 
         private func flyToLocation(mapView: NonAdjustingMapView, location: CLLocation,
-                                   minimumDistance: CLLocationDistance? = nil) {
+                                   minimumDistance: CLLocationDistance? = nil,
+                                   returningFromAirport: Bool = false) {
             guard !automaticCameraPaused else { return }
             freezeAutomaticCamera()
             autoZoomTimer?.invalidate()
             autoZoomTimer = nil
+            airportReturnInProgress = returningFromAirport
             isFlying = true
             let targetCenter = location.coordinate.wgs84ToGCJ02
             let targetDistance = max(trackingDistance(for: location), minimumDistance ?? 0)
@@ -2726,11 +2897,17 @@ struct MapView: UIViewRepresentable {
             let startPitch = mapView.camera.pitch
             let targetHeading: CLLocationDirection = northOverrideArmed ? 0 : (parent.followHeading ? correctedHeading : 0)
             // 首次从高空飞下来（加载瓦片），后续用当前高度
-            let startDistance: CLLocationDistance = hasShownHighAltitude
+            let startDistance: CLLocationDistance = hasShownHighAltitude || returningFromAirport
                 ? mapView.camera.centerCoordinateDistance
                 : max(mapView.camera.centerCoordinateDistance, 50000)
 
-            let duration: TimeInterval = 4.5
+            let airportFlight = returningFromAirport ? MapCameraMotion.AirportFlight(
+                separation: CLLocation(latitude: startCenter.latitude, longitude: startCenter.longitude)
+                    .distance(from: CLLocation(latitude: targetCenter.latitude, longitude: targetCenter.longitude)),
+                startDistance: startDistance, targetDistance: targetDistance, baseDuration: 4.5,
+                minimumLift: max(2_000, startDistance * 0.4)
+            ) : nil
+            let duration = airportFlight?.duration ?? 4.5
             let generation = cameraAnimationGeneration
             let startTime = Date()
             flyTimer?.invalidate()
@@ -2741,14 +2918,14 @@ struct MapView: UIViewRepresentable {
                 let now = Date()
                 let elapsed = now.timeIntervalSince(startTime)
                 let t = min(elapsed / duration, 1.0)
-                let posEase = t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2
+                let posEase = airportFlight?.progress(at: t) ?? (t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2)
                 let distT = max(0, min(1, (t - 0.3) / 0.7))
                 let distEase = distT < 0.5 ? 16 * distT * distT * distT * distT * distT : 1 - pow(-2 * distT + 2, 5) / 2
 
                 let liveTarget = self.trackingFlightTarget(fallback: targetCenter, at: now)
                 let lat = startCenter.latitude + (liveTarget.latitude - startCenter.latitude) * posEase
                 let lon = startCenter.longitude + (liveTarget.longitude - startCenter.longitude) * posEase
-                let dist = startDistance + (targetDistance - startDistance) * distEase
+                let dist = airportFlight?.cameraDistance(at: t) ?? (startDistance + (targetDistance - startDistance) * distEase)
                 let pitch = startPitch + (targetPitchVal - startPitch) * posEase
 
                 let camera = mapView.camera.copy() as! MKMapCamera
@@ -2763,6 +2940,7 @@ struct MapView: UIViewRepresentable {
                 if t >= 1.0 {
                     timer.invalidate()
                     self.flyTimer = nil
+                    self.airportReturnInProgress = false
                     self.isFlying = false
                     self.northOverrideArmed = false
                     mapView.allowCameraChange = false
@@ -2781,7 +2959,8 @@ struct MapView: UIViewRepresentable {
         }
 
         func flyToCoordinate(mapView: NonAdjustingMapView, coordinate: CLLocationCoordinate2D,
-                             distance: CLLocationDistance, duration: TimeInterval, airportOverview: Bool = false) {
+                             distance: CLLocationDistance, duration: TimeInterval,
+                             airportOverview: Bool = false, airportEntry: Bool = false) {
             guard !automaticCameraPaused || (airportOverview && parent.hkDetailMode &&
                 MapMarkerOverviewState.shared.mode == .airport) else { return }
             freezeAutomaticCamera()
@@ -2794,6 +2973,12 @@ struct MapView: UIViewRepresentable {
             let startDistance = mapView.camera.centerCoordinateDistance
             let startHeading = mapView.camera.heading
             let startPitch = mapView.camera.pitch
+            let airportFlight: MapCameraMotion.AirportFlight? = airportEntry ? .init(
+                separation: CLLocation(latitude: startCenter.latitude, longitude: startCenter.longitude)
+                    .distance(from: CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)),
+                startDistance: startDistance, targetDistance: distance, baseDuration: duration
+            ) : nil
+            let flightDuration = airportFlight?.duration ?? duration
             let targetPitchVal: CGFloat = airportOverview ? 0 : (isDriving ? drivingPitch : idlePitch)
             let targetHeading: CLLocationDirection = airportOverview ? 0 : (parent.followHeading ? correctedHeading : 0)
             let generation = cameraAnimationGeneration
@@ -2803,12 +2988,12 @@ struct MapView: UIViewRepresentable {
                       self.cameraAnimationGeneration == generation else { timer.invalidate(); return }
                 let now = Date()
                 let elapsed = now.timeIntervalSince(startTime)
-                let t = min(elapsed / duration, 1.0)
-                let ease = MapCameraMotion.flightProgress(t)
+                let t = min(elapsed / flightDuration, 1.0)
+                let ease = airportFlight?.progress(at: t) ?? MapCameraMotion.flightProgress(t)
                 let liveTarget = airportOverview ? coordinate : self.trackingFlightTarget(fallback: coordinate, at: now)
                 let lat = startCenter.latitude + (liveTarget.latitude - startCenter.latitude) * ease
                 let lon = startCenter.longitude + (liveTarget.longitude - startCenter.longitude) * ease
-                let dist = startDistance + (distance - startDistance) * ease
+                let dist = airportFlight?.cameraDistance(at: t) ?? (startDistance + (distance - startDistance) * ease)
                 let pitch = startPitch + (targetPitchVal - startPitch) * ease
 
                 let camera = mapView.camera.copy() as! MKMapCamera
@@ -2824,7 +3009,10 @@ struct MapView: UIViewRepresentable {
                     self.routeReturnTimer = nil
                     self.isFlying = false
                     mapView.allowCameraChange = false
-                    if airportOverview { self.frameAirportRecommendation() }
+                    if airportOverview {
+                        self.updateAirportOverviewCamera()
+                        self.frameAirportRecommendation()
+                    }
                     DispatchQueue.main.async {
                         guard self.cameraAnimationGeneration == generation,
                               !self.automaticCameraPaused else { return }
@@ -2845,6 +3033,7 @@ struct MapView: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+            updateCameraViewportCorrection()
             if MapMarkerOverviewState.shared.mode == .meters {
                 meterLayer.syncOverview(map: mapView, meters: ParkingMeterManager.shared.allMeters,
                                         manager: .shared)
@@ -2852,27 +3041,6 @@ struct MapView: UIViewRepresentable {
 #if DEBUG
             updateCameraCheckValue()
 #endif
-            // Save a trailing snapshot without rebuilding the SwiftUI page on every tracking frame.
-            if hasInitialized && cameraSnapshotTimer == nil {
-                let timer = Timer(timeInterval: 0.25, repeats: false) { [weak self, weak mapView] _ in
-                    MainActor.assumeIsolated {
-                        guard let self else { return }
-                        self.cameraSnapshotTimer = nil
-                        guard let mapView else { return }
-                        let camera = mapView.camera
-                        let saved = self.parent.savedCamera
-                        if saved?.centerCoordinate.latitude != camera.centerCoordinate.latitude ||
-                            saved?.centerCoordinate.longitude != camera.centerCoordinate.longitude ||
-                            saved?.centerCoordinateDistance != camera.centerCoordinateDistance ||
-                            saved?.heading != camera.heading || saved?.pitch != camera.pitch {
-                            self.parent.savedRegion = mapView.region
-                            self.parent.savedCamera = camera.copy() as? MKMapCamera
-                        }
-                    }
-                }
-                cameraSnapshotTimer = timer
-                RunLoop.main.add(timer, forMode: .common)
-            }
             // 飞行结束或用户操作结束，地图静止后启动5秒倒数
             if pendingAutoZoom && !meterDetailTracking.isPresented && meterOverviewID == nil && !isFlying &&
                 parent.selectedParkingPointID == nil &&
@@ -2923,6 +3091,7 @@ struct MapView: UIViewRepresentable {
             isApplyingParkingSelection = true
             defer { isApplyingParkingSelection = false }
             var next: [UUID: ParkingPointAnnotation] = [:]
+            var annotationsByGroup: [ParkingRecordGroup.ID: ParkingPointAnnotation] = [:]
             next.reserveCapacity(groups.count)
             for group in groups {
                 let p = group.records.first { $0.id == parent.selectedParkingPointID } ?? group.latest
@@ -2940,8 +3109,10 @@ struct MapView: UIViewRepresentable {
                         subtitle: nil,
                         isAutomotive: p.isAutomotive
                     )
+                    anno.groupID = group.id
                     mapView.addAnnotation(anno)
                 }
+                anno.groupID = group.id
                 if anno.coordinate.latitude != gcj02.latitude || anno.coordinate.longitude != gcj02.longitude {
                     anno.coordinate = gcj02
                 }
@@ -2977,17 +3148,20 @@ struct MapView: UIViewRepresentable {
                     configureParkingMarker(view, annotation: anno)
                 }
                 next[p.id] = anno
+                annotationsByGroup[group.id] = anno
             }
             for (id, anno) in parkingAnnotationsByID where next[id] == nil {
                 mapView.removeAnnotation(anno)
             }
             parkingAnnotationsByID = next
+            parkingAnnotationsByGroup = annotationsByGroup
         }
 
         private func configureParkingMarker(
             _ view: ParkingRecordMarkerView,
             annotation: ParkingPointAnnotation
         ) {
+            view.showMergeTarget(highlightedMergeGroup != nil && annotation.groupID == highlightedMergeGroup)
             view.canShowCallout = false
             let tint: UIColor = annotation.isAutomotive ? .systemOrange : .systemTeal
             let glyph = annotation.recordCount > 1 ? "\(annotation.recordCount)" : (annotation.isAutomotive ? "P" : "S")
@@ -2998,6 +3172,10 @@ struct MapView: UIViewRepresentable {
             if view.centerOffset != offset { view.centerOffset = offset }
             view.displayPriority = (view.isHolding || annotation.isLatest) ? .required : .defaultHigh
             view.sizeScale = scale
+            if let pending = mergePulseGroup, annotation.groupID == pending {
+                mergePulseGroup = nil
+                view.playMergeConfirmation()
+            }
 
         }
 
@@ -3164,6 +3342,18 @@ struct MapView: UIViewRepresentable {
 
         func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
             if (mapView as? NonAdjustingMapView)?.rejectSelectionDuringAnnotationDrag(view) == true { return }
+            if let marker = view.annotation as? LPGStationAnnotation {
+                guard MapMarkerOverviewState.shared.mode == .lpg else { return }
+                parent.onSelectParkingPoint(nil)
+                parent.onSelectHKLocation(nil)
+                ParkingMeterManager.shared.selectedMeter = nil
+                TrafficCameraStore.shared.selected = nil
+                withAnimation(.easeOut(duration: 0.28)) {
+                    MapMarkerOverviewState.shared.selectedLPGStation = marker.station
+                }
+                mapView.deselectAnnotation(marker, animated: false)
+                return
+            }
             if let point = view.annotation as? TrafficCameraAnnotation {
                 parent.onSelectParkingPoint(nil)
                 parent.onSelectHKLocation(nil)
@@ -3271,6 +3461,22 @@ struct MapView: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+            if let marker = annotation as? LPGStationAnnotation {
+                let key = "LPGStation"
+                let view = mapView.dequeueReusableAnnotationView(withIdentifier: key) as? MKMarkerAnnotationView
+                    ?? MKMarkerAnnotationView(annotation: marker, reuseIdentifier: key)
+                view.annotation = marker
+                view.markerTintColor = marker.station.dedicated ? .systemYellow : .systemTeal
+                view.glyphTintColor = marker.station.dedicated ? .black : .white
+                view.glyphImage = UIImage(systemName: "fuelpump.fill")
+                view.canShowCallout = false
+                view.titleVisibility = .hidden
+                view.displayPriority = marker.station.dedicated ? .required : .defaultHigh
+                view.accessibilityIdentifier = "lpgStation.\(marker.station.id)"
+                view.accessibilityLabel = marker.station.name(language: LanguageManager.languageCode)
+                view.isAccessibilityElement = true
+                return view
+            }
             if let marker = annotation as? AirportZoneAnnotation {
                 let view = mapView.dequeueReusableAnnotationView(withIdentifier: "AirportZone") as? MKMarkerAnnotationView
                     ?? MKMarkerAnnotationView(annotation: marker, reuseIdentifier: "AirportZone")
@@ -3508,9 +3714,433 @@ final class AnimatedPolylineRenderer: OutlinedRoutePolylineRenderer {
     }
 }
 
+enum HomeMapSurfaceMotion {
+    static let previewControlInset: CGFloat = 30
+    static let capsuleSize = CGSize(width: 370, height: 182)
+    static let previewAspect: CGFloat = 3 / 2
+    static let previewToolbarWidth: CGFloat = 52
+    static let toolbarButtonSize = CGSize(width: 68, height: 58)
+    static let toolbarSpacing: CGFloat = 10
+    static let toolbarStride = toolbarButtonSize.height + toolbarSpacing
+    static let mapToolbarHeight = toolbarButtonSize.height + 3 * toolbarStride
+    static let settle = Animation.spring(response: 0.46, dampingFraction: 0.85)
+    static let toolbarSpring = Animation.spring(response: 0.46, dampingFraction: 0.80)
+
+    static func adjacentPreview(in safeBounds: CGRect, beside address: CGRect, leadingInset: CGFloat) -> CGRect? {
+        let left = safeBounds.minX + leadingInset
+        let right = safeBounds.maxX - 16
+        let gap: CGFloat = 12
+        let leadingSpace = address.minX - gap - left
+        let trailingSpace = right - address.maxX - gap
+        let placeOnLeft = leadingSpace >= trailingSpace
+        let bottom = min(address.maxY, safeBounds.maxY - 8)
+        let availableHeight = min(address.height, bottom - safeBounds.minY - 56)
+        let width = min(placeOnLeft ? leadingSpace : trailingSpace, availableHeight * previewAspect)
+        guard width >= 150 else { return nil }
+
+        let height = width / previewAspect
+        let x = placeOnLeft ? address.minX - gap - width : address.maxX + gap
+        return CGRect(x: x, y: bottom - height, width: width, height: height)
+    }
+
+    static func frame(preview: CGRect, full: CGRect, expanded: Bool, drag: CGSize?) -> CGRect {
+        let start = expanded ? full : preview
+        guard let drag else { return start }
+
+        let horizontal = drag.width / max(96, full.maxX - preview.maxX)
+        // A tall parking panel leaves the preview high on the screen. Keep
+        // the vertical gesture within a similar finger travel on every layout.
+        let vertical = drag.height / max(110, min(200, (full.height - preview.height) * 0.36))
+        // Either axis can drive the resize. Both sizes follow one reversible
+        // path, so the same point along the pull produces the same shape.
+        let travel = max(0, horizontal, vertical) + min(0, horizontal, vertical)
+        let requested = (expanded ? 1 : 0) + travel
+        let progress = min(1, max(0, requested))
+        let compression = rubberBand(max(0, -requested), limit: 1.0 / 6)
+        let width = mix(preview.width, full.width, progress) * (1 - compression)
+        let height = mix(preview.height, full.height, progress) * (1 - compression)
+        return CGRect(
+            x: mix(preview.minX, full.minX, progress) + max(0, preview.width - width) / 2,
+            y: mix(preview.minY, full.minY, progress) + max(0, preview.height - height) / 2,
+            width: width,
+            height: height
+        )
+    }
+
+    static func landscapeGripCenter(full: CGRect, safe: CGRect) -> CGPoint {
+        // Keep the whole 44pt button clear of both the system insets and the
+        // physical corner, including when landscape has no bottom safe inset.
+        CGPoint(x: min(safe.maxX - 30, full.maxX - 54),
+                y: min(safe.maxY - 28, full.maxY - 44))
+    }
+
+    static func gripCenter(in frame: CGRect, preview: CGRect, full: CGRect, fullGrip: CGPoint, expanded: Bool) -> CGPoint {
+        // Derive the grip from the same edges as the map. The full-screen safety
+        // insets ease out independently as each edge approaches the preview.
+        let inset = previewControlInset
+        let horizontal = fraction(frame.maxX, from: preview.maxX, to: full.maxX, expanded: expanded)
+        let vertical = fraction(frame.maxY, from: preview.maxY, to: full.maxY, expanded: expanded)
+        return CGPoint(
+            x: frame.maxX - mix(inset, full.maxX - fullGrip.x, horizontal),
+            y: frame.maxY - mix(inset, full.maxY - fullGrip.y, vertical)
+        )
+    }
+
+    private static func rubberBand(_ travel: CGFloat, limit: CGFloat) -> CGFloat {
+        guard limit > 0 else { return 0 }
+        return limit * travel / (limit + travel)
+    }
+
+    static func settlesExpanded(from expanded: Bool, translation: CGSize, preview: CGRect, full: CGRect) -> Bool {
+        let horizontal = translation.width / max(30, min(64, (full.width - preview.width) * 0.3))
+        let vertical = translation.height / max(54, min(84, (full.height - preview.height) * 0.16))
+        let travel = abs(horizontal) > abs(vertical) ? horizontal : vertical
+        if abs(travel) >= 1 { return travel > 0 }
+        return expanded
+    }
+
+    static func fraction(_ value: CGFloat, from start: CGFloat, to end: CGFloat, expanded: Bool) -> CGFloat {
+        guard end - start > 1 else { return expanded ? 1 : 0 }
+        return min(1, max(0, (value - start) / (end - start)))
+    }
+
+    static func mix(_ start: CGFloat, _ end: CGFloat, _ fraction: CGFloat) -> CGFloat {
+        start + (end - start) * fraction
+    }
+}
+
+/// Animate the map frame itself. Each overlay reads the same interpolated
+/// rectangle, including during the spring back to the resting size.
+private struct HomeMapAnimatedFrame<Content: View>: View, Animatable {
+    var rect: CGRect
+    @ViewBuilder var content: (CGRect) -> Content
+
+    var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, AnimatablePair<CGFloat, CGFloat>> {
+        get { .init(.init(rect.minX, rect.minY), .init(rect.width, rect.height)) }
+        set {
+            rect = CGRect(x: newValue.first.first, y: newValue.first.second,
+                          width: max(1, newValue.second.first), height: max(1, newValue.second.second))
+        }
+    }
+
+    var body: some View { content(rect) }
+}
+
+/// Follow the finger at the same rate as a held parking marker. Gesture samples
+/// set the target; display frames advance the map, grip and toolbar together.
+@MainActor
+@Observable
+private final class HomeMapDragFollower {
+    private(set) var frame: CGRect?
+    private(set) var isDragging = false
+    @ObservationIgnored private var target = CGRect.zero
+    @ObservationIgnored private var link: CADisplayLink?
+    @ObservationIgnored private var timestamp: CFTimeInterval?
+    private let proxy = FrameProxy()
+
+    @MainActor private final class FrameProxy: NSObject {
+        weak var owner: HomeMapDragFollower?
+        @objc func tick(_ link: CADisplayLink) { owner?.advance(link) }
+    }
+
+    init() { proxy.owner = self }
+    isolated deinit { link?.invalidate() }
+
+    func update(_ value: CGRect, from start: CGRect, immediate: Bool) {
+        if !isDragging { isDragging = true }
+        target = value
+        if immediate {
+            stopLink()
+            publish(value)
+            return
+        }
+        if frame == nil { publish(start) }
+        guard link == nil, frame != target else { return }
+        timestamp = CACurrentMediaTime()
+        let display = CADisplayLink(target: proxy, selector: #selector(FrameProxy.tick(_:)))
+        display.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        display.add(to: .main, forMode: .common)
+        link = display
+    }
+
+    func finish() {
+        stopLink()
+        // Keep the caller's settling spring when handing back to the endpoint.
+        frame = nil
+        isDragging = false
+        target = .zero
+    }
+
+    private func advance(_ display: CADisplayLink) {
+        guard let current = frame else { stopLink(); return }
+        let dt = min(0.05, max(0, display.timestamp - (timestamp ?? display.timestamp)))
+        timestamp = display.timestamp
+        let dx = target.minX - current.minX
+        let dy = target.minY - current.minY
+        let dw = target.width - current.width
+        let dh = target.height - current.height
+        if max(abs(dx), abs(dy), abs(dw), abs(dh)) <= 0.1 {
+            publish(target)
+            // A stationary finger doesn't need an ongoing animation timer.
+            stopLink()
+            return
+        }
+        let response = ParkingMarkerMotion.response(frameDuration: dt * 0.72)
+        publish(CGRect(x: current.minX + dx * response, y: current.minY + dy * response,
+                       width: current.width + dw * response, height: current.height + dh * response))
+    }
+
+    private func publish(_ value: CGRect) {
+        // These are already-interpolated frames, not fresh animation targets.
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { frame = value }
+    }
+
+    private func stopLink() {
+        link?.invalidate()
+        link = nil
+        timestamp = nil
+    }
+}
+
+/// Only the resize layers read the display-link frame, so the address capsule
+/// and the map's data inputs are not rebuilt for every drag sample.
+private struct HomeMapResizeLayer<Content: View>: View {
+    let follower: HomeMapDragFollower
+    let restingFrame: CGRect
+    @ViewBuilder var content: (CGRect) -> Content
+
+    var body: some View {
+        HomeMapAnimatedFrame(rect: follower.frame ?? restingFrame, content: content)
+    }
+}
+
+struct HomeMapSurface<MapContent: View, ToolbarContent: View, AddressOverlay: View>: View {
+    let visible: Bool
+    let preview: CGRect
+    let safeBounds: CGRect
+    let addressBounds: CGRect
+    let toolbarRestY: CGFloat
+    let landscape: Bool
+    let compassBridge: MapCompassBridge?
+    let glassTint: Color
+    @Binding var expanded: Bool
+    let satellite: Bool
+    let allowCollapse: Bool
+    @ViewBuilder var map: () -> MapContent
+    @ViewBuilder var toolbar: () -> ToolbarContent
+    @ViewBuilder var addressOverlay: () -> AddressOverlay
+    @AppStorage("colorGroupMode") private var colorGroupRaw = -1
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @GestureState private var isResizing = false
+    @State private var dragFollower = HomeMapDragFollower()
+    private var isDragging: Bool { dragFollower.isDragging }
+
+    var body: some View {
+        GeometryReader { geometry in
+            let origin = geometry.frame(in: .global).origin
+            let small = preview.offsetBy(dx: -origin.x, dy: -origin.y)
+            let safe = safeBounds.offsetBy(dx: -origin.x, dy: -origin.y)
+            let address = addressBounds.offsetBy(dx: -origin.x, dy: -origin.y)
+            let full = CGRect(origin: .zero, size: geometry.size)
+            let fullCorners = windowCorners(in: geometry, frame: full)
+            let restingFrame = expanded ? full : small
+            // Keep MapKit at a fixed size. The capsule exposes a centered crop
+            // rather than asking the renderer to lay out tiles at every size.
+            let renderer = map()
+                .frame(width: full.width, height: full.height)
+                .allowsHitTesting(expanded && !isDragging)
+                .accessibilityHidden(!expanded)
+            ZStack(alignment: .topLeading) {
+                HomeMapResizeLayer(follower: dragFollower, restingFrame: restingFrame) { rect in
+                    ZStack(alignment: .topLeading) {
+                        let progress = HomeMapSurfaceMotion.fraction(rect.width * rect.height, from: small.width * small.height,
+                                                                    to: full.width * full.height, expanded: expanded)
+                        let shape = mapShape(fullCorners: fullCorners, progress: progress)
+
+                        if visible {
+                            mapPanel(renderer)
+                                .frame(width: rect.width, height: rect.height)
+                                .background(Color(uiColor: .secondarySystemBackground))
+                                .overlay {
+                                    let fMode = colorGroupRaw == GorillaColorGroup.fMode.rawValue
+                                    shape.stroke((fMode ? FModePalette.orange : .white)
+                                        .opacity((fMode ? 0.65 : 0.32) * (1 - progress)), lineWidth: 1)
+                                        .allowsHitTesting(false)
+                                }
+                                .clipShape(shape)
+                                .contentShape(shape)
+                                .position(x: rect.midX, y: rect.midY)
+                                .transition(.opacity)
+
+                            if let compassBridge {
+                                let fullCompassTop: CGFloat = full.width > full.height ? 70 : 150
+                                let inset = HomeMapSurfaceMotion.previewControlInset
+                                MapCompassToolbarView(bridge: compassBridge)
+                                    .frame(width: 44, height: 44)
+                                    .accessibilityLabel("指南針")
+                                    .accessibilityIdentifier("homeMapCompass")
+                                    .position(
+                                        x: rect.maxX - HomeMapSurfaceMotion.mix(inset, full.maxX - safe.maxX + 38, progress),
+                                        y: rect.minY + HomeMapSurfaceMotion.mix(inset, safe.minY + fullCompassTop + 22, progress)
+                                    )
+                                    .transition(.opacity)
+                            }
+
+                        }
+
+                        let toolbarProgress = visible && !landscape ? progress * progress * (3 - 2 * progress) : 1
+                        let toolbarHeight = HomeMapSurfaceMotion.mapToolbarHeight
+                        let previewScale = min(1, HomeMapSurfaceMotion.previewToolbarWidth / HomeMapSurfaceMotion.toolbarButtonSize.width,
+                                               max(0, rect.height - 8) / toolbarHeight)
+                        let toolbarScale = HomeMapSurfaceMotion.mix(previewScale, 1, toolbarProgress)
+                        let previewToolbarY = rect.midY + toolbarHeight * toolbarScale / 2
+                        let toolbarY = HomeMapSurfaceMotion.mix(previewToolbarY, toolbarRestY - origin.y, toolbarProgress)
+                        toolbar()
+                            .fixedSize()
+                            .scaleEffect(toolbarScale, anchor: landscape ? .leading : .bottomLeading)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity,
+                                   alignment: landscape ? .leading : .bottomLeading)
+                            .offset(x: safe.minX + 16,
+                                    y: toolbarY - (landscape ? full.midY : full.maxY))
+                            .animation(reduceMotion ? nil : HomeMapSurfaceMotion.toolbarSpring, value: visible)
+
+                    }
+                }
+
+                addressOverlay()
+                    .frame(width: safe.width, height: safe.height)
+                    .position(x: safe.midX, y: safe.midY)
+
+                // The moving grip stays above the address capsule throughout the spring.
+                if visible, allowCollapse || !expanded {
+                    let fullGrip = fullGripCenter(full: full, safe: safe, address: address)
+                    HomeMapResizeLayer(follower: dragFollower, restingFrame: restingFrame) { rect in
+                        if isDragging || (rect.width >= 56 && rect.height >= 56) {
+                            let grip = HomeMapSurfaceMotion.gripCenter(in: rect, preview: small, full: full,
+                                                                      fullGrip: fullGrip, expanded: expanded)
+                            resizeHandle
+                                .gesture(resizeGesture(preview: small, full: full))
+                                .position(grip)
+                                .transition(.opacity)
+                        }
+                    }
+                }
+            }
+            .onChange(of: geometry.size) { _, _ in
+                if isDragging { setExpanded(expanded) }
+            }
+        }
+        .ignoresSafeArea()
+        .onChange(of: isResizing) { _, active in
+            // An interrupted gesture may reset without calling onEnded.
+            if !active, isDragging { setExpanded(expanded) }
+        }
+        .onChange(of: visible) { _, shown in
+            if !shown { dragFollower.finish() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { dragFollower.finish() }
+        }
+        .onDisappear { dragFollower.finish() }
+    }
+
+    private func windowCorners(in geometry: GeometryProxy, frame: CGRect) -> RectangleCornerRadii? {
+        if #available(iOS 27.0, *) {
+            return geometry.concentricCornerRadii(in: frame)
+        }
+        return nil
+    }
+
+    private func mapShape(fullCorners: RectangleCornerRadii?, progress: CGFloat) -> AnyShape {
+        guard let fullCorners else {
+            return AnyShape(ConcentricRectangle(corners: .concentric(minimum: .fixed(34 * (1 - progress)))))
+        }
+        return AnyShape(UnevenRoundedRectangle(
+            topLeadingRadius: HomeMapSurfaceMotion.mix(34, fullCorners.topLeading, progress),
+            bottomLeadingRadius: HomeMapSurfaceMotion.mix(34, fullCorners.bottomLeading, progress),
+            bottomTrailingRadius: HomeMapSurfaceMotion.mix(34, fullCorners.bottomTrailing, progress),
+            topTrailingRadius: HomeMapSurfaceMotion.mix(34, fullCorners.topTrailing, progress)
+        ))
+    }
+
+    private func mapPanel(_ renderer: some View) -> some View {
+        Color.clear.overlay {
+            renderer
+        }
+        .overlay {
+            if !expanded {
+                Button { setExpanded(true) } label: {
+                    Color.clear.contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("放大地圖")
+                .accessibilityValue(satellite ? Text("衛星地圖") : Text("地圖"))
+                .accessibilityIdentifier("homeMapPreview")
+            }
+        }
+    }
+
+    private func fullGripCenter(full: CGRect, safe: CGRect, address: CGRect) -> CGPoint {
+        if landscape {
+            return HomeMapSurfaceMotion.landscapeGripCenter(full: full, safe: safe)
+        }
+
+        let gap = full.maxX - address.maxX
+        let expandedAddress = address.height > 44
+        let fitsAlongside = !expandedAddress && gap >= 54
+        let safeTrailing = safe.maxX - 22
+        let fullX = expandedAddress ? min(safeTrailing, address.maxX - 22)
+            : min(safeTrailing, fitsAlongside ? address.maxX + gap / 2 : full.maxX - 28)
+        let fullY = fitsAlongside ? address.midY : address.minY - 30
+        return CGPoint(x: fullX, y: fullY)
+    }
+
+    private var resizeHandle: some View {
+        Path { path in
+            path.move(to: CGPoint(x: 2, y: 19))
+            path.addQuadCurve(to: CGPoint(x: 19, y: 2), control: CGPoint(x: 19, y: 19))
+        }
+        .stroke(.foreground, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+        .frame(width: 21, height: 21)
+        .frame(width: 44, height: 44)
+        .contentShape(Circle())
+        .gorillaControlSurface(in: Circle(), fMode: colorGroupRaw == GorillaColorGroup.fMode.rawValue,
+                               glass: GorillaGlassStyle.addressGlass(tint: glassTint, interactive: true))
+        .modifier(GorillaMapControlAppearance())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(expanded ? Text("縮小地圖") : Text("放大地圖"))
+        .accessibilityIdentifier("homeMapResizeHandle")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { setExpanded(!expanded) }
+    }
+
+    private func resizeGesture(preview: CGRect, full: CGRect) -> some Gesture {
+        DragGesture(minimumDistance: 8, coordinateSpace: .global)
+            .updating($isResizing) { _, active, _ in active = true }
+            .onChanged { value in
+                let target = HomeMapSurfaceMotion.frame(preview: preview, full: full, expanded: expanded,
+                                                        drag: value.translation)
+                dragFollower.update(target, from: expanded ? full : preview, immediate: reduceMotion)
+            }
+            .onEnded { value in
+                setExpanded(HomeMapSurfaceMotion.settlesExpanded(from: expanded, translation: value.translation,
+                                                                 preview: preview, full: full))
+            }
+            .exclusively(before: TapGesture().onEnded { setExpanded(!expanded) })
+    }
+
+    private func setExpanded(_ value: Bool) {
+        withAnimation(reduceMotion ? nil : HomeMapSurfaceMotion.settle) {
+            expanded = value
+            dragFollower.finish()
+        }
+    }
+}
+
 struct VignetteMapView: View {
-    @Binding var savedRegion: MKCoordinateRegion?
-    @Binding var savedCamera: MKMapCamera?
     @Binding var firstFlyTrigger: Int
     var stationaryTrackingTrigger: Int
     var northOverrideTrackingToken: Int
@@ -3519,7 +4149,6 @@ struct VignetteMapView: View {
     var followHeading: Bool
     var continuousFollow: Bool = false
     var drivingState: Bool? = nil
-    var hkDetailMode: Bool = false
     var parkingPoints: [ParkingPointRecord]
     var parkingPointTitlePrefixesByID: [UUID: String]
     var parkingPointsRevision: Int? = nil
@@ -3540,6 +4169,7 @@ struct VignetteMapView: View {
     var compassBridge: MapCompassBridge? = nil
     var softenedEdgeCornerRadius: CGFloat? = nil
     var radialVignetteOuterOpacity: Double = 0.75
+    var screenIsLandscape: Bool? = nil
     var onMapBlankTap: (() -> Void)? = nil
     var onSelectHKLocation: ((String, CLLocationCoordinate2D)?) -> Void = { _ in }
     var boundaryDrawVertices: [ParkingBoundaryVertex]? = nil
@@ -3550,16 +4180,16 @@ struct VignetteMapView: View {
     @State private var hasTriggeredFirstTime = false
 
     var body: some View {
+        // HomeMapSurface owns the full-screen layout. Keep the renderer and
+        // its vignette in the same fixed frame when the capsule crops it.
         ZStack {
-            MapView(savedRegion: $savedRegion, savedCamera: $savedCamera, flyTrigger: $flyTrigger, isLandscape: isLandscape, routeOverlay: routeOverlay, routeAnimationOverlay: routeAnimationOverlay, followHeading: followHeading, continuousFollow: continuousFollow, drivingState: drivingState, hkDetailMode: hkDetailMode, northOverrideTrackingToken: northOverrideTrackingToken, parkingPoints: parkingPoints, parkingPointTitlePrefixesByID: parkingPointTitlePrefixesByID, parkingPointsRevision: parkingPointsRevision, selectedParkingPointID: selectedParkingPointID, onSelectParkingPoint: onSelectParkingPoint, onMoveParkingPoint: onMoveParkingPoint, routePriorityToken: routePriorityToken, routePriorityAnchor: routePriorityAnchor, meterNavigationTargetID: meterNavigationTargetID, meterNavigationTargetCoordinate: meterNavigationTargetCoordinate, routeOverlayToken: routeOverlayToken, routeOverlayAnimationToken: routeOverlayAnimationToken, mapStyleIndex: mapStyleIndex, showSatellite: showSatellite, centerOffsetX: centerOffsetX, centerOffsetY: centerOffsetY, hideCompass: hideCompass, compassBridge: compassBridge, softenedEdgeCornerRadius: softenedEdgeCornerRadius, onMapBlankTap: onMapBlankTap, onSelectHKLocation: onSelectHKLocation, boundaryDrawVertices: boundaryDrawVertices, boundaryDrawBridge: boundaryDrawBridge)
-                .ignoresSafeArea()
+            MapView(flyTrigger: $flyTrigger, presentationTrackingTrigger: firstFlyTrigger, isLandscape: isLandscape, routeOverlay: routeOverlay, routeAnimationOverlay: routeAnimationOverlay, followHeading: followHeading, continuousFollow: continuousFollow, drivingState: drivingState, northOverrideTrackingToken: northOverrideTrackingToken, parkingPoints: parkingPoints, parkingPointTitlePrefixesByID: parkingPointTitlePrefixesByID, parkingPointsRevision: parkingPointsRevision, selectedParkingPointID: selectedParkingPointID, onSelectParkingPoint: onSelectParkingPoint, onMoveParkingPoint: onMoveParkingPoint, routePriorityToken: routePriorityToken, routePriorityAnchor: routePriorityAnchor, meterNavigationTargetID: meterNavigationTargetID, meterNavigationTargetCoordinate: meterNavigationTargetCoordinate, routeOverlayToken: routeOverlayToken, routeOverlayAnimationToken: routeOverlayAnimationToken, mapStyleIndex: mapStyleIndex, showSatellite: showSatellite, centerOffsetX: centerOffsetX, centerOffsetY: centerOffsetY, hideCompass: hideCompass, compassBridge: compassBridge, softenedEdgeCornerRadius: softenedEdgeCornerRadius, onMapBlankTap: onMapBlankTap, onSelectHKLocation: onSelectHKLocation, boundaryDrawVertices: boundaryDrawVertices, boundaryDrawBridge: boundaryDrawBridge)
 
             // Minecraft green tint overlay
             if mapStyleIndex == 1 {
                 Color(red: 0.29, green: 0.48, blue: 0.18)
                     .opacity(0.3)
                     .blendMode(.multiply)
-                    .ignoresSafeArea()
                     .allowsHitTesting(false)
             }
 
@@ -3578,17 +4208,15 @@ struct VignetteMapView: View {
                     startRadius: min(w, h) * 0.25,
                     endRadius: max(w, h) * 0.65
                 )
-                .ignoresSafeArea()
                 .onAppear {
                     // 開 app 已經係橫屏都要初始化，唔係會一直留喺 false。
-                    let landscape = w > h
+                    let landscape = screenIsLandscape ?? (w > h)
                     if landscape != isLandscape {
                         isLandscape = landscape
                     }
                 }
-                .onChange(of: geo.size) { _, size in
+                .onChange(of: screenIsLandscape ?? (w > h)) { _, landscape in
                     // 用 onChange 入面個 size 參數判斷——capture 外面嘅 w/h 會食到舊值。
-                    let landscape = size.width > size.height
                     if landscape != isLandscape {
                         isLandscape = landscape
                         if routePriorityToken == nil {
@@ -3597,14 +4225,8 @@ struct VignetteMapView: View {
                     }
                 }
             }
-            .ignoresSafeArea()
             .allowsHitTesting(false)
 
-        }
-        .onChange(of: firstFlyTrigger) { _, _ in
-            if routePriorityToken == nil {
-                flyTrigger += 1
-            }
         }
         .onChange(of: stationaryTrackingTrigger) { _, _ in
             if routePriorityToken == nil {

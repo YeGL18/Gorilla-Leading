@@ -10,8 +10,8 @@ the production coordinator gives manual control to the first single-finger drag.
 The padded-fit check verifies that calculating the meter-overview target preserves
 the starting camera and frames both points in portrait, landscape and narrow
 viewports, including a pitched starting camera and asymmetric safe-area padding.
-It also checks the configured 60pt downward tracking offset preserves full map coverage and
-does not change the existing hinge center. The annotation test exercises native
+It also checks the downward tracking offset preserves full map coverage in both
+the normal and upper-pane hinge layouts. The annotation test exercises native
 cluster/member replacements, removal and reuse. It samples actual intermediate
 opacity values, checks that fade-out images contain visible pixels, and verifies
 snapshot cleanup, disabled snapshot interaction and fully opaque reused markers.

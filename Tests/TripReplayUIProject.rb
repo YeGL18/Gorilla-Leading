@@ -20,6 +20,7 @@ fixture = <<~SWIFT
     static func store() -> TripReplayStore {
       if !ProcessInfo.processInfo.arguments.contains("--preserve") {
         defaults.removePersistentDomain(forName: "com.gorilla.replay-ui-fixture")
+        defaults.set(true, forKey: TripReplayStore.enabledKey)
         UserDefaults.standard.removeObject(forKey: "replayDetailSectionOrder")
         try? FileManager.default.removeItem(at: url)
         UserDefaults.standard.set("kmh", forKey: SpeedUnit.preferenceKey)
@@ -70,6 +71,7 @@ fixture = <<~SWIFT
       }.preferredColorScheme(.dark).onAppear {
         let points = store.trips.first?.points ?? []
         store.setContext(foreground: true, game: false)
+        store.setRecording(true)
         store.setDriving(true)
         for point in points {
           let fix = CLLocation(coordinate: point.coordinate, altitude: point.altitude ?? 0,
@@ -162,12 +164,12 @@ project = Xcodeproj::Project.new("#{root}/ReplayChecks.xcodeproj")
 app = project.new_target(:application, 'ReplayChecks', :ios, '26.0')
 tests = project.new_target(:ui_test_bundle, 'ReplayUITests', :ios, '26.0')
 app.source_build_phase.add_file_reference(project.main_group.new_file("#{root}/Fixture.swift"))
-%w[Models/SpeedGForce.swift Models/TripReplay.swift Models/TripReplayStore.swift Views/TripReplayView.swift].each do |file|
+%w[Models/AnimationClock.swift Models/SpeedGForce.swift Models/TripReplay.swift Models/TripReplayStore.swift Views/TripReplayView.swift].each do |file|
   app.source_build_phase.add_file_reference(project.main_group.new_file("#{repo}/GorillaTranslate/#{file}"))
 end
 app.source_build_phase.add_file_reference(project.main_group.new_file("#{repo}/Shared/SpeedUnit.swift"))
 app.source_build_phase.add_file_reference(project.main_group.new_file("#{repo}/GorillaTranslate/Extensions/ColorExtension.swift"))
-%w[Models/ACTelemetry.swift Views/SpeedInstrumentCards.swift Extensions/AppHaptics.swift Views/VLMActionPrompt.swift].each do |file|
+%w[Models/ACTelemetry.swift Views/SpeedInstrumentCards.swift Views/FModeSurface.swift Extensions/AppHaptics.swift Views/VLMActionPrompt.swift].each do |file|
   app.source_build_phase.add_file_reference(project.main_group.new_file("#{repo}/GorillaTranslate/#{file}"))
 end
 tests.source_build_phase.add_file_reference(project.main_group.new_file("#{repo}/GorillaTranslate/Extensions/ColorExtension.swift"))

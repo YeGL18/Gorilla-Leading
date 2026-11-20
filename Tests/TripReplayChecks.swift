@@ -13,6 +13,18 @@ struct TripReplayChecks {
     static func near(_ a: Double, _ b: Double, tolerance: Double = 0.001) { precondition(abs(a - b) < tolerance, "\(a) != \(b)") }
 
     static func main() throws {
+        // An arrival can be dated between GPS samples, with an event ending in that interval.
+        var arrivalRecorder = TripReplayRecorder()
+        for second in [0.0, 1, 2, 10, 11] {
+            arrivalRecorder.append(point(second), automotive: true, pedestrian: false)
+        }
+        let trailingEvent = TripReplayEvent(id: UUID(), start: start.addingTimeInterval(9.5),
+            end: start.addingTimeInterval(10.5), action: .braking, peakG: 0.2, score: 90)
+        arrivalRecorder.add(trailingEvent)
+        arrivalRecorder.finish(at: start.addingTimeInterval(10.75))
+        let finished = try arrivalRecorder.archive.validated().trips.first!
+        precondition(finished.events.first?.id == trailingEvent.id && finished.events.first?.end == finished.end)
+
         var slow = ReplayScrubMotion(), fast = ReplayScrubMotion()
         slow.drag(to: 10, pointsPerSecond: 10)
         fast.drag(to: 10, pointsPerSecond: 2000)

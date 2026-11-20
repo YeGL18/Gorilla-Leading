@@ -24,6 +24,7 @@ fixture = <<~SWIFT
     let clock: AnimationClock
     let orbEnabled: Bool
     var orbSizeMultiplier: CGFloat = 1
+    var animatesOrbs = true
     var body: some View { Color.clear }
   }
   struct HomeFixture: View {
@@ -86,6 +87,10 @@ fixture = <<~SWIFT
   }
   @main struct CheckApp: App {
     init() {
+      if ProcessInfo.processInfo.arguments.contains("-resetLaunchStyle") {
+        UserDefaults.standard.removeObject(forKey: "launchAnimationVariant")
+        UserDefaults.standard.removeObject(forKey: "launchAnimationEnabled")
+      }
       UserDefaults.standard.set(!ProcessInfo.processInfo.arguments.contains("-nativeOrbs"), forKey: "orbCanvasDitherEnabled")
       if ProcessInfo.processInfo.arguments.contains("-resetColorGroup") {
         UserDefaults.standard.removeObject(forKey: "colorGroupMode")

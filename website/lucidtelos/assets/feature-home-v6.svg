@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="620" viewBox="0 0 800 620" style="font-family:PingFang TC,Helvetica Neue,sans-serif"><defs><linearGradient id="route" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#698f76"/><stop offset=".55" stop-color="#c0dbb1"/><stop offset="1" stop-color="#dab488"/></linearGradient><linearGradient id="fade" x2="1"><stop stop-color="#889f8d" stop-opacity="0"/><stop offset=".5" stop-color="#889f8d" stop-opacity=".2"/><stop offset="1" stop-color="#889f8d" stop-opacity="0"/></linearGradient></defs>
+<path d="M50 154C210 36 291 125 432 75S686 89 770 38" fill="none" stroke="#a3b2a1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity=".09"/>
+<path d="M30 535C202 456 310 578 489 494S697 503 787 451" fill="none" stroke="#a3b2a1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity=".09"/>
+<path d="M173 438H268C308 438 310 412 310 360V321C310 270 344 256 390 256H458C525 256 576 229 576 193" fill="none" stroke="url(#route)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="173" cy="438" r="17" stroke="#8cae95" stroke-opacity=".6" stroke-width="1.5" fill="none"/><circle cx="173" cy="438" r="5" fill="#bfdbb2"/>
+<circle cx="576" cy="150" r="43" stroke="#d8b082" stroke-opacity=".6" stroke-width="1.5" fill="none"/><text x="576" y="164" font-size="39" fill="#e2bf91" text-anchor="middle" font-weight="550">P</text>
+<text x="173" y="494" font-size="23" fill="#9aa79e" text-anchor="middle" font-weight="450">出發</text>
+<text x="511" y="142" font-size="29" fill="#dce5d6" text-anchor="end" font-weight="550">圓方停車場</text>
+<text x="511" y="175" font-size="17" fill="#8b988c" text-anchor="end" font-weight="450">示範地點</text>
+<circle cx="437" cy="384" r="3" fill="#d3bc94"/><text x="453" y="391" font-size="21" fill="#9fac9f" text-anchor="start" font-weight="450">泊低，記住位置。</text>
+</svg>

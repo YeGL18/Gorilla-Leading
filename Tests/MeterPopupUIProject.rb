@@ -72,7 +72,7 @@ project = Xcodeproj::Project.new("#{root}/MeterPopupChecks.xcodeproj")
 app = project.new_target(:application, 'MeterPopupChecks', :ios, '26.0')
 tests = project.new_target(:ui_test_bundle, 'MeterPopupUITests', :ios, '26.0')
 app.source_build_phase.add_file_reference(project.main_group.new_file("#{root}/Fixture.swift"))
-%w[Models/MeterData.swift Models/LanguageManager.swift].each do |file|
+%w[Models/MeterData.swift Models/LanguageManager.swift Models/LPGStation.swift].each do |file|
   app.source_build_phase.add_file_reference(project.main_group.new_file("#{repo}/GorillaTranslate/#{file}"))
 end
 tests.source_build_phase.add_file_reference(project.main_group.new_file("#{repo}/Tests/MeterPopupUITests.swift"))

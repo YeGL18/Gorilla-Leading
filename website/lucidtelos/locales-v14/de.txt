@@ -1,0 +1,130 @@
+0|Gorilla Leading · Jede Fahrt in Erinnerung.
+1|Zum Inhalt
+2|Entdecken
+3|Hilfe
+4|Beta testen
+5|Jede Fahrt in Erinnerung.
+6|Parken, Kamerahinweise und Zielvorschläge.
+7|Alle Details deiner Fahrten an einem Ort.
+8|iOS-Beta testen
+9|iOS · Über TestFlight verfügbar
+10|Alle Funktionen entdecken
+11|Vom Losfahren bis zum Parken.
+12|Alles auf einen Blick.
+13|Wähle eine Funktion aus.
+14|Parkgedächtnis
+15|Ort, Etage und Stellplatz. Gemeinsam gemerkt.
+16|Kamerahinweise
+17|Hinweise auf Geschwindigkeits- und Rotlichtkameras.
+18|Zielvorschläge
+19|Dein nächster Halt anhand vertrauter Besuche.
+20|Parkuhren in Hongkong
+21|Freie Stellplätze in der Nähe im Blick.
+22|Fahrinformationen
+23|Tempo, G-Kraft und Fahrereignisse.
+24|Fahrtwiedergabe
+25|Deine Route auf einer Zeitleiste abspielen.
+26|Absetzen am Flughafen
+27|Hinweise nach Fluggesellschaft.
+28|Parkgemeinschaft
+29|Kennzeichen scannen und den Fahrer benachrichtigen.
+30|Live-Aktivitäten
+31|Auf Sperrbildschirm und Dynamic Island.
+32|Spieltelemetrie
+33|Mit Rennspielen unter Windows verbinden.
+34|Tag und Nacht
+35|Farben, Klänge und Haptik.
+36|Datenwerkzeuge
+37|Aufzeichnungen, Backups und Gerätediagnose.
+38|All die kleinen Details.
+39|Ein Ort, der sie festhält.
+40|Parkposition vor dem Weggehen speichern.
+41|Deine Fahrt in Echtzeit im Blick.
+42|Die Strecke danach noch einmal ansehen.
+43|Auto abstellen.
+44|Details loslassen.
+45|Wann angekommen? Welche Etage, welcher Platz?
+46|Ort und Foto helfen dir auf dem Rückweg.
+47|Ort, Etage und Stellplatz speichern
+48|Parkzeit festhalten
+49|Fotos und Texterkennung
+50|Beispielszene
+51|Ankunft 12:40 · Bereich P1 · Etage B2 · Platz A18
+52|Deine Fahrinformationen.
+53|Klar vor Augen.
+54|Tempo, G-Kraft und Fahrereignisse in Echtzeit.
+55|In einem Look, der zu dir passt.
+56|Tempo und G-Kraft
+57|Beschleunigen, Bremsen und Kurven
+58|Hinweise auf Verkehrskameras in der Nähe
+59|Tempo
+60|G-Kraft
+61|Beschleunigen
+62|Bremsen
+63|Abbiegen
+64|Funktionsdarstellung
+65|Tempo, G-Kraft und Fahrereignisse
+66|Die gefahrenen Wege.
+67|Noch einmal ansehen.
+68|Route, Tempo, Höhe und Fahrereignisse.
+69|Der Zeitleiste durch deine Fahrt folgen.
+70|Routenwiedergabe mit Positionsverfolgung
+71|Tempo, Höhe und Fahrtstatistik
+72|Die Zeitleiste durchgehen
+73|Route und Wiedergabe-Zeitleiste
+74|Konzentriere dich aufs Fahren.
+75|Die Details übernimmt Gorilla.
+76|Ein genauerer Blick.
+77|Hilfe zu Funktionen und Einstellungen
+78|Geschwindigkeits- und Rotlichtkameras auf der Karte sehen und bei Annäherung Hinweise erhalten. Töne, Sprachansagen und Anzeige lassen sich in den Einstellungen anpassen.
+79|Zielvorschläge
+80|Gorilla schlägt Ziele anhand häufiger Besuche und Fahrtmuster vor. Suche, wähle und verwalte Ziele und sieh Route, Entfernung und geschätzte Fahrzeit.
+81|Parkuhren in Hongkong nach freien Plätzen und Fahrzeugtyp auswählen und dorthin navigieren. Die Verfügbarkeit hängt von empfangenen Daten und der Lage vor Ort ab.
+82|Flughafen-Absetzführer
+83|Eine Flugnummer liefert allgemeine Terminal- und Absetzhinweise anhand des Airline-Codes sowie die Routenentfernung. Orte sind nur ungefähr; es sind keine Live-Fluginformationen. Beachte die aktuellen Anweisungen von Flughafen und Airline.
+84|Kennzeichen scannen oder eingeben, prüfen und einen Parkhinweis senden. Verknüpfe dein eigenes Kennzeichen und sieh Benachrichtigungsgespräche. Verbindungsfunktionen benötigen den eingerichteten Gemeinschaftsdienst.
+85|Live-Aktivitäten und Dynamic Island
+86|Wichtige Informationen in einer Live-Aktivität und auf unterstützten iPhones in Dynamic Island sehen. Park-, Fahr- und Zieldetails passen sich dem aktuellen Zustand an.
+87|Assetto-Corsa-Telemetrie unter Windows verbinden und Fahrinformationen in Gorilla ansehen. Netzwerk- und Spieleinstellungen stehen in der Hilfe.
+88|Aussehen und Klang
+89|Aussehen, Farben, Lichteffekte und Ziffernstil auswählen. Die Darstellung kann Sonnenauf- und -untergang folgen. Hinweistöne und Haptik sind einstellbar.
+90|Aufzeichnungen, Backups und Diagnose
+91|Gespeicherte Orte, Parkplätze und Besuche verwalten. App-Backups mit Einstellungen, Fotos und Fahrten exportieren und wiederherstellen. Leistungsprüfungen können Akku, Temperaturzustand, CPU und Speicher erfassen.
+92|Installieren. Losfahren.
+93|TestFlight beitreten
+94|Über Apple TestFlight
+95|die Gorilla-iOS-Beta installieren.
+96|Berechtigungen auswählen
+97|Standort, Fotos und Mitteilungen nach Bedarf erlauben.
+98|Du entscheidest.
+99|Eine Fahrt starten
+100|Fahrinformationen ansehen, Parkdetails speichern
+101|und die gefahrenen Wege wiedergeben.
+102|Vor der Abfahrt.
+103|Wie installiere ich Gorilla?
+104|Gorilla ist als öffentliche iOS-Beta über TestFlight verfügbar. Installiere Apple TestFlight und öffne den Beta-Link dieser Seite. Plätze und verfügbare Versionen stehen in TestFlight.
+105|Was speichert das Parkgedächtnis?
+106|Parkposition, Ankunftszeit, Etage und Stellplatz sowie Foto und Texterkennung helfen dir, dein Auto wiederzufinden.
+107|Wie funktionieren die Parkuhren?
+108|Parkuhren in Hongkong ansehen, einen Platz wählen und dorthin navigieren. Beachte die ausgeschilderten Regeln und die Lage vor Ort.
+109|Was zeigt die Fahrtwiedergabe?
+110|Eine aufgezeichnete Fahrt mit Route, Tempo, Höhe, Statistik sowie Beschleunigungs-, Brems- und Kurvenereignissen auf der Zeitleiste abspielen.
+111|Kann ich einen Rennsimulator verbinden?
+112|Verbinde Assetto-Corsa-Telemetrie unter Windows, um Fahrinformationen in Gorilla anzusehen. Einrichtungshinweise stehen in der Hilfe.
+113|Kann ich Berechtigungen selbst wählen?
+114|Ja. Du entscheidest über jede Berechtigung. Funktionen arbeiten mit den nötigen Zugriffen. Die Datenschutzerklärung erläutert die Datennutzung.
+115|Noch eine Frage?
+116|Kontakt aufnehmen
+117|Nimm Gorilla auf die nächste Fahrt mit.
+118|Wo du geparkt hast. Die gefahrenen Wege.
+119|Ein Platz für die Details jeder Fahrt.
+120|TestFlight-Beta · Plätze und Versionen je nach Verfügbarkeit in TestFlight
+121|Datenschutz
+122|Bedingungen
+123|Alle Projekte
+124|Gorilla Leading · Zurück zu LucidTelos
+125|Hauptnavigation
+126|Fußzeilennavigation
+127|Gorilla-Funktionen entdecken
+128|Gorilla an deiner Seite
+129|Beispielszene: Ein rotes BMW-Konzeptfahrzeug steht auf Platz A18 in Bereich P1, Etage B2. Am Pfeiler stehen P1 und B2, auf dem Boden B2-A18.

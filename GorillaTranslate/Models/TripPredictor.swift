@@ -49,6 +49,7 @@ struct PlaceInfo: Codable, Hashable, Identifiable, CustomStringConvertible {
     let longitude: Double
     var lotID: UUID?      // named lot 先有
     var updatedAt: Date
+    var nameSetByUser: Bool? = nil
 
     var id: String { key }
 
@@ -80,11 +81,41 @@ struct TripPatternKey: Codable, Hashable {
 }
 
 // MARK: - TripNextCandidate (counter + weight)
+struct TripDepartureSample: Codable, Hashable {
+    let arrivalID: UUID
+    let departureMinute: Int
+    let earlierDepartureMinute: Int?
+    let earlierOriginKey: String?
+
+    init(arrivalID: UUID, departure: Date, earlierDeparture: Date?, earlierOriginKey: String?) {
+        self.arrivalID = arrivalID
+        departureMinute = Self.minuteOfWeek(departure)
+        earlierDepartureMinute = earlierDeparture.map(Self.minuteOfWeek)
+        self.earlierOriginKey = earlierOriginKey
+    }
+
+    static func minuteOfWeek(_ date: Date) -> Int {
+        let parts = Calendar.current.dateComponents([.weekday, .hour, .minute], from: date)
+        return (((parts.weekday ?? 1) - 1) * 24 + (parts.hour ?? 0)) * 60 + (parts.minute ?? 0)
+    }
+
+    static func distance(from minute: Int, to other: Int) -> Int {
+        let minutesInWeek = 7 * 24 * 60
+        guard (0..<minutesInWeek).contains(minute), (0..<minutesInWeek).contains(other) else {
+            return minutesInWeek
+        }
+        let difference = abs(minute - other)
+        return min(difference, minutesInWeek - difference)
+    }
+}
+
 struct TripNextCandidate: Codable, Hashable {
     var toPlaceKey: String
     var hitCount: Int                // 實際真實次數
     var correctFeedbackCount: Int    // user confirm 「係」次數 (weight 1.2)
     var denyCount: Int               // user 「唔係」次數 (penalty)
+
+    var departures: [TripDepartureSample]? = nil
 
     var effectiveScore: Double {
         return max(0.0,
@@ -124,6 +155,12 @@ struct TripPredictionResult: Hashable {
     var twoStepAheadPlace: PlaceInfo?   // 複雜路線：再下一個大概率目的地（例如港島→屯門office→家 會預測最終家）
 }
 
+struct TripDestinationOption: Identifiable, Equatable {
+    let place: PlaceInfo
+    let patternKey: TripPatternKey
+    var id: String { place.key }
+}
+
 // MARK: - PendingPrediction (UI 用)
 struct PendingTripPrediction: Identifiable, Equatable {
     let id = UUID()
@@ -134,6 +171,11 @@ struct PendingTripPrediction: Identifiable, Equatable {
     var twoStepAhead: PlaceInfo?
     var createdAt: Date
     var patternKey: TripPatternKey? = nil
+    var alternatives: [TripDestinationOption] = []
+
+    var primaryOption: TripDestinationOption? {
+        patternKey.map { TripDestinationOption(place: predicted, patternKey: $0) }
+    }
 }
 
 // MARK: - TripPredictor (main ObservableObject)
@@ -178,20 +220,26 @@ final class TripPredictor: ObservableObject {
 
     /// One departure prediction per visit, including driving before CLVisit reports departure.
     func predictDrivingDeparture(from visit: LocationManager.VisitRecord, at date: Date = Date(),
-                                 currentCoordinate: CLLocationCoordinate2D? = nil) {
+                                 previousVisit: LocationManager.VisitRecord? = nil, currentCoordinate: CLLocationCoordinate2D? = nil,
+                                 presentsPrediction: Bool = true) {
         guard UIApplication.shared.isProtectedDataAvailable else { return }
         let token = visit.id.uuidString
         let defaults = UserDefaults.standard
         guard defaults.string(forKey: "trip_prediction_departure_visit_v1") != token else { return }
-        let place = ParkingFloorStore.shared.resolvePlace(coordinate: CLLocationCoordinate2D(
-            latitude: visit.latitude, longitude: visit.longitude), address: visit.address)
         var departures = defaults.dictionary(forKey: "trip_observed_driving_departures_v1") ?? [:]
         departures[token] = date
         defaults.set(departures, forKey: "trip_observed_driving_departures_v1")
         defaults.set(token, forKey: "trip_prediction_departure_visit_v1")
+        guard presentsPrediction else { return }
+        let place = ParkingFloorStore.shared.resolvePlace(coordinate: CLLocationCoordinate2D(
+            latitude: visit.latitude, longitude: visit.longitude), address: visit.address)
         pendingConfirm = nil
         pendingToast = nil
-        _ = predictNext(currentPlace: place, atDate: date, currentCoordinate: currentCoordinate)
+        let previousKey = previousVisit.map {
+            ParkingFloorStore.shared.resolvePlace(coordinate: CLLocationCoordinate2D(
+                latitude: $0.latitude, longitude: $0.longitude), address: $0.address).key
+        }
+        _ = predictNext(currentPlace: place, atDate: date, currentCoordinate: currentCoordinate, previousPlaceKey: previousKey)
     }
 
     func observedDrivingDeparture(for visit: LocationManager.VisitRecord, before arrival: Date) -> Date? {
@@ -213,246 +261,198 @@ final class TripPredictor: ObservableObject {
         defaults.removeObject(forKey: "trip_prediction_departure_visit_v1")
     }
 
-    /// 有 CLVisit depatureDate 時（即「真係離開咗某個地點」），調用 learning + 將 history 更新
-    func recordLearning(
-        fromPlace: PlaceInfo?,
-        toPlace: PlaceInfo,
-        atDate: Date = Date()
-    ) {
-        // 1. 入 catalog
-        upsertPlaceInCatalog(toPlace)
-        if let from = fromPlace { upsertPlaceInCatalog(from) }
-
-        // 2. push history (keep latest 10)
-        if recentPlaceHistory.last?.key != toPlace.key {
-            recentPlaceHistory.append(toPlace)
-            if recentPlaceHistory.count > maxHistoryLength {
-                recentPlaceHistory.removeFirst(recentPlaceHistory.count - maxHistoryLength)
+    /// Learn each observed leg. Upgrade existing samples with timing without increasing their counts.
+    @discardableResult
+    func recordLearning(fromPlace: PlaceInfo, toPlace: PlaceInfo, atDate: Date,
+                        arrivalID: UUID, previousPlace: PlaceInfo?, earlierDeparture: Date?,
+                        timingOnly: Bool = false) -> Bool {
+        if !timingOnly {
+            upsertPlaceInCatalog(toPlace)
+            upsertPlaceInCatalog(fromPlace)
+            if recentPlaceHistory.last?.key != toPlace.key {
+                recentPlaceHistory.append(toPlace)
+                if recentPlaceHistory.count > maxHistoryLength { recentPlaceHistory.removeFirst() }
             }
         }
 
-        // 3. pattern learning：1-gram + 2-gram
-        guard let from = fromPlace else {
-            // 第一次冇 from，唔學 pattern
-            saveState()
-            return
-        }
-        let cal = Calendar.current
-        let weekday = cal.component(.weekday, from: atDate)
+        let weekday = Calendar.current.component(.weekday, from: atDate)
         let slot = TripTimeSlot(date: atDate)
-
-        // 1-gram key
-        let oneKey = TripPatternKey(
-            fromKey: from.key,
-            weekday: weekday,
-            timeSlot: slot,
-            twoGramFromFromKey: nil
-        )
-        incrementPattern(key: oneKey, to: toPlace.key)
-
-        // 2-gram key（複雜路線：之前仲有一個 from-from）
-        if recentPlaceHistory.count >= 3 {
-            let fromFrom = recentPlaceHistory[recentPlaceHistory.count - 3]
-            let twoKey = TripPatternKey(
-                fromKey: from.key,
-                weekday: weekday,
-                timeSlot: slot,
-                twoGramFromFromKey: fromFrom.key
-            )
-            incrementPattern(key: twoKey, to: toPlace.key)
+        let directKey = TripPatternKey(fromKey: fromPlace.key, weekday: weekday, timeSlot: slot,
+                                       twoGramFromFromKey: nil)
+        let sample = TripDepartureSample(arrivalID: arrivalID, departure: atDate, earlierDeparture: earlierDeparture,
+                                         earlierOriginKey: previousPlace?.key)
+        var changed = recordSample(sample, key: directKey, to: toPlace.key, timingOnly: timingOnly)
+        if let previousPlace, !previousPlace.isSameLocation(as: fromPlace) {
+            let contextualKey = TripPatternKey(fromKey: fromPlace.key, weekday: weekday, timeSlot: slot,
+                                               twoGramFromFromKey: previousPlace.key)
+            changed = recordSample(sample, key: contextualKey, to: toPlace.key, timingOnly: timingOnly) || changed
         }
-
-        saveState()
+        return changed
     }
 
-    /// 新到訪一個 place（CLVisit arrival）時 predict 下一站
-    /// 返回 prediction level：ignore / ask confirm / auto toast
+    func persistLearnedTrips() { saveState() }
+
     func predictNext(
         currentPlace: PlaceInfo,
         atDate: Date = Date(),
-        currentCoordinate: CLLocationCoordinate2D? = nil
+        currentCoordinate: CLLocationCoordinate2D? = nil,
+        previousPlaceKey: String? = nil
     ) -> TripPredictionAction {
         pendingConfirm = nil
         pendingToast = nil
+        lastPredictionSummary = nil
         upsertPlaceInCatalog(currentPlace)
 
-        let cal = Calendar.current
-        let weekday = cal.component(.weekday, from: atDate)
-        let slot = TripTimeSlot(date: atDate)
-
-        // 先 try 2-gram（更準），冇命中就用 1-gram
-        var patternKey: TripPatternKey? = nil
-        if recentPlaceHistory.count >= 2 {
-            let fromFrom = recentPlaceHistory[recentPlaceHistory.count - 2]
-            let tk = TripPatternKey(
-                fromKey: currentPlace.key,
-                weekday: weekday,
-                timeSlot: slot,
-                twoGramFromFromKey: fromFrom.key
-            )
-            if let rec = patterns[patternID(tk)], rec.candidates.values.reduce(0, { $0 + $1.hitCount }) >= 3 {
-                patternKey = tk
-            }
+        guard let prediction = makePrediction(from: currentPlace, at: atDate, currentCoordinate: currentCoordinate,
+                                              previousPlaceKey: previousPlaceKey, preview: false) else { return .ignore }
+        switch prediction.action {
+        case .autoSwitchToast: pendingToast = prediction
+        case .askConfirm: pendingConfirm = prediction
+        case .ignore: break
         }
-        if patternKey == nil {
-            patternKey = TripPatternKey(
-                fromKey: currentPlace.key,
-                weekday: weekday,
-                timeSlot: slot,
-                twoGramFromFromKey: nil
-            )
-        }
-        guard let key = patternKey else { return .ignore }
-        guard let rec = patterns[patternID(key)] else { return .ignore }
-
-        let candidates = rec.candidates.values.filter { candidate in
-            guard let place = placeCatalog[candidate.toPlaceKey],
-                  !place.isSameLocation(as: currentPlace) else { return false }
-            return currentCoordinate.map { !place.contains($0) } ?? true
-        }
-        let totalHits = candidates.reduce(0) { $0 + $1.hitCount }
-        guard totalHits > 0 else { return .ignore }
-        let scored = candidates
-            .map { (key: $0.toPlaceKey, score: $0.effectiveScore) }
-            .sorted { $0.score > $1.score }
-        guard let best = scored.first, best.score > 0 else { return .ignore }
-        let sum = scored.reduce(0.0) { $0 + max(0, $1.score) }
-        guard sum > 0 else { return .ignore }
-        let conf = best.score / sum
-
-        guard let bestPlace = placeCatalog[best.key] else { return .ignore }
-
-        // 2-step ahead predict 處理多目的地行程
-        // 例：港島 → 屯門 office → 家；當前 position 港島，1-step predict office，2-step 再預測家
-        var twoStepAhead: PlaceInfo? = nil
-        if let nextRec = patterns[patternID(
-            TripPatternKey(
-                fromKey: bestPlace.key,
-                weekday: weekday,
-                timeSlot: slot,
-                twoGramFromFromKey: currentPlace.key
-            )
-        )] {
-            let candidates2 = Array(nextRec.candidates.values)
-            let hits2 = candidates2.reduce(0) { $0 + $1.hitCount }
-            if hits2 >= 3 {
-                let scored2 = candidates2
-                    .map { (key: $0.toPlaceKey, score: $0.effectiveScore) }
-                    .sorted { $0.score > $1.score }
-                if let best2 = scored2.first, best2.score > 0,
-                   let p2 = placeCatalog[best2.key] {
-                    let sum2 = scored2.reduce(0.0) { $0 + max(0, $1.score) }
-                    if sum2 > 0 && (best2.score / sum2) >= 0.7 && p2.key != bestPlace.key {
-                        twoStepAhead = p2
-                    }
-                }
-            }
-        }
-
-        // thresholds：≥3 樣本 && 信心 ≥85% 自動切換；≥1 樣本 && 信心 ≥60% 彈確認卡
-        var action: TripPredictionAction = .ignore
-        if totalHits >= 3 && conf >= 0.85 {
-            action = .autoSwitchToast(place: bestPlace, confidence: conf, totalSamples: totalHits, twoStepAhead: twoStepAhead)
-        } else if totalHits >= 1 && conf >= 0.6 {
-            action = .askConfirm(place: bestPlace, confidence: conf, totalSamples: totalHits, twoStepAhead: twoStepAhead)
-        }
-
-        // Queue UI pending items
-        if case .askConfirm(let p, let c, let s, let ahead) = action {
-            pendingConfirm = PendingTripPrediction(
-                action: action,
-                predicted: p,
-                confidence: c,
-                totalSamples: s,
-                twoStepAhead: ahead,
-                createdAt: Date(), patternKey: key
-            )
-            pendingToast = nil
-        } else if case .autoSwitchToast(let p, let c, let s, let ahead) = action {
-            pendingToast = PendingTripPrediction(
-                action: action,
-                predicted: p,
-                confidence: c,
-                totalSamples: s,
-                twoStepAhead: ahead,
-                createdAt: Date(), patternKey: key
-            )
-            pendingConfirm = nil
-        } else {
-            pendingConfirm = nil
-            pendingToast = nil
-        }
-
-        var summary = "預測：\(bestPlace.displayName) 信心 \(Int(conf*100))% (樣本 \(totalHits))"
-        if let ahead = twoStepAhead { summary += " 再下一步: \(ahead.displayName)" }
+        var summary = "預測：\(prediction.predicted.displayName) 信心 \(Int(prediction.confidence * 100))% (樣本 \(prediction.totalSamples))"
+        if let ahead = prediction.twoStepAhead { summary += " 再下一步: \(ahead.displayName)" }
         lastPredictionSummary = summary
-
-        return action
+        return prediction.action
     }
 
-    /// User 對 confirm sheet / toast 嘅 yes/no 反饋，加權學習
-    func applyUserFeedback(prediction: PendingTripPrediction,
-                           actualNextPlaceKey: String?,
-                           confirmed: Bool) {
-        // 對應 pattern 入面的 candidate 加權
-        let predictedKey = prediction.predicted.key
-        // 搵最近一條 match 咗嘅 pattern key 嚟反饋
-        var targetKey: TripPatternKey? = prediction.patternKey
-        if targetKey == nil, recentPlaceHistory.count >= 1 {
-            let cal = Calendar.current
-            let wd = cal.component(.weekday, from: Date())
-            let slot = TripTimeSlot(date: Date())
-            let last = recentPlaceHistory[recentPlaceHistory.count - 1]
-            if recentPlaceHistory.count >= 2 {
-                let fromFrom = recentPlaceHistory[recentPlaceHistory.count - 2]
-                let tk = TripPatternKey(
-                    fromKey: last.key,
-                    weekday: wd, timeSlot: slot,
-                    twoGramFromFromKey: fromFrom.key
-                )
-                if patterns[patternID(tk)]?.candidates[predictedKey] != nil {
-                    targetKey = tk
-                }
-            }
-            if targetKey == nil {
-                targetKey = TripPatternKey(
-                    fromKey: last.key, weekday: wd, timeSlot: slot,
-                    twoGramFromFromKey: nil
-                )
-            }
+    /// Inspect the learned suggestions without publishing an automatic action or recording a departure.
+    func previewNext(from place: PlaceInfo?, at date: Date, currentCoordinate: CLLocationCoordinate2D?,
+                     previousPlaceKey: String? = nil) -> PendingTripPrediction? {
+        let origin = place ?? currentCoordinate.flatMap { coordinate in
+            let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+            let learnedOrigins = Set(patterns.values.compactMap { $0.key.fromKey })
+            return learnedOrigins.compactMap { key -> (place: PlaceInfo, distance: CLLocationDistance)? in
+                guard let known = placeCatalog[key] else { return nil }
+                let distance = location.distance(from: CLLocation(latitude: known.latitude, longitude: known.longitude))
+                return distance <= 180 ? (known, distance) : nil
+            }.min { $0.distance == $1.distance ? $0.place.key < $1.place.key : $0.distance < $1.distance }?.place
         }
-        if let k = targetKey, var rec = patterns[patternID(k)] {
-            if confirmed {
-                if rec.candidates[predictedKey] != nil {
-                    rec.candidates[predictedKey]!.correctFeedbackCount += 1
-                } else {
-                    rec.candidates[predictedKey] = TripNextCandidate(
-                        toPlaceKey: predictedKey,
-                        hitCount: 1, correctFeedbackCount: 1, denyCount: 0
-                    )
-                }
-            } else {
-                if rec.candidates[predictedKey] != nil {
-                    rec.candidates[predictedKey]!.denyCount += 1
-                }
-                if let actual = actualNextPlaceKey {
-                    if rec.candidates[actual] != nil {
-                        rec.candidates[actual]!.hitCount += 1
-                    } else {
-                        rec.candidates[actual] = TripNextCandidate(
-                            toPlaceKey: actual,
-                            hitCount: 1, correctFeedbackCount: 0, denyCount: 0
-                        )
-                    }
-                }
+        guard let origin else { return nil }
+        return makePrediction(from: origin, at: date, currentCoordinate: currentCoordinate,
+                              previousPlaceKey: previousPlaceKey, preview: true)
+    }
+
+    private func makePrediction(from currentPlace: PlaceInfo, at atDate: Date,
+                                currentCoordinate: CLLocationCoordinate2D?, previousPlaceKey: String?,
+                                preview: Bool) -> PendingTripPrediction? {
+        let direct = rankedDestinations(from: currentPlace, previousKey: nil, near: atDate, coordinate: currentCoordinate)
+        let contextual = previousPlaceKey.map {
+            rankedDestinations(from: currentPlace, previousKey: $0, near: atDate, coordinate: currentCoordinate)
+        } ?? []
+        let scored = contextual.reduce(0, { $0 + $1.samples }) >= 3 ? contextual : direct
+        guard let best = scored.first else { return nil }
+        let totalHits = scored.reduce(0) { $0 + $1.samples }
+        let conf = best.score / scored.reduce(0) { $0 + $1.score }
+        let bestPlace = best.option.place
+
+        var alternatives: [RankedDestination] = []
+        for candidate in Array(scored.dropFirst()) + direct
+            where !candidate.option.place.isSameLocation(as: bestPlace) {
+            if !alternatives.contains(where: { $0.option.place.isSameLocation(as: candidate.option.place) }) {
+                alternatives.append(candidate)
             }
-            rec.updatedAt = Date()
-            patterns[patternID(k)] = rec
-            saveState()
+            if alternatives.count == 2 { break }
+        }
+        let credibleAlternative = alternatives.contains { $0.samples >= 2 && $0.score >= best.score / 9 }
+        guard preview || conf >= 0.6 || credibleAlternative else { return nil }
+
+        // Later stops are compared using the time the earlier leg began. The
+        // next prediction uses the real departure time once that stop ends.
+        let onward = rankedDestinations(from: bestPlace, previousKey: currentPlace.key, near: atDate,
+                                         coordinate: nil, followingEarlierDeparture: true)
+        var twoStepAhead: PlaceInfo?
+        if let next = onward.first, onward.reduce(0, { $0 + $1.samples }) >= 3,
+           next.score / onward.reduce(0, { $0 + $1.score }) >= 0.7 {
+            twoStepAhead = next.option.place
         }
 
+        let automatic = !preview && totalHits >= 3 && conf >= 0.85 && !credibleAlternative
+        let action: TripPredictionAction = automatic
+            ? .autoSwitchToast(place: bestPlace, confidence: conf, totalSamples: totalHits, twoStepAhead: twoStepAhead)
+            : .askConfirm(place: bestPlace, confidence: conf, totalSamples: totalHits, twoStepAhead: twoStepAhead)
+        return PendingTripPrediction(action: action, predicted: bestPlace, confidence: conf,
+                                     totalSamples: totalHits, twoStepAhead: twoStepAhead, createdAt: .now,
+                                     patternKey: best.option.patternKey, alternatives: alternatives.map(\.option))
+    }
+
+    private struct RankedDestination {
+        let option: TripDestinationOption
+        var samples: Int
+        var score: Double
+        var strongestScore: Double
+    }
+
+    private func rankedDestinations(from origin: PlaceInfo, previousKey: String?, near date: Date,
+                                    coordinate: CLLocationCoordinate2D?,
+                                    followingEarlierDeparture: Bool = false) -> [RankedDestination] {
+        let minute = TripDepartureSample.minuteOfWeek(date)
+        let weekday = Calendar.current.component(.weekday, from: date)
+        let slot = TripTimeSlot(date: date)
+        var timed: [String: RankedDestination] = [:]
+        var legacy: [String: RankedDestination] = [:]
+
+        let patternContext = followingEarlierDeparture ? nil : previousKey
+        for pattern in patterns.values where pattern.key.fromKey == origin.key && pattern.key.twoGramFromFromKey == patternContext {
+            for candidate in pattern.candidates.values {
+                guard candidate.hitCount > 0, candidate.effectiveScore > 0, let place = placeCatalog[candidate.toPlaceKey],
+                      !place.isSameLocation(as: origin), coordinate.map({ !place.contains($0) }) ?? true else { continue }
+                let option = TripDestinationOption(place: place, patternKey: pattern.key)
+                let departures = candidate.departures ?? []
+                if departures.isEmpty && !followingEarlierDeparture && pattern.key.weekday == weekday && pattern.key.timeSlot == slot {
+                    legacy[place.key] = RankedDestination(option: option, samples: candidate.hitCount,
+                                                          score: candidate.effectiveScore, strongestScore: candidate.effectiveScore)
+                    continue
+                }
+
+                let distances = departures.compactMap { sample -> Int? in
+                    if followingEarlierDeparture && sample.earlierOriginKey != previousKey { return nil }
+                    let recorded = followingEarlierDeparture ? sample.earlierDepartureMinute : sample.departureMinute
+                    guard let recorded else { return nil }
+                    let distance = TripDepartureSample.distance(from: minute, to: recorded)
+                    return distance <= 90 ? distance : nil
+                }
+                guard !distances.isEmpty else { continue }
+                let weight = distances.reduce(0.0) { $0 + 1 - Double($1) / 120 }
+                let score = weight * candidate.effectiveScore / Double(candidate.hitCount)
+                if let existing = timed[place.key] {
+                    let strongest = score > existing.strongestScore
+                        || (score == existing.strongestScore && patternID(option.patternKey) < patternID(existing.option.patternKey))
+                        ? option : existing.option
+                    timed[place.key] = RankedDestination(option: strongest, samples: existing.samples + distances.count,
+                                                         score: existing.score + score, strongestScore: max(score, existing.strongestScore))
+                } else {
+                    timed[place.key] = RankedDestination(option: option, samples: distances.count, score: score, strongestScore: score)
+                }
+            }
+        }
+        return (timed.isEmpty ? legacy : timed).values.sorted {
+            if $0.score != $1.score { return $0.score > $1.score }
+            return $0.option.id < $1.option.id
+        }
+    }
+
+    func applyUserFeedback(prediction: PendingTripPrediction, selected: TripDestinationOption?) {
+        var changed = false
+        if let key = prediction.patternKey, selected?.id != prediction.predicted.key {
+            changed = recordFeedback(for: prediction.predicted.key, in: key, accepted: false)
+        }
+        if let selected {
+            changed = recordFeedback(for: selected.id, in: selected.patternKey, accepted: true) || changed
+        }
+        if changed { saveState() }
         pendingConfirm = nil
         pendingToast = nil
+    }
+
+    private func recordFeedback(for placeKey: String, in key: TripPatternKey, accepted: Bool) -> Bool {
+        let id = patternID(key)
+        guard var pattern = patterns[id], var candidate = pattern.candidates[placeKey] else { return false }
+        if accepted { candidate.correctFeedbackCount += 1 } else { candidate.denyCount += 1 }
+        pattern.candidates[placeKey] = candidate
+        pattern.updatedAt = .now
+        patterns[id] = pattern
+        return true
     }
 
     // MARK: - Place Resolution helpers
@@ -465,10 +465,14 @@ final class TripPredictor: ObservableObject {
         parkingLots: [ParkingLotRecord]
     ) -> PlaceInfo {
         // 1) named lot nearby?
-        let named = parkingLots.first(where: {
-            $0.name?.isEmpty == false &&
-            $0.centerDistance(to: coordinate) <= ParkingFloorStore.defaultRadiusMeters
-        })
+        let named = parkingLots.filter { lot in
+            guard VisitPlaceName.cleaned(lot.name) != nil,
+                  lot.nameSetByUser == true || !VisitPlaceName.isBroad(lot.name, localities: [lot.locality]) else { return false }
+            if let boundary = lot.boundaryVertices, ParkingBoundaryGeometry.isValid(boundary) {
+                return ParkingBoundaryGeometry.contains(coordinate, vertices: boundary)
+            }
+            return lot.centerDistance(to: coordinate) <= min(70, lot.radiusMeters)
+        }.min { $0.centerDistance(to: coordinate) < $1.centerDistance(to: coordinate) }
         if let n = named, let name = n.name {
             let key = "lot:\(n.id.uuidString)"
             let now = Date()
@@ -521,38 +525,33 @@ final class TripPredictor: ObservableObject {
         return "\(f)|\(ff)|\(w)|\(t)"
     }
 
-    private func incrementPattern(key: TripPatternKey, to placeKey: String) {
-        let pid = patternID(key)
+    private func recordSample(_ sample: TripDepartureSample, key: TripPatternKey,
+                              to placeKey: String, timingOnly: Bool) -> Bool {
+        let id = patternID(key)
         let now = Date()
-        if var rec = patterns[pid] {
-            if rec.candidates[placeKey] != nil {
-                rec.candidates[placeKey]!.hitCount += 1
-            } else {
-                rec.candidates[placeKey] = TripNextCandidate(
-                    toPlaceKey: placeKey,
-                    hitCount: 1, correctFeedbackCount: 0, denyCount: 0
-                )
-            }
-            rec.updatedAt = now
-            patterns[pid] = rec
+        var pattern = patterns[id] ?? TripPatternRecord(key: key, candidates: [:], createdAt: now, updatedAt: now)
+        var candidate = pattern.candidates[placeKey] ?? TripNextCandidate(
+            toPlaceKey: placeKey, hitCount: 0, correctFeedbackCount: 0, denyCount: 0)
+        var departures = candidate.departures ?? []
+        guard !departures.contains(where: { $0.arrivalID == sample.arrivalID }) else { return false }
+        if timingOnly {
+            guard departures.count < min(candidate.hitCount, 48) else { return false }
         } else {
-            patterns[pid] = TripPatternRecord(
-                key: key,
-                candidates: [
-                    placeKey: TripNextCandidate(
-                        toPlaceKey: placeKey,
-                        hitCount: 1, correctFeedbackCount: 0, denyCount: 0
-                    )
-                ],
-                createdAt: now, updatedAt: now
-            )
+            candidate.hitCount += 1
         }
+        departures.append(sample)
+        candidate.departures = Array(departures.suffix(48))
+        pattern.candidates[placeKey] = candidate
+        pattern.updatedAt = now
+        patterns[id] = pattern
+        return true
     }
 
     private func upsertPlaceInCatalog(_ p: PlaceInfo) {
         if var existing = placeCatalog[p.key] {
             existing.updatedAt = Date()
-            if existing.displayName.isEmpty && !p.displayName.isEmpty {
+            if existing.nameSetByUser != true && VisitPlaceName.isBroad(existing.displayName)
+                && !VisitPlaceName.isBroad(p.displayName) {
                 existing.displayName = p.displayName
             }
             if p.lotID != nil && existing.lotID == nil {
@@ -571,6 +570,7 @@ final class TripPredictor: ObservableObject {
     func renamePlace(key: String, newName: String) {
         guard var place = placeCatalog[key] else { return }
         place.displayName = newName
+        place.nameSetByUser = true
         place.updatedAt = Date()
         placeCatalog[key] = place
         saveState()
@@ -610,9 +610,10 @@ final class TripPredictor: ObservableObject {
         for (key, place) in placeCatalog {
             guard key.hasPrefix("addr:") else { continue }
             let placeLoc = CLLocation(latitude: place.latitude, longitude: place.longitude)
-            if placeLoc.distance(from: loc) <= 180 {
+            if placeLoc.distance(from: loc) <= 70, let newName {
                 var updated = place
-                updated.displayName = newName ?? place.displayName
+                updated.displayName = newName
+                updated.nameSetByUser = true
                 updated.updatedAt = Date()
                 placeCatalog[key] = updated
             }
@@ -654,22 +655,34 @@ final class TripPredictor: ObservableObject {
     /// 舊資料有機會將同一位置分別保存成 POI 停車點及地區地址叢集。
     /// 載入時以停車點使用的名稱為準，令地圖與「地點管理」保持一致。
     func reconcilePlaceNames(with parkingLots: [ParkingLotRecord]) {
-        var changed = false
-        for (key, place) in placeCatalog where place.kind == .addressCluster {
-            let placeLocation = CLLocation(latitude: place.latitude, longitude: place.longitude)
-            let nearbyLots = parkingLots.compactMap { lot -> (ParkingLotRecord, CLLocationDistance)? in
-                guard lot.preferredDisplayName != nil else { return nil }
-                let lotLocation = CLLocation(latitude: lot.centerLatitude, longitude: lot.centerLongitude)
-                let distance = placeLocation.distance(from: lotLocation)
-                return distance <= ParkingFloorStore.defaultRadiusMeters ? (lot, distance) : nil
-            }
-            guard let matched = nearbyLots.min(by: { $0.1 < $1.1 }),
-                  let preferredName = matched.0.preferredDisplayName,
-                  place.displayName != preferredName else { continue }
+        refineLearnedNames(with: parkingLots)
+    }
 
+    func refineLearnedNames(with parkingLots: [ParkingLotRecord], visits: [LocationManager.VisitRecord] = [],
+                            resolvedName: String? = nil, resolvedLocation: CLLocation? = nil,
+                            localities: [String?] = []) {
+        let regions = parkingLots.map(\.locality) + localities
+        var candidates = parkingLots.compactMap { lot -> (CLLocation, String)? in
+            guard let name = VisitPlaceName.cleaned(lot.name), !VisitPlaceName.isBroad(name, localities: regions) else { return nil }
+            return (CLLocation(latitude: lot.centerLatitude, longitude: lot.centerLongitude), name)
+        }
+        candidates += visits.prefix(300).compactMap {
+            guard let name = VisitPlaceName.cleaned($0.address), !VisitPlaceName.isBroad(name, localities: regions) else { return nil }
+            return (CLLocation(latitude: $0.latitude, longitude: $0.longitude), name)
+        }
+        if let resolvedLocation, let resolvedName = VisitPlaceName.cleaned(resolvedName),
+           !VisitPlaceName.isBroad(resolvedName, localities: regions) {
+            candidates.insert((resolvedLocation, resolvedName), at: 0)
+        }
+        var changed = false
+        for (key, place) in placeCatalog where place.kind == .addressCluster && place.nameSetByUser != true {
+            guard VisitPlaceName.isBroad(place.displayName, localities: regions) else { continue }
+            let placeLocation = CLLocation(latitude: place.latitude, longitude: place.longitude)
+            let nearby = candidates.lazy.map { ($0.1, placeLocation.distance(from: $0.0)) }.filter { $0.1 <= 70 }
+            guard let preferredName = nearby.min(by: { $0.1 < $1.1 })?.0,
+                  preferredName != place.displayName else { continue }
             var updated = place
             updated.displayName = preferredName
-            updated.updatedAt = max(updated.updatedAt, matched.0.updatedAt)
             placeCatalog[key] = updated
             changed = true
         }

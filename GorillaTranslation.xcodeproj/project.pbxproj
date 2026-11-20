@@ -15,6 +15,8 @@
 		CP10001 /* GorillaCarPlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = CP20001; };
 		TC10001 /* TrafficCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = TC20001; };
 		TC10002 /* traffic_cameras.json in Resources */ = {isa = PBXBuildFile; fileRef = TC20002; };
+		LPG10001 /* LPGStation.swift in Sources */ = {isa = PBXBuildFile; fileRef = LPG20001; };
+		LPG10002 /* lpg_stations.json in Resources */ = {isa = PBXBuildFile; fileRef = LPG20002; };
 		TC10003 /* camera_alert.wav in Resources */ = {isa = PBXBuildFile; fileRef = TC20003; };
 		05B1C5DB301837BB00589328 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 05B1C5DA301837BB00589328 /* WidgetKit.framework */; };
 		05B1C5DD301837BB00589328 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 05B1C5DC301837BB00589328 /* SwiftUI.framework */; };
@@ -42,9 +44,12 @@
 		AC10002 /* ACDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC20002 /* ACDashboardView.swift */; };
 		AC10003 /* ../Models/SpeedGForce.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC20003 /* ../Models/SpeedGForce.swift */; };
 		AC10004 /* SpeedInstrumentCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC20004 /* SpeedInstrumentCards.swift */; };
+		2F4AC5DB9A04431FA0BA7349 /* FModeDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F4AC5DC9A04431FA0BA7349 /* FModeDashboard.swift */; };
+		2F4AC5DD9A04431FA0BA7349 /* FModeSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F4AC5DE9A04431FA0BA7349 /* FModeSurface.swift */; };
 		AM10007 /* CapsuleLightEffect.swift in Sources */ = {isa = PBXBuildFile; fileRef = AM20007 /* CapsuleLightEffect.swift */; };
 		AM10008 /* LightDistortion.metal in Sources */ = {isa = PBXBuildFile; fileRef = AM20008 /* LightDistortion.metal */; };
 		AM10009 /* PredictionTestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AM20009 /* PredictionTestView.swift */; };
+		CDA917100000000000000001 /* DestinationPredictionSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDA917100000000000000002 /* DestinationPredictionSettingsView.swift */; };
 		B10001 /* LocationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20001 /* LocationManager.swift */; };
 		B10002 /* SpeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20002 /* SpeedView.swift */; };
 		BACC1001 /* GorillaBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BACC2001 /* GorillaBackup.swift */; };
@@ -123,6 +128,8 @@
 		CP20001 /* GorillaCarPlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GorillaCarPlay.swift; sourceTree = "<group>"; };
 		TC20001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrafficCamera.swift; sourceTree = "<group>"; };
 		TC20002 = {isa = PBXFileReference; lastKnownFileType = text.json; path = traffic_cameras.json; sourceTree = "<group>"; };
+		LPG20001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LPGStation.swift; sourceTree = "<group>"; };
+		LPG20002 = {isa = PBXFileReference; lastKnownFileType = text.json; path = lpg_stations.json; sourceTree = "<group>"; };
 		TC20003 = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = camera_alert.wav; sourceTree = "<group>"; };
 		05B1C5D33018374D00589328 /* GorillaTranslate.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GorillaTranslate.entitlements; sourceTree = "<group>"; };
 		05B1C5D8301837BA00589328 /* ParkingTimerWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ParkingTimerWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -151,9 +158,12 @@
 		AC20002 /* ACDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ACDashboardView.swift; sourceTree = "<group>"; };
 		AC20003 /* ../Models/SpeedGForce.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Models/SpeedGForce.swift; sourceTree = "<group>"; };
 		AC20004 /* SpeedInstrumentCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeedInstrumentCards.swift; sourceTree = "<group>"; };
+		2F4AC5DC9A04431FA0BA7349 /* FModeDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FModeDashboard.swift; sourceTree = "<group>"; };
+		2F4AC5DE9A04431FA0BA7349 /* FModeSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FModeSurface.swift; sourceTree = "<group>"; };
 		AM20007 /* CapsuleLightEffect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapsuleLightEffect.swift; sourceTree = "<group>"; };
 		AM20008 /* LightDistortion.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; name = LightDistortion.metal; path = GorillaTranslate/Shaders/LightDistortion.metal; sourceTree = "<group>"; };
 		AM20009 /* PredictionTestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredictionTestView.swift; sourceTree = "<group>"; };
+		CDA917100000000000000002 /* DestinationPredictionSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DestinationPredictionSettingsView.swift; sourceTree = "<group>"; };
 		B20001 /* LocationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationManager.swift; sourceTree = "<group>"; };
 		B20002 /* SpeedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeedView.swift; sourceTree = "<group>"; };
 		B4B4CE02D8308FF93B9D7328 /* RoseFourView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoseFourView.swift; sourceTree = "<group>"; };
@@ -338,6 +348,7 @@
 			children = (
 				CP20001 /* GorillaCarPlay.swift */,
 				TC20001,
+				LPG20001,
                 APD20001,
                 APD20002,
 				TR20001 /* TripReplay.swift */,
@@ -389,6 +400,8 @@
 				AC20002 /* ACDashboardView.swift */,
 				AC20003 /* ../Models/SpeedGForce.swift */,
 				AC20004 /* SpeedInstrumentCards.swift */,
+				2F4AC5DC9A04431FA0BA7349 /* FModeDashboard.swift */,
+				2F4AC5DE9A04431FA0BA7349 /* FModeSurface.swift */,
 				C20001 /* MapView.swift */,
 				PR20001 /* ParkingRecordViews.swift */,
 				PA20001 /* ParkingAreaViews.swift */,
@@ -400,6 +413,7 @@
 				LA20003 /* LiveActivityPreviewTestView.swift */,
 				AM20007 /* CapsuleLightEffect.swift */,
 				AM20009 /* PredictionTestView.swift */,
+				CDA917100000000000000002 /* DestinationPredictionSettingsView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -435,6 +449,7 @@
 			isa = PBXGroup;
 			children = (
 				TC20002,
+				LPG20002,
                 APD20003,
 				TC20003,
 				F3A0B002B2C3D4E5F6071829 /* Audio */,
@@ -597,6 +612,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				TC10002,
+				LPG10002,
                 APD10003,
 				TC10003,
 				F11A10000000000000000001 /* PrivacyInfo.xcprivacy in Resources */,
@@ -658,6 +674,7 @@
 				A10018 /* AnimationClock.swift in Sources */,
 				B10001 /* LocationManager.swift in Sources */,
 				TC10001,
+				LPG10001,
                 APD10001,
                 APD10002,
 				E1A2B3C4D5E6F70819203042 /* NumberRoller.swift in Sources */,
@@ -668,6 +685,8 @@
 				AC10002 /* ACDashboardView.swift in Sources */,
 				AC10003 /* ../Models/SpeedGForce.swift in Sources */,
 				AC10004 /* SpeedInstrumentCards.swift in Sources */,
+				2F4AC5DB9A04431FA0BA7349 /* FModeDashboard.swift in Sources */,
+				2F4AC5DD9A04431FA0BA7349 /* FModeSurface.swift in Sources */,
 				TR10001 /* TripReplay.swift in Sources */,
 				TR10002 /* TripReplayStore.swift in Sources */,
 				TR10003 /* TripReplayView.swift in Sources */,
@@ -700,6 +719,7 @@
 				AM10007 /* CapsuleLightEffect.swift in Sources */,
 				AM10008 /* LightDistortion.metal in Sources */,
 				AM10009 /* PredictionTestView.swift in Sources */,
+				CDA917100000000000000001 /* DestinationPredictionSettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -770,7 +790,7 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = ParkingTimerWidgetExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 14;
 				DEVELOPMENT_TEAM = JVL487RN2F;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ParkingTimerWidget/Info.plist;
@@ -783,7 +803,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gorilla.translation.ParkingTimerWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -804,7 +824,7 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = ParkingTimerWidgetExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 14;
 				DEVELOPMENT_TEAM = JVL487RN2F;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ParkingTimerWidget/Info.plist;
@@ -817,7 +837,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gorilla.translation.ParkingTimerWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -959,7 +979,7 @@
 				PARKING_APNS_ENVIRONMENT = development;
 				PARKING_COMMUNITY_API_BASE_URL = "https://api.lucidtelos.com/v1/parking-community";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 14;
 				DEVELOPMENT_TEAM = JVL487RN2F;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = GorillaTranslate/Info.plist;
@@ -986,7 +1006,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gorilla.translation;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1008,7 +1028,7 @@
 				PARKING_APNS_ENVIRONMENT = production;
 				PARKING_COMMUNITY_API_BASE_URL = "https://api.lucidtelos.com/v1/parking-community";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 14;
 				DEVELOPMENT_TEAM = JVL487RN2F;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = GorillaTranslate/Info.plist;
@@ -1035,7 +1055,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gorilla.translation;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

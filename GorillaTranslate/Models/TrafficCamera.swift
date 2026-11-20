@@ -79,7 +79,7 @@ struct CameraApproachPolicy {
 }
 
 enum MapMarkerOverviewMode {
-    case nearby, cameras, meters, landmarks, airport
+    case nearby, cameras, meters, landmarks, airport, lpg
 }
 
 enum CameraSpeechFormat: String, CaseIterable, Identifiable {
@@ -213,13 +213,13 @@ enum CameraAlertSpeech {
 
 struct CameraMarkerPolicy {
     static func visible(_ cameras: [TrafficCamera], enabled: Bool, location: CLLocation?,
-                        mode: MapMarkerOverviewMode) -> [TrafficCamera] {
-        if mode == .meters || mode == .landmarks || mode == .airport { return [] }
+                        mode: MapMarkerOverviewMode, radius: CLLocationDistance = 1000) -> [TrafficCamera] {
+        if mode == .meters || mode == .landmarks || mode == .airport || mode == .lpg { return [] }
         if mode == .cameras { return cameras }
         guard enabled, let location, location.horizontalAccuracy >= 0,
               CLLocationCoordinate2DIsValid(location.coordinate) else { return [] }
         return cameras.filter {
-            location.distance(from: CLLocation(latitude: $0.latitude, longitude: $0.longitude)) <= 1000
+            location.distance(from: CLLocation(latitude: $0.latitude, longitude: $0.longitude)) <= radius
         }
     }
 }
@@ -229,7 +229,7 @@ final class MapMarkerOverviewState: ObservableObject {
     static let shared = MapMarkerOverviewState()
     @Published var mode: MapMarkerOverviewMode = .nearby
     @Published var airportTarget: AirportDropOffCatalog.Zone?
-    @Published var airportWaitingForLocation = false
+    @Published var selectedLPGStation: LPGStation?
     var airportAnimateEntry = false
 }
 
@@ -244,6 +244,7 @@ struct MapMarkerOverviewMenu: View {
             option("全港咪錶位", symbol: "parkingsign.circle", color: Color(red: 70/255, green: 173/255, blue: 184/255), mode: .meters)
             option("全港標點", symbol: "mappin.and.ellipse", color: .yellow, mode: .landmarks)
             option("機場落客指南", symbol: "airplane.departure", color: .cyan, mode: .airport)
+            option("石油氣加氣站", symbol: "fuelpump.fill", color: .teal, mode: .lpg)
         }
         .padding(8).frame(width: 280)
         .foregroundStyle(colorScheme == .dark ? Color.white : Color.primary)
@@ -254,7 +255,7 @@ struct MapMarkerOverviewMenu: View {
         Button { choose(mode) } label: {
             Label { Text(title) } icon: { Image(systemName: symbol).foregroundStyle(color) }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12).contentShape(Rectangle())
+                .padding(.horizontal, 12).frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -289,8 +290,9 @@ final class TrafficCameraStore: NSObject, ObservableObject, AVAudioPlayerDelegat
         guard let result = policy.update(location: location, cameras: cameras, driving: driving, now: Date()) else {
             clear(); return
         }
-        nearby = result.camera
-        distance = Int(result.distance / 10) * 10
+        if nearby?.id != result.camera.id { nearby = result.camera }
+        let displayedDistance = Int(result.distance / 10) * 10
+        if distance != displayedDistance { distance = displayedDistance }
         expiry?.cancel()
         expiry = Task { [weak self] in
             try? await Task.sleep(for: .seconds(6))
@@ -302,7 +304,11 @@ final class TrafficCameraStore: NSObject, ObservableObject, AVAudioPlayerDelegat
         }
     }
 
-    func clear() { nearby = nil; expiry?.cancel(); expiry = nil }
+    func clear() {
+        if nearby != nil { nearby = nil }
+        expiry?.cancel()
+        expiry = nil
+    }
 
     func playSound(for camera: TrafficCamera? = nil, speedKmh: Double? = nil) {
         stopAudio()
@@ -387,10 +393,33 @@ final class TrafficCameraAnnotation: NSObject, MKAnnotation {
 @MainActor
 final class TrafficCameraMapLayer {
     private var annotations: [String: TrafficCameraAnnotation] = [:]
+    private var lastMode: MapMarkerOverviewMode?
+    private var lastEnabled = false
+    private var lastLocation: CLLocation?
+    private var nearbySearchCenter: CLLocation?
+    private var nearbyCandidates: [TrafficCamera] = []
+
     func sync(_ map: MKMapView, enabled: Bool, location: CLLocation? = nil,
               mode: MapMarkerOverviewMode = .nearby) {
-        let cameras = CameraMarkerPolicy.visible(TrafficCameraStore.shared.cameras,
-                                                enabled: enabled, location: location, mode: mode)
+        let nearbyLocation = mode == .nearby && enabled ? location : nil
+        guard mode != lastMode || enabled != lastEnabled || nearbyLocation != lastLocation else { return }
+        lastMode = mode
+        lastEnabled = enabled
+        lastLocation = nearbyLocation
+        let allCameras = TrafficCameraStore.shared.cameras
+        let cameras: [TrafficCamera]
+        if let nearbyLocation, nearbyLocation.horizontalAccuracy >= 0,
+           CLLocationCoordinate2DIsValid(nearbyLocation.coordinate) {
+            let margin: CLLocationDistance = 80
+            if nearbySearchCenter.map({ nearbyLocation.distance(from: $0) >= margin }) ?? true {
+                nearbySearchCenter = nearbyLocation
+                nearbyCandidates = CameraMarkerPolicy.visible(allCameras, enabled: true, location: nearbyLocation,
+                                                             mode: .nearby, radius: 1000 + margin)
+            }
+            cameras = CameraMarkerPolicy.visible(nearbyCandidates, enabled: true, location: nearbyLocation, mode: .nearby)
+        } else {
+            cameras = CameraMarkerPolicy.visible(allCameras, enabled: enabled, location: nil, mode: mode)
+        }
         let wanted = Set(cameras.map(\.id))
         let removed = annotations.values.filter { !wanted.contains($0.camera.id) }
         for point in removed { annotations.removeValue(forKey: point.camera.id) }
@@ -419,16 +448,24 @@ final class TrafficCameraMapLayer {
 
 struct TrafficCameraWarningView: View {
     @ObservedObject private var store = TrafficCameraStore.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         if let camera = store.nearby {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 Image(systemName: camera.symbol).foregroundStyle(.orange)
                 Text(camera.title).fontWeight(.semibold)
-                Text("\(store.distance) m").monospacedDigit()
+                Text("\(store.distance) m")
+                    .font(.title3.weight(.semibold).monospacedDigit())
+                    .contentTransition(.numericText(value: Double(store.distance)))
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.24), value: store.distance)
             }
-            .font(.subheadline).padding(.horizontal, 18).padding(.vertical, 12)
-            .background(.regularMaterial, in: Capsule())
+            .font(.headline)
+            .padding(.horizontal, 22).padding(.vertical, 14)
+            .glassEffect(.regular, in: .capsule)
+            .padding(.horizontal, 16)
             .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("trafficCameraWarning")
             .transition(.opacity)
             .allowsHitTesting(false)
         }
@@ -650,6 +687,9 @@ struct TrafficDataSourcesView: View {
             } footer: {
                 Text("咪錶位置及佔用狀態可能有更新延遲或缺漏；請以現場標示、咪錶及實際泊位狀況為準。")
             }
+            Section("石油氣加氣站") {
+                Link("機電工程署加氣站資料", destination: URL(string: "https://www.emsd.gov.hk/tc/gas_safety/lpg_vehicle_scheme/publications/general/location_of_lpg_filling_station/index.html")!)
+            }
             Section {
                 Link("Sunrise-Sunset.org", destination: URL(string: "https://sunrise-sunset.org/")!)
                 Link("日出日落 API 說明及使用要求", destination: URL(string: "https://sunrise-sunset.org/api")!)
@@ -657,6 +697,16 @@ struct TrafficDataSourcesView: View {
                 Text("日出日落")
             } footer: {
                 Text("日出、日落及晨昏時間由 Sunrise-Sunset.org 提供，用於時情動畫。未能取得資料時會沿用快取或預設時間。")
+            }
+            Section("香港天文台氣溫") {
+                Link("Hong Kong Observatory · HKO",
+                     destination: URL(string: "https://www.hko.gov.hk/en/abouthko/opendata_intro.htm")!)
+                Link("資料使用條款",
+                     destination: URL(string: "https://www.hko.gov.hk/en/appweb/applink.htm")!)
+                Text("F Mode 顯示香港天文台觀測站的氣溫，附 HKO 來源標記；資料過期或無法取得時顯示破折號。")
+                    .font(.footnote).foregroundStyle(.secondary)
+                Text(verbatim: "© The Government of the Hong Kong Special Administrative Region. Data from the Hong Kong Observatory. The Observatory does not endorse this app and accepts no liability for use of its data.")
+                    .font(.footnote).foregroundStyle(.secondary)
             }
             Section {
                 Link("政府開放資料使用條款", destination: URL(string: "https://data.gov.hk/en/terms-and-conditions")!)

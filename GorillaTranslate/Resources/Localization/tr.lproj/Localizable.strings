@@ -1,6 +1,6 @@
 /* Gorilla Leading localization, generated and checked locally. */
 "繼續探測" = "Hala algılanıyor";
-"已完成" = "Bitti";
+"已完成" = "Tamamlandı";
 "手動停車點" = "Manuel park noktası";
 "左" = "Sol";
 "地址膠囊 BorderBeam" = "Adres Kapsülü BorderBeam";
@@ -10,11 +10,11 @@
 "Parking Lots" = "Otoparklar";
 "提升縮放" = "Kaldır ve Yakınlaştır";
 "自動聲線" = "Otomatik ses";
-"連結後可用 Apple 登入目前帳戶，保留已綁定車牌及對話。" = "Bağladıktan sonra, bağlantılı plakalarınızı ve konuşmalarınızı korurken bu hesaba giriş yapmak için Apple'ı kullanın.";
+"連結後可用 Apple 登入目前帳戶，保留已綁定車牌及對話。" = "Bağladıktan sonra plakalarınızı ve konuşmalarınızı koruyarak Apple ile bu hesaba giriş yapabilirsiniz.";
 "Data & Diagnostics" = "Veri ve Teşhis";
 "開啟後地圖視角更新更流暢，但會增加耗電。關閉後更新頻率降低，延長電池壽命。" = "Etkinleştirildiğinde, harita görünümü güncellemeleri daha sorunsuzdur ancak pil kullanımını artırır. Devre dışı bırakıldığında, pil ömrünü uzatmak için güncelleme sıklığı azalır.";
 "輸入航班編號，查看航司的客運大樓、值機櫃位及建議落客區。" = "Havayolunun terminalini, check-in koridorlarını ve önerilen bırakma bölgesini bulmak için bir uçuş numarası girin.";
-"修正樓層" = "Doğru Zemin";
+"修正樓層" = "Katı düzelt";
 "排程規劃" = "Program planlaması";
 "將「%@」的 %d 次記錄合併到「%@」？相同樓層的名稱以所選停車場為準。" = "%2$d ziyaretlerini “%1$@”den “%3$@” ile birleştirmek mi? Seçilen alandaki mevcut kat isimleri önceliklidir.";
 "拍照後自動使用 LLM 識別" = "Fotoğraf çektikten sonra LLM ile tanıyın";
@@ -25,7 +25,7 @@
 "The backup could not be read. No data was changed." = "Yedekleme okunamadı. Hiçbir veri değiştirilmedi.";
 "卡爾曼濾波對比測試" = "Kalman Filtre Karşılaştırması";
 "最後見到：%@" = "Son görülme: %@";
-"Gorilla 記憶" = "Goril Hafızası";
+"Gorilla 記憶" = "Gorilla kayıtları";
 "Could Not Create Card" = "Kart Oluşturulamadı";
 "未納入校準" = "Kalibrasyondan Hariç Tutuldu";
 "示範行程" = "Demo yolculuğu";
@@ -52,14 +52,14 @@
 "咪錶" = "Parkmetre";
 "Height" = "Yükseklik";
 "此 Apple 帳戶或目前帳戶已連結其他身分，不能自動合併。" = "Bu Apple Hesabı veya mevcut hesabınız zaten başka bir kimliğe bağlı ve otomatik olarak birleştirilemez.";
-"全港咪錶位" = "Tüm Hong Kong parkmetreleri";
+"全港咪錶位" = "Hong Kong’daki tüm parkmetreler";
 "Event" = "Olay";
 "每個地點固定樓層" = "Her Yer için Bir Kat";
 "識別方式：Apple Intelligence (Cloud)" = "Yöntem: Apple Intelligence (Bulut)";
 "Expanded" = "Genişletilmiş";
 "開始使用" = "Başlayın";
 "起點樓層" = "Başlangıç Katı";
-"上圈" = "Son Tur";
+"上圈" = "Önceki tur";
 "淺水灣 · 示範位置" = "Repulse Bay · Demo konumu";
 "已綁定" = "Bağlantılı";
 "Settings" = "Ayarlar";
@@ -79,7 +79,7 @@
 "暫未能直接開啟入錶易。已安裝的話，請開啟入錶易繳費；未安裝可前往 App Store。" = "HKeMeter açılamadı. Yüklüyse, ödeme yapmak için açın; aksi takdirde App Store'dan alın.";
 "只顯示合適範圍內的泊位，狀態、車型與路線都留在地圖上。" = "İlgili alanları, kullanılabilirliği, araç türlerini ve rotaları doğrudan haritada görün.";
 "確定要刪除此停車點嗎？刪除後會放入「最近刪除」，7 日內可以還原。" = "Bu park noktasını silmek mi? 7 gün içinde Son Silinenler'den geri yükleyebilirsiniz.";
-"Match Radius" = "Eşleşme Yarıçapı";
+"Match Radius" = "Aynı yer sayılan yarıçap";
 "膠囊" = "Kapsül";
 "日出後" = "Sabah";
 "樣本不足" = "Yeterli Örnek Yok";
@@ -103,12 +103,12 @@
 "快捷指令設定步驟：" = "Kısayol Kurulum Adımları:";
 "撳車牌結果確認；即時結果會保留約 4 秒。" = "Onaylamak için bir plaka sonucuna dokunun. Canlı sonuçlar yaklaşık 4 saniye kalır.";
 "高度曲線" = "Yükseklik Eğrisi";
-"LLM 識別中..." = "LLM Tanıma...";
+"LLM 識別中..." = "LLM ile tanınıyor...";
 "Liquid Glass + Rotate" = "Sıvı Cam + Döndür";
 "啟動動畫" = "Animasyonu Başlat";
 "最終高度" = "Son Yükseklik";
 "Now" = "Şimdi";
-"LLM 識別結果" = "LLM Sonucu";
+"LLM 識別結果" = "LLM tanıma sonucu";
 "照片中偵測到樓層資訊" = "Fotoğrafta kat bilgisi tespit edildi";
 "四" = "Perşembe";
 "Peak G" = "Tepe G değeri";
@@ -135,7 +135,7 @@
 "相機未開啟或此裝置不支援即時辨識，仍可手動輸入。" = "Bu aygıtta kamera kapalı veya canlı tanıma kullanılamıyor. Yine de bir plakayı manuel olarak girebilirsiniz.";
 "地址文字" = "Adres Metni";
 "空格" = "Uzay";
-"相機權限未開啟，可在設定啟用或手動輸入車牌。" = "Kamera erişimi devre dışı bırakıldı. Ayarlar'da etkinleştirin veya plakayı manuel olarak girin.";
+"相機權限未開啟，可在設定啟用或手動輸入車牌。" = "Kamera erişimi kapalı. Ayarlar’dan izin verin veya plakayı elle girin.";
 "第 %lld 頁，共 %lld 頁" = "%lld'nin %lld sayfası";
 "系統模型尚未準備好，請稍後再試或使用快捷指令。" = "Sistem modeli hazır değil. Daha sonra tekrar deneyin veya Kısayollar'ı kullanın.";
 "適用車型未知" = "Araç uygunluğu bilinmiyor";
@@ -165,7 +165,7 @@
 "右轉中" = "Sağa dönmek";
 "%lld min" = "%lld min";
 "巴士／旅遊巴" = "Otobüs/otobüs";
-"泊車記憶、樓層探測與 Live Activity，讓重要狀態一直留在手邊。" = "Park belleği, zemin algılama ve Canlı Etkinlikler önemli ayrıntıları elinizin altında tutar.";
+"泊車記憶、樓層探測與 Live Activity，讓重要狀態一直留在手邊。" = "Park belleği, kat algılama ve Canlı Etkinlikler önemli ayrıntıları elinizin altında tutar.";
 "位置資料由你掌控" = "Konumunuz sizin kontrolünüz altında kalır";
 "%lld 條" = "%lld ürün";
 "樓層確認彈窗" = "Kat Onay Açılır Penceresi";
@@ -185,7 +185,7 @@
 "背景效果" = "Arka Plan Etkisi";
 "氣壓" = "Barometrik Basınç";
 "#%lld" = "#%lld";
-"未能讀到完整車牌，請拉近重拍或手動輸入。" = "Tam bir plaka okunamadı. Daha yakın bir fotoğraf çekin veya manuel olarak girin.";
+"未能讀到完整車牌，請拉近重拍或手動輸入。" = "Plakanın tamamı okunamadı. Yaklaşarak tekrar fotoğraf çekin veya elle girin.";
 "手動" = "Kılavuz";
 "入場時間" = "Giriş saati";
 "預設使用固定連線服務，毋須輸入網址。此處只供自訂服務；更換服務後需要重新登入。" = "Sabit hizmet, URL gerektirmeden varsayılan olarak kullanılır. Bu seçenek özel bir hizmet içindir. Hizmetleri değiştirmek tekrar oturum açmayı gerektirir.";
@@ -204,7 +204,7 @@
 "Next Event" = "Sonraki Etkinlik";
 "Trip Details" = "Gezi Detayları";
 "Restore could not start. No data was changed." = "Geri yükleme başlatılamadı. Hiçbir veri değiştirilmedi.";
-"對準完整車牌。" = "Plakanın tamamını hedef alın.";
+"對準完整車牌。" = "Plakanın tamamını kadraja alın.";
 "主頁 compact 44h·270w" = "Ev kompakt 44h·270w";
 "登入查看提醒" = "Hatırlatıcıları görüntülemek için oturum açın";
 "推送通知" = "Anlık bildirimler";
@@ -226,7 +226,7 @@
 "暫無地址叢集。" = "Adres kümesi yok.";
 "黎明前" = "Şafaktan Önce";
 "最近一次預測" = "En Son Tahmin";
-"儲存車牌草稿" = "Plaka taslağını kaydet";
+"儲存車牌草稿" = "Plakayı taslak olarak kaydet";
 "最新" = "En son";
 "服務不支援此操作，請先更新 Windows 後端。" = "Bu işlem hizmet tarafından desteklenmemektedir. Önce Windows arka ucunu güncelleyin.";
 "本次行程 · 即時" = "Mevcut seyahat · Canlı";
@@ -240,7 +240,7 @@
 "開車到達" = "Arabayla geldim";
 "3B 模型分析偵測到樓層資訊" = "3B Model tespit edilen zemin bilgisi";
 "是，切換到「" = "Evet, \"";
-"A new place becomes active after a qualifying stay. Future visits match the nearest active place within its radius; inactive places do not match." = "Uygun bir konaklamadan sonra yeni bir yer aktif hale gelir. Gelecekteki ziyaretler, yarıçapı içindeki en yakın aktif yerle eşleşir; aktif olmayan yerler eşleşmez.";
+"A new place becomes active after a qualifying stay. Future visits match the nearest active place within its radius; inactive places do not match." = "Eşleşmeyen bir konumda tek bir kalış seçili süreye ulaşırsa uygulama o konumu hatırlar. Sonraki ziyaret yarıçap içindeki en yakın hatırlanan yerle eşleşir. “Asla” seçilirse eşleşmenin süresi dolmaz.";
 "Name" = "Isim";
 "氣壓樣本" = "Barometrik Örnekler";
 "選擇女聲並按下載圖標，可下載增強或優質版本。無需開啟 VoiceOver。" = "Bir kadın sesi seçin ve Enhanced veya Premium kalite için indirme simgesine dokunun. VoiceOver'ı etkinleştirmeniz gerekmez.";
@@ -256,10 +256,10 @@
 "空置 · 不適用所選車型" = "Mevcut · Uygun olmayan araç";
 "正在連接電腦" = "PC'ye bağlanıyor";
 "Time" = "Zaman";
-"樓層探測觸發" = "Zemin Algılama Tetikleyicisi";
+"樓層探測觸發" = "Kat Algılama Tetikleyicisi";
 "未見到任何車載藍牙裝置。手機同架車藍牙連住之後，呢度會自動出現。" = "Henüz hiçbir araç Bluetooth cihazı görülmedi. Telefonunuz arabanızın Bluetooth'una bağlandığında burada görünürler.";
 "24:00" = "24:00";
-"咪錶狀態" = "Metre durumu";
+"咪錶狀態" = "Park yeri durumu";
 "查看提醒對話" = "Hatırlatıcı konuşmalarını görüntüle";
 "泊車辨識測試 (LLM)" = "Park Tanıma Testi (LLM)";
 "• 默認：GPS 每秒更新，數字直接跳到新值" = "• Standart: GPS saniyede bir kez güncellenir; sayılar yeni değere sıçrar";
@@ -276,7 +276,7 @@
 "日" = "Güneş";
 "正在登記手機推送…" = "Anlık bildirimler kaydediliyor...";
 "主 APP 氣壓計狀態" = "Ana Uygulama Altimetre Durumu";
-"對準完整車牌，辨識結果會顯示喺下方。" = "Plakanın tamamını hedef alın. Tanıma sonuçları aşağıda görünür.";
+"對準完整車牌，辨識結果會顯示喺下方。" = "Plakanın tamamını kadraja alın. Sonuçlar aşağıda görünecektir.";
 "Gorilla Leading 應用程式圖示，配合定位、咪錶和時速功能" = "Konum, parkmetre ve hız özelliklerini gösteren Gorilla Leading uygulama simgesi";
 "下載後返回 App，再按「試聽相機提醒」。若沒有適用女聲，只會播放兩聲提示音。" = "İndirdikten sonra uygulamaya geri dönün ve kamera uyarısını önizleyin. Uyumlu bir kadın sesi olmadan, yalnızca iki tonlu uyarı çalar.";
 "自由輸入文字" = "Kendi mesajını yaz";
@@ -310,16 +310,16 @@
 "帳號" = "Hesap";
 "停車記錄" = "Park Geçmişi";
 "預測: %@" = "Tahmin: %@";
-"對準完整車牌；可拉近鏡頭，或按「拍照辨識」。" = "Plakanın tamamını hedef alın. Yaklaşın veya Fotoğraftan Tanı'yı kullanın.";
+"對準完整車牌；可拉近鏡頭，或按「拍照辨識」。" = "Plakanın tamamını kadraja alın. Yakınlaştırın veya fotoğraftan tanımayı kullanın.";
 "默認+滾動" = "Standart + Rulo";
 "Trip Date" = "Gezi Tarihi";
-"Short completed stops are excluded from the timeline. Parking memory and its arrival timer remain immediate." = "Tamamlanan kısa stoplar zaman çizelgesinden hariç tutulmuştur. Park belleği ve varış zamanlayıcısı anında kalır.";
+"Short completed stops are excluded from the timeline. Parking memory and its arrival timer remain immediate." = "Ayrıldıktan sonra seçili süreye ulaşan kalışlar geçmişte kalır. Devam eden bir kalış geçici olarak görünebilir. Süre dolunca ilk varış saati korunur. Park süresi girişten itibaren ayrı sayılır.";
 "最多 8 個字元，空格亦計算在內。不提供 I、O、Q。" = "Boşluklar dahil olmak üzere 8 karaktere kadar. I, O ve Q mevcut değil.";
 "此對話已過期，或你已無法存取。" = "Bu konuşmanın süresi doldu veya artık erişilebilir değil.";
 "刪除帳號與資料" = "Hesabı ve verileri sil";
 "詳情" = "Ayrıntılar";
 "→ %@" = "→ %@";
-"樓層指數：%lld" = "Kat endeksi: %lld";
+"樓層指數：%lld" = "Kat indeksi: %lld";
 "從你確認過的行程模式提供目的地提示。" = "Onayladığınız yolculuk modellerinden varış noktası önerileri alın.";
 "自訂車牌請手動輸入。辨識後仍需確認車牌。" = "Kişiselleştirilmiş plakaları manuel olarak girin. Tanımadan sonra yine de plakayı onaylamanız gerekir.";
 "%@咪錶" = "%@ · Parkmetre";
@@ -327,7 +327,7 @@
 "連線失敗，請檢查區域網絡及防火牆" = "Bağlantı başarısız oldu. Yerel ağı ve güvenlik duvarını kontrol edin.";
 "對方：" = "Diğer: ";
 "未能取得路線" = "Rota Kullanılamıyor";
-"Nearby consecutive visits can be joined across a short gap. Raw events remain available and changing these rules does not delete records or photos." = "Yakındaki ardışık ziyaretler kısa bir boşlukta birleştirilebilir. Ham etkinlikler kullanılabilir kalır ve bu kuralları değiştirmek kayıtları veya fotoğrafları silmez.";
+"Nearby consecutive visits can be joined across a short gap. Raw events remain available and changing these rules does not delete records or photos." = "14.00’te ayrılıp aynı yere 14.10’da dönerseniz aralık 10 dakikadır. Aralık sınırı aşmazsa zaman çizelgesinde tek ziyaret gösterilebilir. Her iki özgün kayıt da görüntülenebilir.";
 "資料來源與使用條款" = "Veri kaynakları ve terimleri";
 "等待行車" = "Sürüşü Bekliyorum";
 "相對高度" = "Göreceli Yükseklik";
@@ -345,7 +345,7 @@
 "泊車計時" = "Park Zamanlayıcısı";
 "橫向" = "Yanal";
 "拍照後自動識別車位號、樓層、區域代碼" = "Fotoğraftan sonra park yeri numarasını, katını ve alan kodunu otomatik olarak tanıyın";
-"光球" = "Küre";
+"光球" = "Işık küreleri";
 "識別方式：OCR (On-Device)" = "Yöntem: OCR (Cihazda)";
 "參考高度" = "Referans Yüksekliği";
 "隱藏時速數字" = "Hız Numarasını Gizle";
@@ -391,7 +391,7 @@
 "跟隨行程位置" = "Yolculuk pozisyonunu takip et";
 "已核對客運大樓及值機櫃位；落客區位置仍待核實，請依現場指示。" = "Terminal ve check-in koridorları kontrol edildi. Bırakma yerleri henüz doğrulanmadı; havaalanındaki işaretleri takip edin.";
 "停車場名稱" = "Otopark adı";
-"由你決定 Gorilla 可以看見甚麼" = "Gorilla'nın neye erişebileceğine sen karar ver";
+"由你決定 Gorilla 可以看見甚麼" = "Gorilla’nın nelere erişebileceğine siz karar verirsiniz";
 "右" = "Doğru";
 "落客區待核實" = "Bırakma bölgesi doğrulanmadı";
 "Restore failed. The safety copy has been retained." = "Geri yükleme başarısız oldu. Güvenlik kopyası saklandı.";
@@ -402,7 +402,7 @@
 "開始路線模擬" = "Rota Simülasyonunu Başlat";
 "Replace Current Data" = "Geçerli Verileri Değiştir";
 "相機提醒" = "Kamera Uyarıları";
-"自動切換（Toast）" = "Otomatik Anahtar (Tost)";
+"自動切換（Toast）" = "Otomatik geçiş (bildirim)";
 "Share Car Card" = "Araba Kartını Paylaş";
 "純速度" = "Sadece Hız";
 "實時感測" = "Canlı Algılama";
@@ -416,7 +416,7 @@
 "已學習！" = "Öğrenildi!";
 "搜尋半徑" = "Arama yarıçapı";
 "附近停車場" = "Yakındaki Otoparklar";
-"樓層探測" = "Zemin algılama";
+"樓層探測" = "Kat algılama";
 "提醒服務尚未設定，請稍後再試。" = "Hatırlatıcı hizmeti yapılandırılmamış. Lütfen daha sonra tekrar deneyin.";
 "連接電腦" = "PC'ye bağlan";
 "未識別樓層" = "Zemin tanımlanmadı";
@@ -436,7 +436,7 @@
 "氣壓計只能量度高度變化。起點預設為地面；若已在停車場內開始探測，請選擇實際起點樓層。" = "Barometre, mutlak katları değil, yükseklik değişimlerini ölçer. Başlangıç katı varsayılan olarak zemin seviyesine ayarlanır. Algılama bir otoparkın içinde başladıysa, gerçek başlangıç katını seçin.";
 "%lf, %lf" = "%lf, %lf";
 "合併保留每次停車的位置、時間及樓層，並沿用所選停車場的名稱與自訂範圍。" = "Birleştirme, her ziyaretin yerini, zamanını ve katını korur. Seçilen park alanının adı ve gümrük sınırı korunur.";
-"暫無動作" = "Mevcut eylem yok";
+"暫無動作" = "Hareket algılanmadı";
 "Performance Check" = "Performans Kontrolü";
 "加速" = "Hızlandırmak";
 "停止模擬" = "Simülasyonu Durdur";
@@ -453,7 +453,7 @@
 "平滑滾動" = "Pürüzsüz Rulo";
 "0" = "0";
 "選擇車位照片" = "Park fotoğrafını seçin";
-"只顯示附近且狀態有效的空置咪錶" = "Yalnızca mevcut durumla yakındaki boş sayaçları gösterir";
+"只顯示附近且狀態有效的空置咪錶" = "Yalnızca doluluk bilgisi güncel olan yakındaki boş parkmetreli yerleri gösterir.";
 "已泊好" = "Park halinde";
 "記錄停車位置、樓層、時間、相片與停車場。" = "Zemin, saat, fotoğraflar ve otopark dahil olmak üzere nereye park ettiğinizi unutmayın.";
 "未有任何停車點記錄" = "Park noktası kaydı yok";
@@ -464,7 +464,7 @@
 "否，不是這裡" = "Hayır, burada değil";
 "左右滑動切換照片，圖片抽離、層級處理、ease-in/out 動畫" = "Fotoğrafları değiştirmek için sola/sağa kaydırın; kart çıkarma, katmanlama, kolay içeri/çıkış animasyonu";
 "泊車記憶按鈕" = "Park";
-"已開車（未離場）" = "Sürüş (Ayrılmadı)";
+"已開車（未離場）" = "Sürüş (henüz otoparktan çıkılmadı)";
 "4. Liquid Glass + Pulse Only" = "4. Sıvı Cam + Yalnızca Darbe";
 "海拔變化" = "Rakım değişimi";
 "命名停車場" = "İsim otoparkı";
@@ -479,14 +479,14 @@
 "4. 「拷貝至剪貼簿」→ 選「圖像描述」結果" = "4. Görüntü açıklamasını panoya kopyalayın";
 "Replace Current Data?" = "Mevcut Verileri Değiştir?";
 "歸納樓層" = "Tesis Katları";
-"Minimum Visit Length" = "Minimum Ziyaret Uzunluğu";
-"時程" = "Zaman çizelgesi";
+"Minimum Visit Length" = "Ziyaret için en kısa kalış süresi";
+"時程" = "Gün döngüsü";
 "一般車輛" = "Genel araçlar";
 "已保存" = "Kaydedilmiş";
 "LiveActivity.minute.short" = "Min";
 "Replay Storage Limits" = "En fazla 100 yolculuk ve 60.000 örnek tutulur. Daha eski tamamlanan yolculuklar, depolama sınırına ulaşıldığında önce kaldırılır.";
 "A" = "A";
-"先設定自己駕駛的車牌，亦可略過，直接幫其他車主發提醒。相同車牌可以多人綁定，所有綁定者共用提醒對話。" = "Sürdüğünüz plakayı ayarlayın veya diğer sürücülere hatırlatıcı göndermek için bunu atlayın. Birden fazla kişi aynı plakayı bağlayabilir ve hatırlatma konuşmalarını paylaşabilir.";
+"先設定自己駕駛的車牌，亦可略過，直接幫其他車主發提醒。相同車牌可以多人綁定，所有綁定者共用提醒對話。" = "Kullandığınız aracın plakasını ekleyin veya diğer sürücülere hatırlatma göndermek için bu adımı atlayın. Aynı plakayı bağlayan kişiler hatırlatma konuşmalarını paylaşır.";
 "Windows 電腦" = "Windows Bilgisayar";
 "香港慣例" = "Hong Kong Zemin Stili";
 "原有音效" = "Orijinal";
@@ -502,14 +502,14 @@
 "純黑背景 + 金色點綴，時速超過 100 km/h 時金色變為橙紅色" = "Altın vurgulu siyah arka plan, 100 km/s'nin üzerinde turuncu-kırmızıya kayıyor.";
 "G" = "G";
 "根據過往習慣判斷" = "Geçmiş alışkanlıklara dayanarak";
-"相片辨識未完成，請重拍或手動輸入。" = "Fotoğraf tanıma eksikti. Başka bir fotoğraf çekin veya plakayı manuel olarak girin.";
+"相片辨識未完成，請重拍或手動輸入。" = "Plakanın tamamı okunamadı. Yaklaşarak tekrar fotoğraf çekin veya elle girin.";
 "這次停另一樓層" = "Bu Sefer Farklı Kat";
 "Trip Replay" = "Yolculukları oynat";
-"Activate After" = "Sonra Etkinleştir";
+"Activate After" = "Tek kalışta hatırlama süresi";
 "嗶嗶 + 80" = "Bip sesi + 80";
 "速度低於 20 km/h 時自動展開膠囊，不管有冇海拔變化。" = "İrtifadan bağımsız olarak 20 km/s'nin altına genişleyin.";
 "完成" = "Bitti";
-"識別中..." = "Tanımak...";
+"識別中..." = "Tanınıyor...";
 "非開車到達" = "Araba kullanmadan geldi";
 "Include Exact Location" = "Tam Konumu Dahil Et";
 "Record Foreground Trips" = "Ön Plan Gezilerini Kaydet";
@@ -518,7 +518,7 @@
 "離公司距離" = "Çalışmak";
 "重新載入" = "Yeniden yükle";
 "「我幫你墊錢入咗咪錶」只代表發送者的陳述，並非平台核實付款。所有咪錶操作由用戶在 App 外獨立完成。" = "\"Sayacı sizin için ödedim\" platform tarafından doğrulanan bir ödeme değil, gönderenin ifadesidir. Tüm sayaç işlemleri uygulama dışında bağımsız olarak gerçekleştirilir.";
-"已有電郵帳戶？請先用電郵登入，再在設定連結 Apple，便可保留原有車牌與對話。" = "Zaten bir e-posta hesabınız var mı? Önce e-posta ile giriş yapın, ardından plakalarınızı ve konuşmalarınızı saklamak için Ayarlar'da Apple'ı bağlayın.";
+"已有電郵帳戶？請先用電郵登入，再在設定連結 Apple，便可保留原有車牌與對話。" = "E-posta hesabınız zaten var mı? Plakalarınızı ve konuşmalarınızı korumak için önce e-posta ile giriş yapın, ardından Ayarlar’dan Apple Hesabınızı bağlayın.";
 "逗留與開車音效會成組切換。泊車時間提醒使用獨立通知音效。" = "Kalmak ve araba kullanmak sesleri çift olarak değiştirir. Park süresi hatırlatıcıları ayrı bir bildirim sesi kullanır.";
 "移除頂點" = "Vertex'i Kaldır";
 "日落" = "Gün batımı";
@@ -546,7 +546,7 @@
 "權限" = "Izin";
 "解除綁定" = "Bağlantıyı kes";
 "Stop Recording" = "Kaydı Durdur";
-"未讀到完整車牌，請選下方候選結果，或拍照／手動輸入。" = "Tam bir plaka okunmadı. Aşağıdan bir aday seçin, fotoğraf çekin veya manuel olarak girin.";
+"未讀到完整車牌，請選下方候選結果，或拍照／手動輸入。" = "Plakanın tamamı okunamadı. Aşağıdan bir sonuç seçin, fotoğraf çekin veya elle girin.";
 "舉報不當訊息" = "Uygunsuz mesajı bildir";
 "離場時間未記錄" = "Kalkış saati kaydedilmedi";
 "方案 B：窗口計算" = "Yöntem B: Pencere Hesaplaması";
@@ -557,13 +557,13 @@
 "收費時段暫無資料（%@）" = "Şarj saatleri kullanılamıyor (%@)";
 "卡爾曼跳動" = "Kalman Jitter";
 "暫用預設時間，等待定位或日出日落資料" = "Varsayılan zamanlar; konum veya güneş verileri bekleniyor";
-"0 – 30,000 RPM" = "0 - 30.000 RPM";
+"0 – 30,000 RPM" = "0 – 30,000 RPM";
 "恢復自動圓形範圍" = "Otomatik Çemberi Geri Yükle";
 "No saved destinations yet" = "Henüz kayıtlı varış noktası yok";
 "• 默認+滾動：GPS 每秒更新，數字平滑滾動過去" = "• Standart + Rulo: GPS saniyede bir kez güncellenir; sayılar sorunsuz bir şekilde yuvarlanır";
-"每個帳號最多綁定 20 個車牌，請先解除不再使用的車牌。" = "Her hesap 20 plakaya kadar bağlayabilir. İlk önce artık kullanmadığınız plakaların bağlantısını kaldırın.";
+"每個帳號最多綁定 20 個車牌，請先解除不再使用的車牌。" = "Bir hesaba en fazla 20 plaka bağlanabilir. Önce artık kullanmadığınız plakaların bağlantısını kaldırın.";
 "啟動音效 2" = "Ses 2'yi Başlat";
-"樓層識別" = "Zemin Algılama";
+"樓層識別" = "Kat algılama";
 "移至座標" = "Koordinatlara Taşı";
 "m" = "m";
 "專注模式" = "Odak Modu";
@@ -602,7 +602,7 @@
 "Long press on the map to select a location" = "Bir konum seçmek için haritaya uzun basın";
 "關閉" = "Kapat";
 "狀態更新 %@" = "Durum güncellendi %@";
-"識別中" = "Tanımak";
+"識別中" = "Tanınıyor";
 "Close" = "Kapat";
 "每次最長可購買 %d 分鐘" = "Ödeme başına %d min'e kadar";
 "Color" = "Renk";
@@ -659,9 +659,9 @@
 "最優路線按鈕" = "Rota";
 "OCR 文字識別" = "OCR Metin Tanıma";
 "GPS · 等待電腦遙測" = "GPS · PC telemetrisi bekleniyor";
-"掃描車牌" = "Plakayı tara";
+"掃描車牌" = "Plaka tara";
 "資料署名" = "Veri ilişkilendirme";
-"已找到候選車牌，撳下方按鈕確認。" = "Plaka adayları bulundu. Onaylamak için aşağıdaki sonuca dokunun.";
+"已找到候選車牌，撳下方按鈕確認。" = "Plaka adayları bulundu. Onaylamak için aşağıdaki bir sonuca dokunun.";
 "%lld 樣本" = "%lld örnekleri";
 "Replay Save Failed" = "Geziyi kurtaramadım. Aygıtın kullanılabilir depolama alanını kontrol edin.";
 "識別出樓層時彈出確認視窗" = "Zemin algılandığında onay açılır penceresini göster";
@@ -673,7 +673,7 @@
 "Visual Theme" = "Görsel Tema";
 " 向下拉可重新整理；顯示最近 100 條未過期對話，建立後 7 日刪除。" = " Yenilemek için aşağı çekin. Oluşturulduktan 7 gün sonra silinen en son 100 aktif konuşmayı gösterir.";
 "只切走地圖渲染，靈動島同所有功能照常運作" = "Yalnızca harita oluşturmayı devre dışı bırak; Dynamic Island ve tüm özellikler normal şekilde çalışır";
-"行車後降至 30 km/h 以下開始樓層探測；停穩 10 秒後詢問是否已泊好，未確認就繼續採樣，每隔 10 秒再問。只在前景採樣，離開時保留穩定停車估算。" = "Sürüşten sonra zemin algılama 30 km/s'nin altında başlar. Sabit bir on saniyelik duraklamadan sonra, park edip etmediğinizi sorar; örnekleme devam eder ve cevaplanana kadar her on saniyede bir tekrar sorar. Örnekleme ön planda çalışır ve ayrıldığınızda sabit bir park tahmini kaydedilir.";
+"行車後降至 30 km/h 以下開始樓層探測；停穩 10 秒後詢問是否已泊好，未確認就繼續採樣，每隔 10 秒再問。只在前景採樣，離開時保留穩定停車估算。" = "Sürüşten sonra kat algılama 30 km/s'nin altında başlar. Sabit bir on saniyelik duraklamadan sonra, park edip etmediğinizi sorar; örnekleme devam eder ve cevaplanana kadar her on saniyede bir tekrar sorar. Örnekleme ön planda çalışır ve ayrıldığınızda sabit bir park tahmini kaydedilir.";
 "Finish Trip" = "Geziyi Bitir";
 "切換地圖模式" = "Harita Modunu Değiştir";
 "累積 2 點以上先會顯示曲線" = "Eğri 2+ veri noktasından sonra gösterilir";
@@ -692,7 +692,7 @@
 "新音效" = "Yeni";
 "%lld %@" = "%lld %@";
 "測速相機資料" = "Hız kamerası verileri";
-"Maximum Gap" = "Maksimum Boşluk";
+"Maximum Gap" = "Ziyaretler arasındaki en uzun süre";
 "黃色" = "Sarı";
 "Apple 身分驗證未通過，請重新登入。" = "Apple kimlik doğrulaması başarısız oldu. Lütfen tekrar oturum açın.";
 "G-force" = "G-force";
@@ -700,7 +700,7 @@
 "清除全部停車點數據" = "Tüm Park Noktası Verilerini Temizle";
 "請先登入，或重新登入。" = "Lütfen oturum açın veya tekrar oturum açın.";
 "所有綁定者共用此對話" = "Bu plakaya bağlı herkes tarafından paylaşıldı";
-"附近空置咪錶" = "Yakındaki boş sayaçlar";
+"附近空置咪錶" = "Yakındaki boş park yerleri";
 "App Version" = "Uygulama Sürümü";
 "開啟提醒權限" = "Bildirim iznini etkinleştir";
 "私隱" = "Gizlilik";
@@ -708,7 +708,7 @@
 "個空置咪錶位" = "Mevcut sayaçlar";
 "確認修正" = "Düzeltmeyi Onayla";
 "GPS Waiting" = "GPS Bekliyor";
-"黑武士模式" = "Kara Şövalye";
+"黑武士模式" = "Kara şövalye";
 "支援與條款" = "Destek ve Şartlar";
 "使用條款" = "Kullanım Koşulları";
 "跟隨系統語言" = "Sistem dili";
@@ -766,7 +766,7 @@
 "觸發條件" = "Tetikleyici Koşullar";
 "→ 漸變中 %d%%" = "→ Karıştırma %d%%";
 "去到..." = "Gidiyorum...";
-"新增我的車牌" = "Tabağımı ekle";
+"新增我的車牌" = "Plakamı ekle";
 "輕型貨車" = "Hafif eşya aracı";
 "聲線與下載" = "Sesler ve indirmeler";
 "%lld×" = "%lld×";
@@ -809,13 +809,13 @@
 "等待停留 10s" = "Durmak için 10 saniye bekleyin";
 "拍照辨識" = "Fotoğraftan tanıma";
 "泊車互助：掃描車牌" = "Otopark Topluluğu: Plakayı tara";
-"逗留記憶" = "Hafızayı Ziyaret Et";
+"逗留記憶" = "Ziyaret kaydı";
 "你：" = "Sen: ";
 "地址群組" = "Adres grubu";
 "km/h" = "km/h";
 "估算樓層" = "Tahmini kat";
 "可用" = "Mevcut";
-"時速單位" = "Hız ünitesi";
+"時速單位" = "Hız birimi";
 "測試咪錶" = "Test metre";
 "六" = "Cts";
 "關於" = "Hakkında";
@@ -830,7 +830,7 @@
 "落客區按櫃位配對提供；地圖標點按落客道路及區域排列估算，代表大約位置。請以現場標誌為準。" = "Bırakma bölgeleri check-in koridorlarıyla eşleştirilir. Harita iğneleri kalkış yolları boyunca yaklaşık konumlardır; havaalanındaki işaretleri takip edin.";
 "油門" = "Boğmak";
 "道路參考限速" = "Yol hızı referansı";
-"車牌與提醒" = "Plakalar ve hatırlatıcılar";
+"車牌與提醒" = "Plakalar ve hatırlatmalar";
 "用於行程、泊車記憶與附近咪錶位。" = "Yolculuklar, park hafızası ve yakındaki sayaçlar için kullanılır.";
 "停車點數" = "Park Noktaları";
 "輸入航班" = "Uçuş numarasını girin";
@@ -850,9 +850,9 @@
 "顯示泊車入場時間與已計時時長" = "Park etmenin ne zaman başladığını ve zaman geçtiğini gösterir";
 "煞車" = "Fren";
 "導航" = "Yolculuk yapmak";
-"🦍 Gorilla" = "🦍 Goril";
+"🦍 Gorilla" = "🦍 Gorilla";
 "開啟入錶易" = "HKeMeter'i aç";
-"我的車牌（本機草稿）" = "Tabaklarım (yerel taslaklar)";
+"我的車牌（本機草稿）" = "Plakalarım (cihazdaki taslaklar)";
 "模擬速度" = "Simüle edilmiş hız";
 "通知預覽" = "Bildirim önizlemesi";
 "已學習地點" = "Öğrenilen Yerler";
@@ -872,7 +872,7 @@
 "重置照片" = "Fotoğrafları Sıfırla";
 "App 會把圖片放剪貼簿 → 快捷指令讀取 → 結果回傳剪貼簿" = "Uygulama bir görüntüyü kopyalar → Kısayol onu okur → sonuç pano aracılığıyla döner";
 "Score %lld (%lld次)" = "Puan %lld (%lld kez)";
-"同一車牌可以多人綁定，共同接收提醒。解除綁定後不能再查看該車牌過往收到的對話。" = "Birden fazla kişi birlikte hatırlatıcı almak için aynı plakayı bağlayabilir. Bağlantının kaldırılması, daha önce alınan sohbetlere erişiminizi kaldırır.";
+"同一車牌可以多人綁定，共同接收提醒。解除綁定後不能再查看該車牌過往收到的對話。" = "Birden fazla kişi aynı plakayı bağlayarak hatırlatmaları birlikte alabilir. Bağlantıyı kaldırırsanız bu plakaya daha önce gelen konuşmaları göremezsiniz.";
 "Find My Car" = "Arabamı Bul";
 "6:00" = "6:00";
 "正在檢查遠端推送設定…" = "Anında bildirim yapılandırması kontrol ediliyor...";
@@ -880,7 +880,7 @@
 "繼續" = "Devam etmek";
 "次" = " Zamanlar";
 "時速來源" = "Hız Kaynağı";
-"本圈" = "Mevcut Tur";
+"本圈" = "Mevcut tur";
 "超速時加讀減速提醒" = "Yalnızca hız sınırı aşılınca yavaşlama uyarısı";
 "%d小時%d分鐘" = "%dh %dm";
 "開啟系統設定" = "Açık sistem Ayarları";
@@ -911,7 +911,7 @@
 "清除所有到訪記錄" = "Tüm Ziyaret Kayıtlarını Temizle";
 "只嗶嗶兩聲" = "Sadece iki bip sesi";
 "一" = "Pazartesi";
-"地點樓層判定" = "Park Yeri Modu";
+"地點樓層判定" = "Kat belirleme yöntemi";
 "RPM" = "RPM";
 "更新" = "Güncellenmiş";
 "請核對實際車牌，避免提醒錯人。" = "Yanlış kişiye hatırlatmamak için gerçek plakayı kontrol edin.";
@@ -969,10 +969,10 @@
 "模糊光暈：時速數字底下嘅模糊發光層。\n陀螺儀動畫：傾斜手機或加速時數字會跟隨擺動。\n隱藏時速數字：連 km/h 單位一齊隱藏，其他顯示照舊。" = "Parıltı: hızın arkasında yumuşak ışık.\nHareket: hız eğim veya hızlanma ile değişir.\nHızı gizle: km/s'yi de gizler; diğer bilgiler görünür kalır.";
 "目的地：" = "İçin: ";
 "地點目錄" = "Yerler";
-"%lld km/h" = "%lld km/saat";
+"%lld km/h" = "%lld km/h";
 "驗證電郵暫時無法寄出，請稍後再試。" = "Doğrulama e-postası gönderilemedi. Lütfen daha sonra tekrar deneyin.";
 "地面為 G 樓，上方為 1 樓、2 樓。" = "Zemin seviyesi G'dir; yukarıdaki seviyeler 1, 2 vb.";
-"已綁定車牌" = "Bağlantılı plakalar";
+"已綁定車牌" = "Bağlı plakalar";
 "從你的慣常路線提供合時提示。" = "Tanıdık rotalarınıza dayalı zamanında öneriler.";
 "私隱政策" = "Gizlilik Politikası";
 "交通相機、道路限速及咪錶資料由香港特別行政區政府運輸署提供，經 DATA.GOV.HK 發布。相關資料的知識產權屬香港特別行政區政府及有關資料提供者所有。" = "Trafik kamerası, yol hız sınırı ve metreli park verileri, Hong Kong SAR Hükümeti Ulaştırma Bakanlığı tarafından DATA.GOV.HK aracılığıyla sağlanmaktadır. Verilerdeki fikri mülkiyet hakları Hükümete ve ilgili veri sağlayıcılarına aittir.";
@@ -984,11 +984,11 @@
 "Gorilla Leading 並非政府官方應用程式。引用政府資料不代表政府認可本應用程式；資料按原樣提供，可能並非最新或完整。" = "Gorilla Leading resmi bir hükümet uygulaması değildir. Devlet verilerinin kullanımı, hükümetin onayı anlamına gelmez. Veriler olduğu gibi sağlanır ve güncel veya eksiksiz olmayabilir.";
 "音效與觸感" = "Sesler ve Dokunuş";
 "Pattern 規則數" = "Desen Kuralları";
-"目前動作" = "Mevcut eylem";
+"目前動作" = "Mevcut hareket";
 "泊得更從容" = "Güvenle park edin";
 "%@ · %@" = "%@ · %@";
 "樓層" = "Kat";
-"Merge Consecutive Visits" = "Ardışık Ziyaretleri Birleştir";
+"Merge Consecutive Visits" = "Kısa arayla dönülen ziyaretleri birleştir";
 "Apple 登入服務暫未就緒，請更新 Windows 後端並設定 Apple 登入金鑰。" = "Apple oturum açma hazır değil. Windows arka ucunu güncelleyin ve Apple oturum açma anahtarını yapılandırın.";
 "VLM 車位識別" = "VLM Spot Tanıma";
 "已持續" = "İçin devam ediyor";
@@ -1026,17 +1026,17 @@
 "到訪記錄測試" = "Ziyaret Kayıtları Testi";
 "地圖" = "Harita";
 "已關閉，請到系統設定開啟" = "Engelli. Sistem Ayarları'nda etkinleştirin.";
-"向上拖動展開，繼續拖動切換到樓層探測" = "Genişletmek için yukarı kaydırın; zemin algılama için tekrar kaydırın";
+"向上拖動展開，繼續拖動切換到樓層探測" = "Genişletmek için yukarı kaydırın; kat algılama için tekrar kaydırın";
 "行車後降至 20 km/h 以下開始樓層探測；停穩 10 秒後詢問是否已泊好，未確認就繼續採樣，每隔 10 秒再問。只在前景採樣。" = "Zemin algılama, sürüş 20 km/s'nin altında yavaşladığında başlar. 10 saniye sabit irtifa ile durduktan sonra park edip etmediğiniz sorulur. Örnekleme, her 10 saniyede bir başka bir istemle siz onaylayana kadar devam eder. Sadece ön plan.";
 "%lld%%" = "%lld%%";
 "已鎖定樓層" = "Zemin Kilitli";
 "預測修正" = "Tahmin Ayarı";
 "目標時速" = "Hedef Hız";
 "暫時沒有訊息" = "Henüz mesaj yok";
-"Gorilla 泊車記憶" = "Gorilla Park Hafızası";
+"Gorilla 泊車記憶" = "Gorilla · Park yeri hafızası";
 "未命名停車場" = "İsimsiz Otopark";
 "等待開車" = "Araba sürmeyi bekliyorum";
-"評分" = "Skor";
+"評分" = "Puan";
 "光球配色" = "Orb Paleti";
 "Apple 車位識別測試" = "Apple Park Yeri Tanıma Testi";
 "Dark" = "Karanlık";
@@ -1047,16 +1047,16 @@
 "App 開啟並偵測到開車時，約提前 8 秒車程提醒前方固定相機（距離約 30–300 米）。音效遵從 iPhone 靜音設定。" = "Uygulama açıkken ve sürüş algılanırken, önümüzdeki sabit kameralar yaklaşık 8 saniye uzaklıkta (yaklaşık 30-300 metre) duyurulur. Uyarılar Sessiz Mod'a saygı duyar.";
 "更新於 %@" = "Güncellendi %@";
 "等待進入停留中（連續靜止 10 秒）" = "Sabit durum bekleniyor (10 saniye hala)";
-"前往咪錶位" = "Metreye git";
+"前往咪錶位" = "Park yerine git";
 "未泊車" = "Park Edilmemiş";
 "交通相機標點及接近提醒" = "Kamera işaretleri ve yaklaşım uyarıları";
-"車牌與提醒設定" = "Plaka ve hatırlatıcı ayarları";
+"車牌與提醒設定" = "Plaka ve hatırlatma ayarları";
 "正在使用 Apple Intelligence 識別..." = "Apple Intelligence ile Tanıma...";
 "例如 A12" = "Örn. A12";
 "我駕駛的車型" = "Araç Tipim";
 "重新驗證登入" = "Oturum açmayı tekrar doğrulayın";
 "範圍與速度模擬" = "Menzil ve Hız Simülasyonu";
-"LLM 處理中..." = "LLM İşleniyor...";
+"LLM 處理中..." = "LLM ile işleniyor...";
 "電腦遊戲" = "Bilgisayar Oyunu";
 "每日 07:00–19:00" = "Günlük 07:00–19:00";
 "短暫停頓" = "Kısa durak";
@@ -1066,7 +1066,7 @@
 "rotate 關" = "Döndür";
 "我的位置" = "Konumum";
 "地圖詳情" = "Harita Ayrıntıları";
-"Deactivate After" = "Sonra Devre Dışı Bırak";
+"Deactivate After" = "Ziyaret edilmezse eşleşme süresi";
 "標準" = "Standart";
 "照片溶解伴隨高斯模糊，化為煙霧散去" = "Fotoğraf, duman gibi kaybolan Gauss bulanıklığıyla çözülür";
 "地圖、時速與目的地預測會隨行程更新，重要資訊逐層浮現。" = "Haritanız, hız ve varış noktası tahminleriniz seyahat ederken güncellenir ve doğru zamanda neyin önemli olduğunu ortaya çıkarır.";
@@ -1075,7 +1075,7 @@
 "在適當時機提示目的地、咪錶與泊車狀態。" = "Zamanında varış noktası, metre ve park durumu uyarıları alın.";
 "泊車功能" = "Park Özellikleri";
 "Apple 聲線下載說明" = "Apple Voice İndirme Kılavuzu";
-"Match Rule" = "Eşleşme Kuralı";
+"Match Rule" = "Yer eşleştirme";
 "起點 %@" = "Başlangıç %@";
 "光球效果總開關" = "Ana Küre Geçişi";
 "咪錶狀態刷新時間" = "Metre durumu yenileme aralığı";
@@ -1114,7 +1114,7 @@
 "收費暫無資料" = "Ücret mevcut değil";
 "請選擇目的地" = "Lütfen Varış Yerini Seçin";
 "二" = "Salı";
-"學習地點" = "Öğrenilen Yerler";
+"學習地點" = "Öğrenilen yerler";
 "00:05:23" = "00:05:23";
 "按聲線旁的下載圖標取得增強或優質版本，無需開啟 VoiceOver。App 不會自動下載聲線。" = "Geliştirilmiş veya Premium kalite için bir sesin yanındaki indirme simgesine dokunun. VoiceOver'ı etkinleştirmeniz gerekmez. Uygulama sesleri otomatik olarak indirmez.";
 "樓層指數：" = "Kat endeksi: ";
@@ -1131,7 +1131,7 @@
 "五" = "Cuma";
 "地圖追蹤" = "Harita İzleme";
 "命中%lld 確認%lld 否認%lld" = "Eşleşmeler %lld · Onaylandı %lld · Reddedildi %lld";
-"Active Places" = "Aktif Yerler";
+"Active Places" = "Eşleşen yer";
 "本 App 不提供咪錶付款或代繳。墊款、還錢與酬謝屬雙方自願私人安排，平台不介入金錢糾紛。" = "Bu uygulama sizin adınıza sayaç ödemeleri sağlamaz veya ödeme yapmaz. Avanslar, geri ödemeler ve bahşişler gönüllü özel düzenlemelerdir. Platform finansal anlaşmazlıkları ele almaz.";
 "Delete" = "Silmek";
 "步行中" = "Yürüyor";
@@ -1140,7 +1140,7 @@
 "保留泊車偵測同靈動島狀態；切走地圖渲染、資訊彈出、ETA／路線網絡請求" = "Park algılama ve Dinamik Ada'yı koruyun; harita oluşturma, bilgi açılır pencereleri, ETA/rota isteklerini devre dışı bırakın";
 "Delete All Trips?" = "Tüm Yolculukları Silmek Mi?";
 "重新檢查接收狀態" = "Teslimat uygunluğunu tekrar kontrol edin";
-"新增車牌" = "Tabak ekle";
+"新增車牌" = "Plaka ekle";
 "傍晚" = "Akşam";
 "未識別出可確認的車位資料" = "Onaylanmış park bilgisi tanınmadı";
 "Recorded Journey" = "Kaydedilen Yolculuk";
@@ -1226,7 +1226,7 @@
 "騎車中" = "Bisiklet sürüyor";
 "Tap Haptics" = "Geri Bildirime Dokun";
 "記憶已退出" = "Hafıza bitti";
-"Normal Mode" = "Köreler";
+"Normal Mode" = "Işık küreleri";
 "Default" = "Varsayılan";
 "只為帳號驗證使用電郵。無需綁定車牌亦可發提醒。請勿與他人分享驗證碼。" = "E-postanız yalnızca hesap doğrulaması için kullanılır. Bir plaka bağlamadan hatırlatıcılar gönderebilirsiniz. Doğrulama kodunuzu asla paylaşmayın.";
 "回覆已發送。" = "Yanıt gönderildi.";
@@ -1307,7 +1307,7 @@
 "登出" = "Oturumu kapat";
 "為保護帳戶，請先重新驗證電郵登入，再連結 Apple。" = "Hesabınızı korumak için, Apple'a bağlanmadan önce e-posta girişinizi tekrar doğrulayın.";
 "傾斜" = "Eğmek";
-"New Places" = "Yeni Yerler";
+"New Places" = "Eşleşmeyen yer";
 "星期一至六 08:00–24:00（公眾假期除外）" = "Pazartesi–Pzt 08:00–24:00 (resmi tatiller hariç)";
 "Apple 帳戶" = "Apple Hesabı";
 "未連線" = "Bağlantı kesildi";
@@ -1335,7 +1335,7 @@
 "30 → 0" = "30 → 0";
 "輕度" = "Işık";
 "星期一至五 17:30–24:00；星期六 08:00–24:00；星期日及公眾假期 10:00–24:00" = "Pazartesi–Cuma 17:30–24:00; Cumartesi 08:00–24:00; Pazar/tatiller 10:00–24:00";
-"車牌號碼" = "Araç tescili";
+"車牌號碼" = "Plaka numarası";
 "對話於建立後 7 日到期，回覆不會延長期限；不在手機永久儲存對話。車牌只用於泊車提醒，不作出售用途。" = "Konuşmalar oluşturulduktan 7 gün sonra sona erer; yanıtlar bu süreyi uzatmaz. Konuşmalar telefonunuzda kalıcı olarak saklanmaz. Plakalar yalnızca park hatırlatmaları için kullanılır ve satılmaz.";
 "我的位置地址" = "Adresim";
 "Home" = "Ana sayfa";
@@ -1353,7 +1353,7 @@
 "Delete All Trips" = "Tüm Yolculukları Sil";
 "發送提醒" = "Hatırlatma gönder";
 "前往 App Store" = "App Store'u aç";
-"關於 Gorilla" = "Gorilla Hakkında";
+"關於 Gorilla" = "Gorilla hakkında";
 "1. 不要選「接收輸入」，直接開始" = "1. Giriş Al'ı seçmeden başlayın";
 "相機提醒音效" = "Kamera uyarı sesi";
 "完整性未確認" = "Eksiklik Doğrulanmamış";
@@ -1380,7 +1380,58 @@
 "高度差" = "Yükseklik Farkı";
 "不適用所選車型" = "Seçilen araç için uygun dez";
 "最近到訪歷史（用於2-gram/3-gram連續站預測）" = "Son ziyaretler (2 gram/3 gram ardışık durdurma tahminleri için kullanılır)";
-"模糊光暈：時速數字底下嘅模糊發光層。\n陀螺儀動畫：傾斜手機或加速時數字會跟隨擺動。\n隱藏時速數字：連單位一齊隱藏，其他顯示照舊。" = "Parıltı: hızın arkasında yumuşak ışık.\nHareket: hız eğim veya hızlanma ile değişir.\nHızı gizle: üniteyi de gizler; diğer bilgiler görünür kalır.";
+"模糊光暈：時速數字底下嘅模糊發光層。\n隱藏時速數字：連單位一齊隱藏，其他顯示照舊。" = "Parıltı: hızın arkasında yumuşak ışık.\nHızı gizle: üniteyi de gizler; diğer bilgiler görünür kalır.";
 "識別方式：VLM (Cloud)" = "Yöntem: VLM (Bulut)";
-"最佳" = "En İyi Tur";
+"最佳" = "En iyi tur";
 "整體平順" = "Genel olarak pürüzsüz";
+
+/* LPG filling station map */
+"石油氣加氣站" = "LPG dolum istasyonları";
+"專用加氣站" = "LPG’ye özel istasyon";
+"複製名稱" = "Adı kopyala";
+"名稱已複製" = "Ad kopyalandı";
+"加氣站維修中" = "Bakımda";
+"加氣站興建中" = "Yapım aşamasında";
+"加氣站覆檢中" = "Yeniden denetleniyor";
+"只供機場禁區車輛使用" = "Yalnızca havalimanı kısıtlı alanındaki araçlar";
+"機電工程署加氣站資料" = "EMSD LPG istasyonu verileri";
+
+"F Mode" = "F Mode";
+
+"動畫樣式" = "Animasyon Stili";
+"展開動畫" = "Genişletme";
+"漸開" = "Klasik Açılış";
+"粒子光" = "Parçacık Işığı";
+
+/* Travel recording settings */
+"Live Activities" = "Canlı Etkinlikler";
+"Show your current driving or parking status on the Lock Screen and Dynamic Island." = "Sürüş veya park durumunu Kilitli Ekran’da ve Dynamic Island’da gösterir.";
+"Background Recording" = "Arka planda kayıt";
+"Record location, visits, movement and parking floor changes while the app is in the background. When off, automatic recording resumes when you reopen the app." = "Uygulama arka plandayken konumu, ziyaretleri, hareketi ve otopark katı değişikliklerini kaydeder. Kapatıldığında otomatik kayıt, uygulama yeniden açılınca devam eder.";
+
+// Destination prediction settings
+"Trips by weekday" = "Haftanın gününe göre yolculuklar";
+"Learned trips" = "Öğrenilen yolculuklar";
+"All days" = "Tüm günler";
+"Frequent routes" = "Sık kullanılan rotalar";
+"Occasional routes" = "Ara sıra kullanılan rotalar";
+"No learned routes" = "Öğrenilen rota yok";
+"Routes appear here as the app learns from your drives." = "Uygulamanın sürüşlerinizden öğrendiği rotalar burada görünür.";
+"There are no learned trips on this weekday." = "Haftanın bu günü için öğrenilen yolculuk yok.";
+"How predictions work" = "Tahminler nasıl çalışır?";
+"Confidence compares destinations for the same origin, weekday and time period." = "Güven düzeyi aynı başlangıç noktası, haftanın günü ve saat aralığı için varış noktalarını karşılaştırır.";
+"Automatic destination selection" = "Otomatik varış noktası seçimi";
+"其他目的地" = "Diğer varış noktaları";
+"之後可能去：" = "Olası sonraki durak: ";
+"When several routes are likely, the app asks you to choose." = "Birden fazla rota olasıysa uygulama seçim yapmanızı ister.";
+
+"香港天文台氣溫" = "Hong Kong Gözlemevi sıcaklığı";
+
+"F Mode 顯示香港天文台觀測站的氣溫，附 HKO 來源標記；資料過期或無法取得時顯示破折號。" = "F Mode, Hong Kong Gözlemevi istasyonunun sıcaklığını HKO kaynak etiketiyle gösterir. Veriler alınamıyorsa veya güncelliğini yitirmişse bir çizgi görüntülenir.";
+
+// Manual trip recording
+"Trip Recording" = "Yolculuk kaydı";
+"Trip Recording Master Notice" = "Varsayılan olarak kapalıdır. Ana ekranda yolculukları göstermek için açın. Kapatıldığında kayıt durur ve kaydedilmiş yolculuklar korunur.";
+"Record This Session" = "Kaydı başlat";
+"Waiting to Record Trip" = "Sürüşün başlaması bekleniyor";
+"Replay Session Notice" = "Uygulamayı her açtığınızda elle başlatın. Arka planda kayıt durur. Geri döndüğünüzde yeniden başlatın. Arka planda ziyaret kaydı ayrı ayarlanır.";

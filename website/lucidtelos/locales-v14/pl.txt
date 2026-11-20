@@ -1,0 +1,130 @@
+0|Gorilla Leading · Zapamiętaj każdą podróż.
+1|Przejdź do treści
+2|Odkryj
+3|Pomoc
+4|Dołącz do bety
+5|Zapamiętaj każdą podróż.
+6|Parkowanie, ostrzeżenia o kamerach i sugestie celu.
+7|Szczegóły każdej trasy w jednym miejscu.
+8|Dołącz do bety iOS
+9|iOS · Dostępne przez TestFlight
+10|Poznaj wszystkie funkcje
+11|Od wyjazdu do parkowania.
+12|Wszystko na pierwszy rzut oka.
+13|Wybierz funkcję, którą chcesz poznać.
+14|Pamięć parkowania
+15|Miejsce, poziom i stanowisko. Zapamiętane razem.
+16|Ostrzeżenia o kamerach
+17|Kamery prędkości i przejazdu na czerwonym.
+18|Sugestie celu
+19|Następny przystanek na podstawie zwyczajów.
+20|Parkometry w Hongkongu
+21|Wolne miejsca w pobliżu na pierwszy rzut oka.
+22|Informacje o jeździe
+23|Prędkość, przeciążenie i zdarzenia jazdy.
+24|Odtwarzanie podróży
+25|Odtwórz trasę na osi czasu.
+26|Wysadzanie na lotnisku
+27|Wskazówki według linii lotniczej.
+28|Społeczność parkingowa
+29|Zeskanuj tablicę, by powiadomić kierowcę.
+30|Aktywności na żywo
+31|Na ekranie blokady i Dynamic Island.
+32|Telemetria gier
+33|Połącz z wyścigami w Windows.
+34|Dzień i noc
+35|Kolory, dźwięki i haptyka.
+36|Narzędzia danych
+37|Historia, kopie i diagnostyka urządzenia.
+38|Wszystkie drobne szczegóły.
+39|Jedno miejsce, by je pamiętać.
+40|Zapisz miejsce parkowania przed odejściem.
+41|Obserwuj jazdę na bieżąco.
+42|Wróć do podróży po jej zakończeniu.
+43|Zaparkuj samochód.
+44|Nie zaprzątaj sobie głowy szczegółami.
+45|Kiedy przyjazd? Który poziom i stanowisko?
+46|Zapisz lokalizację i zdjęcie na powrót.
+47|Zapisz lokalizację, poziom i stanowisko
+48|Zapisz czas parkowania
+49|Zdjęcia i rozpoznawanie tekstu
+50|Scena poglądowa
+51|Przyjazd 12:40 · Strefa P1 · Poziom B2 · Miejsce A18
+52|Twoje informacje o jeździe.
+53|Czytelne i pod ręką.
+54|Prędkość, przeciążenie i zdarzenia na żywo.
+55|W wyglądzie dopasowanym do Ciebie.
+56|Prędkość i przeciążenie
+57|Przyspieszanie, hamowanie i zakręty
+58|Ostrzeżenia o pobliskich kamerach
+59|Prędkość
+60|Przeciążenie
+61|Przyspiesz
+62|Hamuj
+63|Skręć
+64|Ilustracja funkcji
+65|Prędkość, przeciążenie i zdarzenia
+66|Przebyte drogi.
+67|Spójrz jeszcze raz.
+68|Trasa, prędkość, wysokość i zdarzenia.
+69|Wróć do szczegółów podróży na osi czasu.
+70|Odtwarzanie trasy ze śledzeniem pozycji
+71|Prędkość, wysokość i statystyki
+72|Przewijaj oś czasu
+73|Trasa i oś odtwarzania
+74|Skup się na prowadzeniu.
+75|Szczegóły zostaw Gorilla.
+76|Przyjrzyj się bliżej.
+77|Pomoc dotycząca funkcji i ustawień
+78|Sprawdzaj kamery prędkości i czerwonego światła na mapie i odbieraj ostrzeżenia, gdy się zbliżasz. Dźwięki, komunikaty głosowe i wygląd dostosujesz w ustawieniach.
+79|Sugestie celu
+80|Gorilla sugeruje cele na podstawie odwiedzanych miejsc i schematów jazdy. Wyszukuj, wybieraj i zarządzaj celami, sprawdzaj trasę, odległość i szacowany czas jazdy.
+81|Znajdź parkometry w Hongkongu według dostępności i typu pojazdu, a potem uruchom nawigację. Dostępność zależy od otrzymanych danych i sytuacji na miejscu.
+82|Przewodnik wysadzania na lotnisku
+83|Wpisz numer lotu, aby zobaczyć ogólne wskazówki terminala i wysadzania według kodu linii oraz odległość trasy. Lokalizacje są przybliżone, nie są to informacje o lotach na żywo. Stosuj się do poleceń lotniska i linii.
+84|Zeskanuj lub wpisz tablicę, sprawdź ją i wyślij przypomnienie parkingowe. Powiąż własną tablicę i przeglądaj rozmowy. Funkcje online wymagają skonfigurowanej usługi społecznościowej.
+85|Aktywności na żywo i Dynamic Island
+86|Ważne informacje są widoczne w Aktywności na żywo, a na zgodnych iPhone’ach także w Dynamic Island. Dane parkowania, jazdy i celu zależą od aktualnego stanu.
+87|Połącz telemetrię Assetto Corsa w Windows i przeglądaj jazdę w Gorilla. Ustawienia sieci i gry znajdziesz w pomocy.
+88|Wygląd i dźwięk
+89|Wybierz wygląd, kolory, światło i styl cyfr. Wygląd może podążać za wschodem i zachodem słońca. Dźwięki i haptyka są regulowane.
+90|Historia, kopie i diagnostyka
+91|Zarządzaj zapisanymi miejscami, parkingami i wizytami. Eksportuj i przywracaj kopie aplikacji z ustawieniami, zdjęciami i podróżami. Diagnostyka może rejestrować baterię, stan termiczny, CPU i pamięć.
+92|Zainstaluj. Ruszaj.
+93|Dołącz do TestFlight
+94|Przez Apple TestFlight
+95|zainstaluj betę Gorilla na iOS.
+96|Wybierz uprawnienia
+97|Zezwól na lokalizację, zdjęcia i powiadomienia według potrzeb.
+98|Wybór należy do Ciebie.
+99|Rozpocznij podróż
+100|Sprawdzaj jazdę, zapisuj szczegóły parkowania
+101|i wracaj do przebytych dróg.
+102|Przed wyjazdem.
+103|Jak zainstalować Gorilla?
+104|Gorilla to publiczna beta iOS w TestFlight. Zainstaluj Apple TestFlight i otwórz link na tej stronie. Liczba miejsc i dostępne wersje są podane w TestFlight.
+105|Co zapisuje pamięć parkowania?
+106|Lokalizację, godzinę przyjazdu, poziom i stanowisko, a także zdjęcie i rozpoznany tekst ułatwiające odnalezienie auta.
+107|Jak działają parkometry?
+108|Sprawdź pobliskie parkometry w Hongkongu, wybierz miejsce i nawiguj. Przestrzegaj oznaczeń i rzeczywistych warunków.
+109|Co pokazuje odtwarzanie podróży?
+110|Odtwórz zarejestrowaną podróż z trasą, prędkością, wysokością, statystykami i zdarzeniami przyspieszania, hamowania oraz zakrętów.
+111|Czy można połączyć symulator wyścigowy?
+112|Połącz telemetrię Assetto Corsa w Windows, aby oglądać jazdę w Gorilla. Instrukcje konfiguracji są w pomocy.
+113|Czy mogę wybrać uprawnienia?
+114|Tak. Decydujesz o każdym uprawnieniu, a funkcje używają potrzebnego dostępu. Polityka prywatności wyjaśnia wykorzystanie danych.
+115|Masz inne pytanie?
+116|Skontaktuj się
+117|Zabierz Gorilla w następną podróż.
+118|Miejsce parkowania. Przebyte drogi.
+119|Miejsce na szczegóły każdej podróży.
+120|Beta TestFlight · Miejsca i wersje zależą od dostępności w TestFlight
+121|Prywatność
+122|Warunki
+123|Wszystkie projekty
+124|Gorilla Leading · Wróć do LucidTelos
+125|Nawigacja główna
+126|Nawigacja w stopce
+127|Poznaj funkcje Gorilla
+128|Gorilla u Twojego boku
+129|Scena poglądowa: czerwone koncepcyjne BMW na miejscu A18, strefa P1, poziom B2. Na słupie widnieje P1 i B2, na podłodze B2-A18.

@@ -517,6 +517,67 @@ struct MeterDetailOverlay: View {
     }
 }
 
+struct LPGStationDetailOverlay: View {
+    let station: LPGStation
+    let onClose: () -> Void
+    let onNavigate: () -> Void
+    var region: MeterPopupRegion = .full
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var copied = false
+
+    var body: some View {
+        let name = station.name(language: LanguageManager.languageCode)
+        MeterPopupContainer(region: region, onBackgroundTap: onClose) { _ in
+            VStack(alignment: .leading, spacing: 12) {
+                if station.dedicated {
+                    Label("專用加氣站", systemImage: "fuelpump.fill")
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(.yellow.opacity(0.24), in: Capsule())
+                }
+                Text(name)
+                    .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(station.address(language: LanguageManager.languageCode))
+                    .font(.subheadline).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let status = station.availability.title {
+                    Label(status, systemImage: "exclamationmark.circle")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                HStack(alignment: .center, spacing: 10) {
+                    Button {
+                        UIPasteboard.general.string = name
+                        withAnimation(.easeInOut(duration: 0.15)) { copied = true }
+                    } label: {
+                        MeterPopupActionLabel(title: String(localized: copied ? "名稱已複製" : "複製名稱"),
+                                              symbol: copied ? "checkmark" : "doc.on.doc")
+                    }
+                    .buttonStyle(.glass)
+                    .accessibilityIdentifier("lpgCopyName")
+                    Button(action: onNavigate) {
+                        MeterPopupActionLabel(title: String(localized: "導航"),
+                                              symbol: "arrow.triangle.turn.up.right.diamond.fill")
+                            .foregroundStyle(colorScheme == .dark ? Color.black : Color.white)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .disabled(!station.canNavigate)
+                    .accessibilityIdentifier("lpgNavigate")
+                }
+                .font(.subheadline.weight(.semibold))
+            }
+            .padding(20)
+            .frame(maxWidth: 420, alignment: .leading)
+            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24))
+            .modifier(MeterPopupAppearance())
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("lpgStationDetail")
+            .accessibilityAction(.escape, onClose)
+        }
+    }
+}
+
 struct MeterNoticeCapsule: View {
     let notice: MeterNotice
     let onCancel: () -> Void

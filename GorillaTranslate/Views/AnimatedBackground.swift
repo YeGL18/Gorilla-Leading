@@ -12,6 +12,8 @@ struct AnimatedBackground: View {
     var overlapGlowEnabled: Bool = true
     var customOrbColors: [(hex: String, opacity: Double)]? = nil
     var backgroundColorHex: String? = nil
+    var animatesOrbs = true
+    var playsTimeEntrance = false
     @AppStorage("orbCanvasDitherEnabled") private var canvasDitherEnabled = true
     @Environment(\.colorScheme) private var colorScheme
 
@@ -50,33 +52,46 @@ struct AnimatedBackground: View {
 
     var body: some View {
         if useTimeBasedOrb, let phaseManager = phaseManager {
-            TimeBasedOrbView(phaseManager: phaseManager, clock: clock, orbEnabled: orbEnabled, orbSizeMultiplier: orbSizeMultiplier)
+            TimeBasedOrbView(phaseManager: phaseManager, clock: clock, orbEnabled: orbEnabled,
+                             orbSizeMultiplier: orbSizeMultiplier, animatesOrbs: animatesOrbs,
+                             playsEntrance: playsTimeEntrance)
         } else {
             legacyOrbView
         }
     }
 
     private var legacyOrbView: some View {
-        GeometryReader { _ in
+        GeometryReader { geometry in
             let colors = orbColors
             let glowStrength = overlapGlowEnabled ? (isDark ? 1.6 : 1.05) : 1.0
             let fills = colors.map { Color(hex: $0.hex).opacity(min(1, $0.opacity * glowStrength) * (orbEnabled ? 1 : 0)) }
+            let coversPhone = orbEnabled && UIDevice.current.userInterfaceIdiom == .phone
+            let diagonal = hypot(geometry.size.width, geometry.size.height)
+            let multiplier = coversPhone ? max(orbSizeMultiplier, diagonal / 500) : orbSizeMultiplier
+            let base = gradientColors
+            // The blurred edges can still fade as the orbs move away from a corner.
+            // Keep the entire viewport tinted with the same palette underneath them.
+            let backdrop = coversPhone ? [
+                base[0].mix(with: Color(hex: colors[2].hex), by: 0.34),
+                base[0].mix(with: Color(hex: colors[1].hex), by: 0.28),
+                base[1].mix(with: Color(hex: colors[0].hex), by: 0.34)
+            ] : base
 
             ZStack {
                 LinearGradient(
-                    gradient: Gradient(colors: gradientColors),
+                    gradient: Gradient(colors: backdrop),
                     startPoint: .top,
                     endPoint: .bottom
                 )
                 .ignoresSafeArea()
 
-                ClockDrivenContent(clock: clock, running: orbEnabled) { elapsed in
+                ClockDrivenContent(clock: clock, running: orbEnabled && animatesOrbs) { elapsed in
                     if canvasDitherEnabled {
                         LegacyOrbCanvas(elapsed: elapsed, fills: fills,
-                                        multiplier: orbSizeMultiplier, mixing: overlapGlowEnabled)
+                                        multiplier: multiplier, mixing: overlapGlowEnabled)
                     } else {
                         LegacyOrbField(elapsed: elapsed, fills: fills,
-                                       multiplier: orbSizeMultiplier, mixing: overlapGlowEnabled)
+                                       multiplier: multiplier, mixing: overlapGlowEnabled)
                     }
                 }
             }

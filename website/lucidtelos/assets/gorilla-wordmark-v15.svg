@@ -1,0 +1,19 @@
+<svg class="closing-wordmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 387.7548 100.0000" width="387.7548" height="100.0000" style="--wordmark-width:3.029334" aria-hidden="true" focusable="false" data-sheen-width="387.7548" data-sheen-bandwidth="348.9793">
+  <defs>
+    <text id="gorilla-word-shape-v15" x="-1.8400" y="96.0800" font-size="128" font-weight="750" letter-spacing="-2.5600" style="font-family:inherit">Gorilla</text>
+    <mask id="gorilla-word-mask-v15" maskUnits="userSpaceOnUse" x="0" y="0" width="387.7548" height="100.0000" style="mask-type:alpha"><use href="#gorilla-word-shape-v15" fill="white"/></mask>
+    <linearGradient id="gorilla-word-light-v15" data-sheen-gradient="" gradientUnits="userSpaceOnUse" x1="-174.4896" y1="100.0000" x2="174.4896" y2="0" gradientTransform="translate(-348.9793 0)">
+      <stop offset="0" stop-color="#effff5" stop-opacity="0"/>
+      <stop offset=".12" stop-color="#effff5" stop-opacity=".02"/>
+      <stop offset=".26" stop-color="#effff5" stop-opacity=".12"/>
+      <stop offset=".4" stop-color="#effff5" stop-opacity=".42"/>
+      <stop offset=".5" stop-color="#effff5" stop-opacity=".7"/>
+      <stop offset=".6" stop-color="#effff5" stop-opacity=".42"/>
+      <stop offset=".74" stop-color="#effff5" stop-opacity=".12"/>
+      <stop offset=".88" stop-color="#effff5" stop-opacity=".02"/>
+      <stop offset="1" stop-color="#effff5" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <use href="#gorilla-word-shape-v15" fill="#42604b"/>
+  <g mask="url(#gorilla-word-mask-v15)"><rect data-sheen-band="" width="387.7548" height="100.0000" fill="url(#gorilla-word-light-v15)" opacity="0"/></g>
+</svg>

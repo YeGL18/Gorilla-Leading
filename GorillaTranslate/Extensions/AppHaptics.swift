@@ -6,6 +6,9 @@ import MapKit
 enum AppHaptics {
     static let preferenceKey = "interactionHapticsEnabled"
     private static var lastFeedback = -Double.infinity
+    private static let tapFeedback = UIImpactFeedbackGenerator(style: .medium)
+    private static let selectionFeedback = UISelectionFeedbackGenerator()
+    private static let longPressFeedback = UIImpactFeedbackGenerator(style: .rigid)
     enum Kind { case tap, selection, longPress }
 
     static func enabled(in defaults: UserDefaults = .standard) -> Bool {
@@ -17,9 +20,9 @@ enum AppHaptics {
         guard enabled(), now - lastFeedback >= 0.12 else { return }
         lastFeedback = now
         switch kind {
-        case .tap: UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.55)
-        case .selection: UISelectionFeedbackGenerator().selectionChanged()
-        case .longPress: UIImpactFeedbackGenerator(style: .medium).impactOccurred(intensity: 0.7)
+        case .tap: tapFeedback.impactOccurred()
+        case .selection: selectionFeedback.selectionChanged()
+        case .longPress: longPressFeedback.impactOccurred()
         }
     }
 }

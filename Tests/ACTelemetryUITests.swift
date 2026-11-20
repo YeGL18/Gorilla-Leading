@@ -74,7 +74,7 @@ final class ACTelemetryUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["speedDigits"].label, "42")
     }
 
-    func testRestoredGForceParallaxFitsCards() {
+    func testRestoredGForceParallaxPreferenceKeepsSpeedCentered() {
         let app = XCUIApplication()
         XCUIDevice.shared.orientation = .portrait
         app.launchArguments = ["--gforce"]
@@ -88,16 +88,11 @@ final class ACTelemetryUITests: XCTestCase {
                 XCUIDevice.shared.orientation = .landscapeLeft
                 waitForLandscape(app)
             }
-            assertCards(app, horizontal: landscape, centeredSpeed: false)
             let digits = app.staticTexts["speedDigits"]
             let unit = app.staticTexts["speedUnit"]
-            let card = app.descendants(matching: .any)["speedCenterCard"].firstMatch
             XCTAssertEqual(digits.label, "123")
-            XCTAssertTrue(card.frame.contains(digits.frame))
-            XCTAssertLessThanOrEqual(digits.frame.maxY, unit.frame.minY)
-            XCTAssertGreaterThan(abs(digits.frame.midX - unit.frame.midX), 5)
-            XCTAssertLessThan(abs(digits.frame.midX - unit.frame.midX), 40)
-            capture(app, landscape ? "Restored G Parallax Landscape" : "Restored G Parallax Portrait")
+            XCTAssertEqual(digits.frame.midX, unit.frame.midX, accuracy: 4)
+            XCTAssertGreaterThanOrEqual(unit.frame.minY, digits.frame.maxY - 1)
         }
         XCUIDevice.shared.orientation = .portrait
     }
@@ -307,7 +302,7 @@ final class ACTelemetryUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    private func assertCards(_ app: XCUIApplication, horizontal: Bool, centeredSpeed: Bool = true) {
+    private func assertCards(_ app: XCUIApplication, horizontal: Bool) {
         let cards = ["currentActionCard", "speedCenterCard", "gForceCircleCard"].map {
             app.descendants(matching: .any)[$0].firstMatch
         }
@@ -330,10 +325,8 @@ final class ACTelemetryUITests: XCTestCase {
         XCTAssertFalse(cards[1].frame.intersects(cards[2].frame))
         let speed = app.staticTexts["speedDigits"].frame
         let unit = app.staticTexts["speedUnit"].frame
-        if centeredSpeed {
-            XCTAssertEqual(speed.midX, cards[1].frame.midX, accuracy: 4)
-            XCTAssertEqual(speed.midX, unit.midX, accuracy: 4)
-        }
+        XCTAssertEqual(speed.midX, cards[1].frame.midX, accuracy: 4)
+        XCTAssertEqual(speed.midX, unit.midX, accuracy: 4)
         XCTAssertEqual(unit.midX, cards[1].frame.midX, accuracy: 4)
         XCTAssertGreaterThanOrEqual(unit.minY, speed.maxY - 1)
     }

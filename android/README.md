@@ -1,4 +1,30 @@
-# Gorilla Leading Android parking trial
+# Gorilla Leading for Android
+
+The latest Gorilla Leading build for Android 15+ is `dist/GorillaLeading-0.10-android.apk`.
+Version 0.9 remains available at `dist/GorillaLeading-0.9-android.apk`.
+Version 0.8 remains available at `dist/GorillaLeading-0.8-android.apk`.
+Version 0.7 remains available at `dist/GorillaLeading-Android.apk`.
+Earlier milestones are available as `dist/GorillaLeading-stage1.apk`,
+`dist/GorillaLeading-stage2.apk`, and `dist/GorillaLeading-stage3.apk`.
+The [porting inventory and test results](PORTING.md) cover the iOS reference, Android
+platform differences, backup compatibility, and device verification.
+
+## Google Maps basemap
+
+The app uses the native Google Maps SDK for the home map and trip replay when the
+build is configured with a valid key and Google Play services is available. The
+home map supports Google standard and hybrid satellite basemaps. The existing
+OpenStreetMap and Lands Department maps are available while Google Maps is
+loading and on devices or builds where the SDK cannot load.
+
+Enable Maps SDK for Android on a billing-enabled Google Cloud project. Restrict
+the key to the Maps SDK for Android, `com.gorilla.leading`, and the SHA-1 of the
+APK signing certificate. Run `./gradlew signingReport` to check the fingerprint
+for the intended build variant. Set `GORILLA_MAPS_API_KEY` in the local build
+environment or `googleMapsApiKey` in the user-level Gradle properties before
+running `./gradlew assembleDebug`.
+
+## Parking trial reference
 
 Native Android 15+ (minSdk 35) client for the shared parking-community backend. This is a
 parking-only trial, not a port of all iOS driving/navigation functionality.

@@ -1,0 +1,130 @@
+0|Gorilla Leading · Ghi nhớ từng hành trình.
+1|Chuyển đến nội dung
+2|Khám phá
+3|Trợ giúp
+4|Tham gia beta
+5|Ghi nhớ từng hành trình.
+6|Đỗ xe, cảnh báo camera và dự đoán điểm đến.
+7|Chi tiết mỗi chuyến đi, cùng một nơi.
+8|Tham gia beta iOS
+9|iOS · Có trên TestFlight
+10|Khám phá mọi tính năng
+11|Từ khởi hành đến đỗ xe.
+12|Tất cả trong một cái nhìn.
+13|Chọn tính năng để tìm hiểu.
+14|Ghi nhớ chỗ đỗ
+15|Vị trí, tầng và ô đỗ. Ghi nhớ cùng nhau.
+16|Cảnh báo camera
+17|Camera tốc độ và vượt đèn đỏ.
+18|Dự đoán điểm đến
+19|Điểm tiếp theo dựa trên nơi thường ghé.
+20|Đồng hồ đỗ xe Hồng Kông
+21|Ô trống gần bạn trong nháy mắt.
+22|Thông tin lái xe
+23|Tốc độ, lực G và sự kiện lái xe.
+24|Xem lại hành trình
+25|Phát tuyến đường trên dòng thời gian.
+26|Đưa khách ra sân bay
+27|Hướng dẫn trả khách theo hãng bay.
+28|Cộng đồng đỗ xe
+29|Quét biển số để thông báo cho tài xế.
+30|Hoạt động trực tiếp
+31|Trên Màn hình khóa và Dynamic Island.
+32|Dữ liệu từ xa trò chơi
+33|Kết nối đua xe trên Windows.
+34|Ngày và đêm
+35|Màu sắc, âm thanh và phản hồi xúc giác.
+36|Công cụ dữ liệu
+37|Lịch sử, sao lưu và chẩn đoán thiết bị.
+38|Mọi chi tiết nhỏ.
+39|Một nơi để ghi nhớ.
+40|Lưu chỗ đỗ trước khi rời xe.
+41|Xem thông tin ngay khi lái xe.
+42|Xem lại sau chuyến đi.
+43|Đỗ xe xong.
+44|Không cần bận tâm chi tiết.
+45|Đến lúc nào? Tầng nào, ô nào?
+46|Lưu vị trí và ảnh để quay lại.
+47|Lưu vị trí, tầng và ô đỗ
+48|Ghi lại giờ đỗ xe
+49|Ảnh và nhận dạng văn bản
+50|Cảnh minh họa tính năng
+51|Vào 12:40 · Khu P1 · Tầng B2 · Ô A18
+52|Thông tin lái xe của bạn.
+53|Rõ ràng ngay trước mắt.
+54|Tốc độ, lực G và sự kiện trực tiếp.
+55|Trong giao diện phù hợp sở thích.
+56|Tốc độ và lực G
+57|Tăng tốc, phanh và vào cua
+58|Cảnh báo camera giao thông gần đó
+59|Tốc độ
+60|Lực G
+61|Tăng tốc
+62|Phanh
+63|Rẽ
+64|Sơ đồ tính năng
+65|Tốc độ, lực G và sự kiện
+66|Những con đường đã qua.
+67|Nhìn lại lần nữa.
+68|Tuyến đường, tốc độ, độ cao và sự kiện.
+69|Theo dòng thời gian xem lại hành trình.
+70|Phát tuyến đường theo vị trí
+71|Tốc độ, độ cao và thống kê
+72|Tua theo dòng thời gian
+73|Tuyến đường và dòng thời gian phát
+74|Tập trung lái xe.
+75|Để Gorilla lo chi tiết.
+76|Tìm hiểu sâu hơn.
+77|Trợ giúp tính năng và cài đặt
+78|Xem camera tốc độ và đèn đỏ trên bản đồ, nhận cảnh báo khi đến gần. Chỉnh âm thanh, lời nhắc và cách hiển thị trong Cài đặt.
+79|Dự đoán điểm đến
+80|Gorilla gợi ý điểm đến từ nơi thường ghé và thói quen di chuyển. Tìm, chọn và quản lý điểm đến rồi xem tuyến đường, khoảng cách và thời gian dự kiến.
+81|Tìm đồng hồ đỗ xe Hồng Kông theo chỗ trống và loại xe, rồi dẫn đường đến đó. Tình trạng trống phụ thuộc dữ liệu nhận được và thực tế tại chỗ.
+82|Hướng dẫn trả khách sân bay
+83|Nhập số chuyến bay để xem hướng dẫn chung về nhà ga và trả khách theo mã hãng, cùng khoảng cách tuyến đường. Vị trí chỉ gần đúng, không phải thông tin chuyến bay trực tiếp. Hãy theo chỉ dẫn của sân bay và hãng bay trong ngày.
+84|Quét hoặc nhập biển số, xác minh rồi gửi nhắc nhở đỗ xe. Liên kết biển số của bạn và xem hội thoại. Tính năng trực tuyến cần dịch vụ cộng đồng đã cấu hình.
+85|Hoạt động trực tiếp và Dynamic Island
+86|Xem thông tin quan trọng trong Hoạt động trực tiếp và Dynamic Island trên iPhone hỗ trợ. Thông tin đỗ xe, lái xe và điểm đến theo trạng thái hiện tại.
+87|Kết nối dữ liệu Assetto Corsa trên Windows và xem thông tin lái xe trong Gorilla. Xem Trợ giúp để cài đặt mạng và trò chơi.
+88|Giao diện và âm thanh
+89|Chọn giao diện, màu, ánh sáng và kiểu chữ số. Giao diện có thể thay đổi theo bình minh, hoàng hôn. Âm báo và phản hồi xúc giác có thể điều chỉnh.
+90|Lịch sử, sao lưu và chẩn đoán
+91|Quản lý địa điểm, chỗ đỗ và lượt ghé đã lưu. Xuất và khôi phục sao lưu ứng dụng gồm cài đặt, ảnh và hành trình. Kiểm tra hiệu năng có thể ghi pin, trạng thái nhiệt, CPU và bộ nhớ.
+92|Cài đặt. Rồi lên đường.
+93|Tham gia TestFlight
+94|Qua Apple TestFlight,
+95|cài beta Gorilla cho iOS.
+96|Chọn quyền truy cập
+97|Cho phép vị trí, ảnh và thông báo khi cần.
+98|Bạn là người quyết định.
+99|Bắt đầu hành trình
+100|Xem thông tin lái xe, lưu chi tiết đỗ xe,
+101|và xem lại những con đường đã qua.
+102|Trước khi khởi hành.
+103|Cài Gorilla như thế nào?
+104|Gorilla có bản beta công khai iOS qua TestFlight. Cài Apple TestFlight rồi mở liên kết beta trên trang này. Số chỗ và phiên bản có trong TestFlight.
+105|Ghi nhớ chỗ đỗ lưu gì?
+106|Vị trí, giờ vào, tầng và ô đỗ, cùng ảnh và nhận dạng văn bản giúp tìm xe.
+107|Dùng đồng hồ đỗ xe thế nào?
+108|Xem đồng hồ Hồng Kông gần bạn, chọn vị trí rồi dẫn đường đến. Tuân theo biển báo và điều kiện thực tế.
+109|Xem lại hành trình hiển thị gì?
+110|Phát hành trình đã ghi với tuyến đường, tốc độ, độ cao, thống kê và các sự kiện tăng tốc, phanh, vào cua.
+111|Có thể kết nối mô phỏng đua xe không?
+112|Kết nối dữ liệu Assetto Corsa trên Windows để xem lái xe trong Gorilla. Hướng dẫn cài đặt có trong Trợ giúp.
+113|Tôi có thể tự chọn quyền không?
+114|Có. Bạn kiểm soát từng quyền và tính năng dùng quyền cần thiết. Đọc chính sách riêng tư để hiểu cách dùng dữ liệu.
+115|Bạn còn câu hỏi khác?
+116|Liên hệ
+117|Mang Gorilla theo chuyến đi tới.
+118|Nơi bạn đỗ. Những con đường đã qua.
+119|Nơi lưu chi tiết mọi hành trình.
+120|Beta TestFlight · Số chỗ và phiên bản tùy tình trạng trên TestFlight
+121|Riêng tư
+122|Điều khoản
+123|Mọi sản phẩm
+124|Gorilla Leading · Về LucidTelos
+125|Điều hướng chính
+126|Điều hướng cuối trang
+127|Khám phá tính năng Gorilla
+128|Gorilla bên bạn
+129|Cảnh đỗ xe minh họa: xe BMW ý tưởng màu đỏ ở ô A18, khu P1, tầng B2. Cột ghi P1 và B2; sàn ghi B2-A18.

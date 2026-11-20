@@ -6,16 +6,18 @@ def section(source, first, last)
   source[start...finish]
 end
 native = section(source, 'struct NativeVisitEvent:', '// MARK: - Kalman')
+place_name = section(source, 'enum VisitPlaceName {', '/// Preserve native arrival')
 record = section(source, '    struct VisitRecord:', '    @Published var speed:')
 queue = section(source, '    private var historyPrepared =', '    func startLocationServicesIfNeeded()')
 queue.gsub!('private ', '')
 queue.sub!(/var pendingVisitURL: URL \{.*?\n    \}/m, 'var pendingVisitURL: URL { fixtureRoot.appendingPathComponent("pending-native-visits.json") }')
 queue.sub!('.completeFileProtectionUntilFirstUserAuthentication', '')
 queue.sub!('options: [.atomic, ]', 'options: [.atomic]')
-apply = section(source, '    @discardableResult\n'.gsub('\\n', "\n") + '    private func applyVisitEvent(', '    private func geocodeVisit(').gsub('private ', '')
+apply = section(source, '    @discardableResult\n'.gsub('\\n', "\n") + '    private func applyVisitEvent(', '    private let visitGeocoder').gsub('private ', '')
 fixture = <<~SWIFT
   import Foundation
   import CoreLocation
+  #{place_name}
   #{native}
   final class UIApplication {
     static let shared = UIApplication()
@@ -43,7 +45,10 @@ fixture = <<~SWIFT
     var motionHistoryAttemptAt: Date?
     var hydrationCalls = 0
     var geocoded = 0
+    var canRecordTravel = true
+    var recordingResumedAt: Date?
     init(root: URL) { fixtureRoot = root }
+    func applyBackgroundRecordingPreference() {}
     func loadVisits() {
       hydrationCalls += 1
       if let data = try? Data(contentsOf: fixtureRoot.appendingPathComponent("visits.json")) {

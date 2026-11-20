@@ -36,8 +36,13 @@ Dir.mktmpdir('gorilla-replay-completion-') do |root|
     }
     final class CADisplayLink {
         var timestamp: Double = 0
+        var duration: Double = 1 / 120
+        var targetTimestamp: Double { timestamp + duration }
+        var preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
         func invalidate() {}
     }
+    struct CAFrameRateRange { let minimum: Float; let maximum: Float; let preferred: Float }
+    enum AnimationDiagnostics { static var callback: ((String, Double, Double) -> Void)? }
     #{motion}
     #{transport}
     final class DetailHarness {
@@ -63,6 +68,16 @@ Dir.mktmpdir('gorilla-replay-completion-') do |root|
     let end = start.addingTimeInterval(0.1)
     let transport = ReplayTransport()
     let display = CADisplayLink()
+    let backgroundTransport = ReplayTransport()
+    backgroundTransport.configure(start: start, end: start.addingTimeInterval(60), sampleCount: 60)
+    backgroundTransport.showsReadouts = false
+    backgroundTransport.play(true, rate: 8)
+    backgroundTransport.frame(display)
+    precondition(backgroundTransport.currentDate > start && backgroundTransport.selection == start)
+    precondition(backgroundTransport.readouts.selection == start)
+    backgroundTransport.showsReadouts = true
+    precondition(backgroundTransport.selection == backgroundTransport.currentDate)
+    precondition(backgroundTransport.readouts.selection == backgroundTransport.currentDate)
     var completions = 0
     transport.onPlaybackEnded = { completions += 1 }
     transport.configure(start: start, end: end, sampleCount: 2)

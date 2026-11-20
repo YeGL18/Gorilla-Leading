@@ -38,7 +38,7 @@ SWIFT
 project = Xcodeproj::Project.new("#{root}/OnboardingChecks.xcodeproj")
 app = project.new_target(:application, 'OnboardingChecks', :ios, '26.0')
 tests = project.new_target(:ui_test_bundle, 'OnboardingUITests', :ios, '26.0')
-["#{root}/Fixture.swift", "#{repo}/GorillaTranslate/Views/GorillaOnboardingView.swift", "#{repo}/GorillaTranslate/Views/GorillaPageView.swift", "#{repo}/GorillaTranslate/Extensions/ColorExtension.swift", "#{repo}/GorillaTranslate/Models/TrafficCamera.swift"].each do |file|
+["#{root}/Fixture.swift", "#{repo}/GorillaTranslate/Views/GorillaOnboardingView.swift", "#{repo}/GorillaTranslate/Views/GorillaPageView.swift", "#{repo}/GorillaTranslate/Extensions/ColorExtension.swift", "#{repo}/GorillaTranslate/Models/TrafficCamera.swift", "#{repo}/GorillaTranslate/Models/LPGStation.swift"].each do |file|
   app.source_build_phase.add_file_reference(project.main_group.new_file(file))
 end
 app.resources_build_phase.add_file_reference(project.main_group.new_file("#{repo}/GorillaTranslate/Assets.xcassets"))

@@ -1,0 +1,10 @@
+{
+  "id": "D0040001-0000-4000-8000-000000000001",
+  "name": "示範 · 圓方停車場",
+  "label": "圓方停車場",
+  "latitude": 22.303952,
+  "longitude": 114.161569,
+  "coordinateMeaning": "ELEMENTS public site map coordinate; demonstration POI, not a verified vehicle entrance or available parking bay",
+  "source": "https://www.elementshk.com/tch/elements/location/parking",
+  "sourceMapLink": "https://maps.google.com/?q=22.303952%2C114.161569"
+}

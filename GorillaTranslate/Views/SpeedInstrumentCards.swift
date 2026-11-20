@@ -136,19 +136,24 @@ private struct InstrumentBackdropBlur: UIViewRepresentable {
 
 private struct InstrumentGlass: ViewModifier {
     @AppStorage("capsuleDarkGlassEnabled") private var darkGlassEnabled = true
+    @AppStorage("colorGroupMode") private var colorGroupRaw = -1
 
     func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
-                InstrumentBackdropBlur(dark: darkGlassEnabled)
-                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                    .glassEffect(.clear.tint(darkGlassEnabled ? .black.opacity(0.03) : .clear),
-                                 in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                if colorGroupRaw == GorillaColorGroup.fMode.rawValue {
+                    Color.clear.fModePanel(in: shape)
+                } else {
+                    InstrumentBackdropBlur(dark: darkGlassEnabled)
+                        .clipShape(shape)
+                        .glassEffect(.clear.tint(darkGlassEnabled ? .black.opacity(0.03) : .clear), in: shape)
+                }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .clipShape(shape)
             .accessibilityElement(children: .contain)
-            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .contentShape(shape)
             .onTapGesture { }
     }
 }

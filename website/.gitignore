@@ -1,0 +1,14 @@
+gorilla-source/
+lucidtelos/dist/
+lucidtelos/generated-assets.mjs
+lucidtelos/.wrangler/
+lucidtelos/publication/
+
+# Local renders, review exports and downloaded comparison snapshots
+lucidtelos/preview/
+lucidtelos/review*-dist/
+lucidtelos/standalone-dist/
+lucidtelos/tooling/archive-v*/
+lucidtelos/tooling/live-v17-before/
+lucidtelos/tooling/v17-before-polish/
+lucidtelos/tooling/v17-before-motion-polish/

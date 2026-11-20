@@ -17,8 +17,12 @@ struct SettingsView: View {
     @AppStorage("highFrequencyTracking") var highFrequencyTracking: Bool = true
     @AppStorage("mapTrackingAnimation") var mapTrackingAnimation: Int = 1
     @AppStorage("speedBlurEnabled") private var speedBlurEnabled: Bool = true
-    @AppStorage("speedParallaxEnabled") private var speedParallaxEnabled: Bool = true
     @AppStorage("speedNumberHidden") private var speedNumberHidden: Bool = false
+    @AppStorage(GorillaActivityManager.enabledKey) private var liveActivitiesEnabled = true
+    @AppStorage(LocationManager.backgroundRecordingKey) private var backgroundRecordingEnabled = true
+    @AppStorage("acAutoConnectEnabled") private var acTelemetryEnabled = false
+    @AppStorage("acComputerHost") private var acComputerHost = ""
+    @State private var showingACConnection = false
     @AppStorage("orbMasterEnabled") var orbMasterEnabled: Bool = true
     @AppStorage("orbCapsule") var orbCapsule: Bool = false
     @AppStorage("orbExpanded") var orbExpanded: Bool = false
@@ -83,6 +87,8 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
+                recordingSettings
+
                 // ── 車藍牙：認住「我嘅車」 ──
                 Section {
                     DisclosureGroup("我嘅車藍牙") {
@@ -170,6 +176,12 @@ struct SettingsView: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
+                    NavigationLink {
+                        DestinationPredictionSettingsView()
+                    } label: {
+                        Label("目的地預測", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                    }
+                    .accessibilityIdentifier("destinationPredictionSettings")
                 }
 
                 // ── 3. 外觀 ──
@@ -181,10 +193,12 @@ struct SettingsView: View {
                         Text(String(localized: "Dark")).tag(1)
                         Text(String(localized: "Light")).tag(2)
                     }
+                    .disabled(colorGroup == .fMode)
                     Picker(String(localized: "玻璃樣式"), selection: $capsuleDarkGlassEnabled) {
                         Text(String(localized: "透明")).tag(false)
                         Text(String(localized: "深色玻璃")).tag(true)
                     }
+                    .disabled(colorGroup == .fMode)
                     Picker(String(localized: "膠囊動畫"), selection: $capsuleAnimationStyle) {
                         Text(String(localized: "標準")).tag(0)
                         Text(String(localized: "提升縮放")).tag(1)
@@ -320,6 +334,25 @@ struct SettingsView: View {
 
                 MeterSettingsSection()
 
+                Section {
+                    Toggle(isOn: $acTelemetryEnabled) {
+                        Label("Assetto Corsa", systemImage: "desktopcomputer")
+                    }
+                    .accessibilityIdentifier("acTelemetrySettingsSwitch")
+                    if acTelemetryEnabled {
+                        Button { showingACConnection = true } label: {
+                            LabeledContent("連線設定", value: acComputerHost.isEmpty ? String(localized: "IP 地址") : acComputerHost)
+                        }
+                        .sheet(isPresented: $showingACConnection) {
+                            ACConnectionSheet(host: $acComputerHost, gameMode: acTelemetryEnabled,
+                                              connect: { acTelemetryEnabled = true }, useGPS: { acTelemetryEnabled = false })
+                                .presentationDetents([.medium, .large])
+                        }
+                    }
+                } header: {
+                    Text("遊戲遙測")
+                }
+
                 // ── 6.5 時速顯示效果 ──
                 Section {
                     DisclosureGroup("時速顯示效果") {
@@ -327,13 +360,10 @@ struct SettingsView: View {
                     Toggle(isOn: $speedBlurEnabled) {
                         Label(String(localized: "時速模糊光暈"), systemImage: "aqi.medium")
                     }
-                    Toggle(isOn: $speedParallaxEnabled) {
-                        Label(String(localized: "時速陀螺儀動畫"), systemImage: "gyroscope")
-                    }
                     Toggle(isOn: $speedNumberHidden) {
                         Label(String(localized: "隱藏時速數字"), systemImage: "eye.slash")
                     }
-                    Text("模糊光暈：時速數字底下嘅模糊發光層。\n陀螺儀動畫：傾斜手機或加速時數字會跟隨擺動。\n隱藏時速數字：連單位一齊隱藏，其他顯示照舊。")
+                    Text("模糊光暈：時速數字底下嘅模糊發光層。\n隱藏時速數字：連單位一齊隱藏，其他顯示照舊。")
                         .font(.caption).foregroundStyle(.secondary)
                     }
                     .listRowBackground(Color(uiColor: .secondarySystemGroupedBackground))
@@ -405,6 +435,23 @@ struct SettingsView: View {
                 appGroup?.synchronize()
             }
         }
+    }
+
+    @ViewBuilder
+    private var recordingSettings: some View {
+        Section {
+            Toggle("Live Activities", isOn: $liveActivitiesEnabled)
+                .accessibilityIdentifier("gorillaLiveActivities")
+        } footer: {
+            Text("Show your current driving or parking status on the Lock Screen and Dynamic Island.")
+        }
+        Section {
+            Toggle("Background Recording", isOn: $backgroundRecordingEnabled)
+                .accessibilityIdentifier("gorillaBackgroundRecording")
+        } footer: {
+            Text("Record location, visits, movement and parking floor changes while the app is in the background. When off, automatic recording resumes when you reopen the app.")
+        }
+        TripRecordingSettingsSection()
     }
 
     private var orbEffectsPage: some View {
@@ -2581,6 +2628,7 @@ struct GorillaColorGroupPicker: View {
     @AppStorage("colorGroupMode") private var raw = -1
     @AppStorage("darkKnightMode") private var legacyDarkKnight = false
     @AppStorage("useTimeBasedOrb") private var legacyTimeBased = false
+    private let order: [GorillaColorGroup] = [.normal, .timeBased, .darkKnight, .m3Concept, .fMode]
     private var selection: Binding<Int> {
         Binding(get: { GorillaColorGroup.resolve(raw: raw, legacyDarkKnight: legacyDarkKnight,
                                                 legacyTimeBased: legacyTimeBased).rawValue },
@@ -2593,7 +2641,7 @@ struct GorillaColorGroupPicker: View {
 
     var body: some View {
         Picker("Visual Theme", selection: selection) {
-            ForEach([GorillaColorGroup.normal, .timeBased, .darkKnight, .m3Concept], id: \.rawValue) { group in
+            ForEach(order, id: \.rawValue) { group in
                 Text(LocalizedStringKey(group.titleKey)).tag(group.rawValue)
             }
         }
@@ -2608,6 +2656,17 @@ struct GorillaColorGroupPicker: View {
                         .accessibilityLabel("#" + hex)
                 }
             }.accessibilityIdentifier("m3Palette")
+        } else if selection.wrappedValue == GorillaColorGroup.fMode.rawValue {
+            HStack(spacing: 12) {
+                ForEach([FModePalette.blackHex, FModePalette.orangeHex, FModePalette.amberHex,
+                         FModePalette.needleHex, FModePalette.readyHex], id: \.self) { hex in
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(Color(hex: hex))
+                        .frame(width: 28, height: 28)
+                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(hex: FModePalette.orangeHex).opacity(0.45)))
+                        .accessibilityLabel("#" + hex)
+                }
+            }.accessibilityIdentifier("fModePalette")
         }
     }
 }
@@ -2642,8 +2701,7 @@ struct VisitRecordingSettingsView: View {
                     Text("90 days").tag(90)
                     Text("1 year").tag(365)
                 }
-                LabeledContent("Match Rule", value: String(localized: "Nearest Active Place"))
-            } header: { Text("Active Places") } footer: {
+            } header: { Text("Match Rule") } footer: {
                 Text("A new place becomes active after a qualifying stay. Future visits match the nearest active place within its radius; inactive places do not match.")
             }
             Section {
@@ -2761,7 +2819,10 @@ struct VisitRecordsTestView: View {
         .navigationTitle(LocalizedStringKey(showRawRecords ? "Raw Visit Events" : "到訪記錄"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { timelineNow = .now; rebuildTimeline() }
-        .onReceive(locationManager.$visits) { rebuildTimeline($0) }
+        .onReceive(locationManager.$visits) {
+            timelineNow = .now
+            rebuildTimeline($0)
+        }
         .onChange(of: timelineRules) { _, _ in rebuildTimeline() }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }

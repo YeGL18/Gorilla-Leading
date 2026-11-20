@@ -144,6 +144,10 @@ private struct WindowBoundsReader: UIViewRepresentable {
 enum GorillaGlassStyle {
     static let blackTintOpacity = 0.55
 
+    static func addressGlass(tint: Color, interactive: Bool = false) -> Glass {
+        .regular.tint(tint).interactive(interactive)
+    }
+
     // 玻璃樣式完全跟用戶設定；任何色組模式（包括黑武士／M3 Concept）都可以自由切換深色玻璃／透明。
     static func usesDarkGlass(preferredDark: Bool) -> Bool {
         preferredDark
@@ -160,13 +164,15 @@ private struct GorillaCapsuleGlass: ViewModifier {
     }
 
     func body(content: Content) -> some View {
+        let fMode = colorGroupRaw == GorillaColorGroup.fMode.rawValue
         content
-            .glassEffect(.regular.tint(colorGroupRaw == GorillaColorGroup.m3Concept.rawValue
-                ? Color(hex: M3ConceptPalette.gray).opacity(0.25) : .clear), in: .rect(cornerRadius: cornerRadius))
-            .foregroundStyle(usesDarkGlass
+            .gorillaControlSurface(in: RoundedRectangle(cornerRadius: cornerRadius), fMode: fMode,
+                glass: GorillaGlassStyle.addressGlass(tint: colorGroupRaw == GorillaColorGroup.m3Concept.rawValue
+                    ? Color(hex: M3ConceptPalette.gray).opacity(0.25) : .clear))
+            .foregroundStyle(fMode ? FModePalette.ink : usesDarkGlass
                 ? (colorGroupRaw == GorillaColorGroup.m3Concept.rawValue ? Color(hex: M3ConceptPalette.paper) : Color.white)
                 : Color.primary)
-            .environment(\.colorScheme, usesDarkGlass ? .dark : colorScheme)
+            .environment(\.colorScheme, fMode || usesDarkGlass ? .dark : colorScheme)
     }
 }
 
@@ -196,6 +202,7 @@ struct GorillaMapControlAppearance: ViewModifier {
 private struct GorillaTabBarStyle: ViewModifier {
     @AppStorage("capsuleDarkGlassEnabled") private var darkGlassEnabled = true
     @Environment(\.colorScheme) private var colorScheme
+    var fMode = false
     private var usesDarkGlass: Bool {
         GorillaGlassStyle.usesDarkGlass(preferredDark: darkGlassEnabled)
     }
@@ -203,8 +210,9 @@ private struct GorillaTabBarStyle: ViewModifier {
     func body(content: Content) -> some View {
         content
             // Style the bar only; its content keeps the app's appearance and accent.
-            .toolbarColorScheme(usesDarkGlass ? .dark : colorScheme, for: .tabBar)
-            .toolbarBackground(usesDarkGlass ? Color.black.opacity(GorillaGlassStyle.blackTintOpacity) : .clear, for: .tabBar)
+            .toolbarColorScheme(fMode || usesDarkGlass ? .dark : colorScheme, for: .tabBar)
+            .toolbarBackground(fMode ? FModePalette.panel
+                : usesDarkGlass ? Color.black.opacity(GorillaGlassStyle.blackTintOpacity) : .clear, for: .tabBar)
     }
 }
 
@@ -613,14 +621,48 @@ struct ParkingPointEditControl: View {
     }
 }
 
-struct AddressCapsuleDragGeometry {
-    static func height(expanded: Bool, direction: Int, offset: CGFloat) -> CGFloat {
-        let distance = max(0, offset)
-        if direction == -1 {
-            return expanded ? 182 + min(distance, 120) * 0.18 : 44 + min(distance, 138)
+private struct AddressCapsuleTapPulse: ViewModifier {
+    let trigger: Int
+
+    func body(content: Content) -> some View {
+        content.keyframeAnimator(initialValue: CGFloat(1), trigger: trigger) { capsule, scale in
+            capsule.scaleEffect(scale)
+        } keyframes: { _ in
+            SpringKeyframe(1.08, duration: 0.15, spring: Spring(response: 0.20, dampingRatio: 0.60))
+            SpringKeyframe(1, duration: 0.38, spring: Spring(response: 0.30, dampingRatio: 0.72))
         }
-        if expanded && direction == 1 { return 182 - min(distance, 138) }
-        return expanded ? 182 : 44
+    }
+}
+
+struct AddressCapsuleDragGeometry {
+    static let compactHeight: CGFloat = 44
+    static let expandedHeight: CGFloat = 182
+
+    static func height(fromExpanded expanded: Bool, upwardDrag: CGFloat) -> CGFloat {
+        let requested = (expanded ? expandedHeight : compactHeight) + upwardDrag
+        return layoutHeight(for: requested)
+            + rubberBand(requested - expandedHeight, limit: 15)
+            - rubberBand(compactHeight - requested, limit: compactHeight / 6)
+    }
+
+    static func layoutHeight(for height: CGFloat) -> CGFloat {
+        min(expandedHeight, max(compactHeight, height))
+    }
+
+    private static func rubberBand(_ excess: CGFloat, limit: CGFloat) -> CGFloat {
+        // Ease into resistance so the wide, shallow compact face doesn't suddenly pinch.
+        let distance = max(0, excess) * 0.30
+        return limit * distance / (limit + distance)
+    }
+
+    static func expansion(at height: CGFloat) -> CGFloat {
+        min(1, max(0, (height - compactHeight) / (expandedHeight - compactHeight)))
+    }
+
+    static func commitsSwipe(distance: CGFloat, projected: CGFloat) -> Bool {
+        let threshold: CGFloat = 50
+        return (distance >= threshold && projected > threshold / 2)
+            || (distance >= 20 && projected - distance > 75)
     }
 }
 
@@ -852,10 +894,8 @@ struct DestinationSearchMenuItems: View {
 }
 
 struct ContentView: View {
-    private struct CapsuleDragState: Equatable {
-        var mode: Int = 0
-        var offset: CGFloat = 0
-        var active: Bool = false
+    private enum CapsuleSwipe: Equatable {
+        case resize, hideFloor, ignored
     }
     
     private struct BlurSlideModifier: ViewModifier {
@@ -887,9 +927,12 @@ struct ContentView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var meterManager = ParkingMeterManager.shared
+    @AppStorage(GorillaActivityManager.enabledKey) private var liveActivitiesEnabled = true
+    @AppStorage(LocationManager.backgroundRecordingKey) private var backgroundRecordingEnabled = true
     @State private var meterRouteTarget: ParkingMeter?
     @State private var meterDirections: MKDirections?
     @State private var meterRouteError: String?
+    @State private var lpgRouteTarget: LPGStation?
     @State private var presentedMeterNotice: MeterNotice?
     @State private var isInForeground = true
     
@@ -905,7 +948,47 @@ struct ContentView: View {
     @State private var hasCompletedInitialStatusHydration = false
     @State private var revealedCount = 0
     @State private var sparklePhase = false
-    @State private var showMap = false
+    private enum MapPresentation {
+        case orb, standard, satellite
+
+        var next: Self {
+            switch self {
+            case .orb: return .standard
+            case .standard: return .satellite
+            case .satellite: return .orb
+            }
+        }
+
+        var icon: String {
+            switch self {
+            case .orb: return "map"
+            case .standard: return "map.fill"
+            case .satellite: return "binoculars.fill"
+            }
+        }
+    }
+
+    @State private var homeMapPresentation: MapPresentation = .orb
+    @State private var homeMapExpanded = false
+    @State private var limitsDecorativeRendering = Self.isRenderingConstrained
+    private static var isRenderingConstrained: Bool {
+        let power = ProcessInfo.processInfo
+        return power.isLowPowerModeEnabled || power.thermalState == .serious || power.thermalState == .critical
+    }
+    private var showsHomeMap: Bool { homeMapPresentation != .orb }
+    private var animatesHomeOrbs: Bool {
+        !showingTripReplay && (selectedTab == 1 || (selectedTab == 2 && isDuoInnerDisplay))
+    }
+    private var isParkingCameraVisible: Bool {
+        isParkingMemoryExpanded && isCameraActive && !showingExpandedPhotos && animatesHomeOrbs && scenePhase == .active
+    }
+    private var homeOrbFrameRate: Double {
+        if isParkingCameraVisible { return limitsDecorativeRendering ? 20 : 24 }
+        if showsHomeMap && animatesHomeOrbs { return limitsDecorativeRendering ? 20 : 30 }
+        return limitsDecorativeRendering ? 24 : 60
+    }
+    private var showSatellite: Bool { homeMapPresentation == .satellite }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var duoBaseSafeTop: CGFloat = 0
 
     // 指南針 toolbar 項目（顯示地圖時加入 Duo 直立工具列）
@@ -913,7 +996,7 @@ struct ContentView: View {
     // 用預設 placement 會整出隱形 nav bar、脹大 safe area，令成個版面下移。
     @ToolbarContentBuilder
     private var mapCompassToolbarItem: some ToolbarContent {
-        if #available(iOS 27.1, *), usesDuoToolbar, showMap || showSatellite {
+        if #available(iOS 27.1, *), usesDuoToolbar, showsHomeMap {
             ToolbarItem(placement: .bottomBar) {
                 MapCompassToolbarView(bridge: mapCompassBridge)
                     .frame(width: 44, height: 44)
@@ -925,12 +1008,8 @@ struct ContentView: View {
             ToolbarSpacer(.fixed, placement: .bottomBar)
         }
     }
-    @State private var showSatellite = false  // 三態：光球→地圖→衛星3D→光球
-    @State private var mapRegion: MKCoordinateRegion?
-    @State private var mapCamera: MKMapCamera?
     @StateObject private var mapCompassBridge = MapCompassBridge()
     @StateObject private var homeMapSession = HomeMapSession()
-    @State private var hasShownMapFirstTime = false
     @State private var firstMapFlyTrigger = 0
     @State private var routePriorityToken: UUID?
     @State private var routePriorityAnchor: CLLocationCoordinate2D?
@@ -939,14 +1018,12 @@ struct ContentView: View {
     @State private var isRerouting = false
     @State private var lastRerouteRequestAt: Date?
     @State private var offRouteStrikeCount: Int = 0
-    @State private var isCapsuleExpanded = false
+    @State private var isCapsuleExpanded = true
     @AppStorage("capsuleAnimationStyle") private var capsuleAnimationStyle: Int = 1  // 0 = default, 1 = lift-scale
     @AppStorage("capsuleDarkGlassEnabled") private var capsuleDarkGlassEnabled = true
     private var usesDarkGlass: Bool {
         GorillaGlassStyle.usesDarkGlass(preferredDark: capsuleDarkGlassEnabled)
     }
-    @State private var capsuleDragOffsetY: CGFloat = 0  // for lift-scale animation
-    @State private var capsuleDragScale: CGFloat = 1.0  // for lift-scale animation
     @State private var isParkingMemoryExpanded = false
     @State private var etaText: String?
     @State private var isLandscape = false
@@ -1011,16 +1088,13 @@ struct ContentView: View {
     /// 距離回報時間（外推基準）
     @State private var drivingDistanceUpdatedAt: Date?
     @AppStorage("kalmanSmoothingEnabled") private var kalmanSmoothingEnabled: Bool = true
-    @State private var capsuleScale: CGFloat = 1.0
+    @State private var capsuleTapPulse = 0
     @State private var capsuleOnRight: Bool = false
-    @State private var orbOpacity: Double = 1.0
-    @GestureState private var capsuleDragState: CapsuleDragState = CapsuleDragState()
-    @State private var lastDragOffset: CGFloat = 0  // 當前拖動位置（跟手增減）
-    @State private var peakDragOffset: CGFloat = 0  // 拖動到的最高點（只增不減）
-    @State private var lastGestureMode: Int = 0  // 0=無, -1=上滑, 1=下滑
-    @State private var smoothDragHeight: CGFloat = 44  // 彈簧追蹤的高度值（無極調節）
-    @State private var capsuleSettleHeight: CGFloat? = nil
-    @State private var capsuleSettleWorkItem: DispatchWorkItem?
+    @GestureState private var isDraggingAddressCapsule = false
+    @State private var capsuleSwipe: CapsuleSwipe?
+    @State private var capsuleUpwardDrag: CGFloat = 0
+    @State private var capsuleTransitionID: UUID?
+    private var isResizingAddressCapsule: Bool { capsuleSwipe == .resize }
     @State private var capsuleAppeared = false
     @State private var roseLoopSpeed: Double = 1.0
     @State private var roseOpacity: Double = 1.0
@@ -1064,7 +1138,6 @@ struct ContentView: View {
     @State private var parkingReminderTimer: Timer?
     @State private var parkingReminderAnchor: CLLocationCoordinate2D?
     @State private var lastReminderMinute: Int = -1  // 追蹤上次通知的分鐘數
-    @State private var frozenParkingElapsed: TimeInterval? = nil  // 拖動時凍結的計時值
     @State private var frozenCompactStatus: String? = nil  // 拖動時凍結的緊湊態文字
     @State private var animatingPhotoID: UUID?
     @State private var animatingPhotoImage: UIImage?
@@ -1145,6 +1218,7 @@ struct ContentView: View {
     private var hkDetailMode: Bool { markerOverview.mode != .nearby }
     @State private var showingMarkerOverviewChoices = false
     @State private var showingTripReplay = false
+    @AppStorage(TripReplayStore.enabledKey) private var tripRecordingEnabled = false
     @State private var stationaryTrackingTrigger = 0
     @State private var northOverrideTrackingToken = 0
     // 緊湊態三格輪播：速度+ETA → 地址 → 狀態 循環
@@ -1153,8 +1227,16 @@ struct ContentView: View {
     @State private var compactSlotGeneration: Int = 0
     @State private var lastGPSLocation: CLLocation?
     @State private var lastMovementTime: Date?
-    @State private var preDepartureDriving = false
-    @State private var preDepartureLastMoveAt: Date?
+    private struct PendingVisitDeparture: Equatable {
+        let visitID: UUID
+        let startedAt: Date
+        var lastMovingAt: Date
+        var stopped = false
+    }
+    @State private var pendingVisitDeparture: PendingVisitDeparture?
+    private var preDepartureDriving: Bool {
+        pendingVisitDeparture?.stopped == false && pendingVisitDeparture?.visitID == locationManager.visits.first?.id
+    }
     @State private var timeAdjustText: String?
     @State private var timeAdjustAccumulated: Int = 0
     // OCR Recognition state
@@ -1248,6 +1330,7 @@ struct ContentView: View {
     /// 非開車到達時為 true（步行/跑步/騎行到達），控制 UI 標籤和靈動島狀態
     @State private var isNonAutomotiveArrival: Bool = false
     @State private var selectedParkingPointID: UUID?
+    @State private var parkingPointFloorDraft: ParkingPointFloorDraft?
     @State private var parkingRecordsGroup: ParkingRecordGroup?
     @State private var editingParkingBoundary: ParkingLotRecord?
     /// 主地圖繪製停車場範圍模式（nil = 未啟用）：中心指針對位，「加點」逐點新增。
@@ -1264,13 +1347,12 @@ struct ContentView: View {
     @State private var renamingPointName = ""
     @State private var renamingPointFloor: Int?
     @State private var showRenamePointAlert = false
-    @State private var airportRouteDistance: Double?
+    @State private var airportDirections = DestinationManager()
+    @State private var airportRoute: DestinationManager.RouteResult?
     @State private var airportRouteMessage: String?
     @State private var airportRouteToken = UUID()
-    @State private var airportRouteTargetID: UUID?
-    @State private var airportPendingAirline: AirportDropOffCatalog.Airline?
-    @State private var airportSearchedAirline: AirportDropOffCatalog.Airline?
     @State private var airportGuideStage: AirportDropOffGuide.Stage = .button
+    @State private var addressLayoutBeforeAirport: (expanded: Bool, onRight: Bool)?
     @State private var selectedHKLocation: (title: String, coordinate: CLLocationCoordinate2D)?
     @AppStorage("colorSchemeIndex") private var colorSchemeIndex: Int = 0
     @AppStorage("appearanceMode") private var appearanceMode: Int = 0
@@ -1290,12 +1372,11 @@ struct ContentView: View {
         .resolve(raw: colorGroupRaw, legacyDarkKnight: legacyDarkKnightMode, legacyTimeBased: useTimeBasedOrb)
     }
     private var darkKnightMode: Bool { colorGroup.usesSpecialMap }
+    private var fMode: Bool { colorGroup == .fMode }
     private var duoControlAccent: Color {
         let speed = acTelemetry.isReceiving ? (acTelemetry.sample?.speed ?? 0) : locationManager.speed
         return Color(hex: colorGroup.dotColorHex(speed: speed, preset: orbColorPreset))
     }
-    /// 黑武士模式地圖圓角（橫屏更大）
-    private var darkKnightMapCornerRadius: CGFloat { isLandscape ? 120 : 100 }
     @AppStorage("mapStyleIndex") private var mapStyleIndex: Int = 0
     @AppStorage("vlmRecognitionEnabled") private var vlmRecognitionEnabled: Bool = true
     @AppStorage("parkingRecognitionMethod") private var parkingRecognitionMethod = ParkingRecognitionMethod.shortcut.rawValue
@@ -1304,10 +1385,11 @@ struct ContentView: View {
 
     // Trip Predictor UI state
     @State private var showDemoAnimation = false
-    @State private var showingTripConfirm = false
     @AppStorage(SpeedUnit.preferenceKey) private var speedUnitRaw = SpeedUnit.kilometresPerHour.rawValue
     private var speedUnit: SpeedUnit { .resolve(speedUnitRaw) }
     @State private var tripConfirmPrediction: PendingTripPrediction? = nil
+    @State private var tripPredictionPreview: PendingTripPrediction?
+    @State private var tripPredictionUnavailable: String?
     @State private var tripPredictionActionsReady = false
     @State private var tripToastPrediction: PendingTripPrediction? = nil
     @State private var tripToastAutoDismiss: DispatchWorkItem? = nil
@@ -1316,15 +1398,22 @@ struct ContentView: View {
         let darkGlassEnabled = GorillaGlassStyle.usesDarkGlass(
             preferredDark: UserDefaults.standard.object(forKey: "capsuleDarkGlassEnabled") as? Bool ?? true
         )
-        let appearance = Self.tabBarAppearance(darkGlassEnabled: darkGlassEnabled)
+        let appearance = Self.tabBarAppearance(darkGlassEnabled: darkGlassEnabled,
+            fMode: GorillaColorGroup.load() == .fMode)
         UITabBar.appearance().standardAppearance = appearance
         UITabBar.appearance().scrollEdgeAppearance = appearance
 
         let defaults = UserDefaults(suiteName: "group.com.gorilla.translate") ?? .standard
-        _manualParkingStartedAt = State(initialValue: defaults.object(forKey: "manualParkingStartedAt") as? Date)
+        let now = Date()
+        let observedPreference: (String) -> Date? = { key in
+            guard let date = defaults.object(forKey: key) as? Date,
+                  NativeVisitEvent.isObserved(date, by: now) else { return nil }
+            return date
+        }
+        _manualParkingStartedAt = State(initialValue: observedPreference("manualParkingStartedAt"))
         _manualParkingPointRecorded = State(initialValue: defaults.bool(forKey: "manualParkingPointRecorded"))
-        _parkingVisitsDismissedThrough = State(initialValue: defaults.object(forKey: "parkingVisitsDismissedThrough") as? Date)
-        if let savedTime = defaults.object(forKey: "parkingStartTime") as? Date {
+        _parkingVisitsDismissedThrough = State(initialValue: observedPreference("parkingVisitsDismissedThrough"))
+        if let savedTime = observedPreference("parkingStartTime") {
             let savedEntry = ParkingEntryClock.restoredEntry(for: savedTime, defaults: defaults)
             let adjustment = ParkingEntryClock.adjustmentMinutes(entry: savedEntry, arrival: savedTime)
             _parkingEntryTime = State(initialValue: savedEntry)
@@ -1340,7 +1429,7 @@ struct ContentView: View {
                 _manualDeparted = State(initialValue: true)
                 _timerRunning = State(initialValue: false)
                 _parkingStartTime = State(initialValue: savedTime)
-                if let savedDepTime = defaults.object(forKey: "parkingDepartureTime") as? Date {
+                if let savedDepTime = observedPreference("parkingDepartureTime") {
                     _departureTime = State(initialValue: savedDepTime)
                     _departureElapsed = State(initialValue: Date().timeIntervalSince(savedDepTime))
                 }
@@ -1350,7 +1439,7 @@ struct ContentView: View {
                 _capsuleDuration = State(initialValue: Date().timeIntervalSince(savedEntry))
                 _parkingElapsed = State(initialValue: Date().timeIntervalSince(savedEntry))
                 _timerRunning = State(initialValue: false)
-                _lastKnownArrivalDate = State(initialValue: defaults.object(forKey: "lastKnownArrivalDate") as? Date)
+                _lastKnownArrivalDate = State(initialValue: observedPreference("lastKnownArrivalDate"))
                 let savedNonAuto = defaults.bool(forKey: "isNonAutomotiveArrival")
                 _isNonAutomotiveArrival = State(initialValue: savedNonAuto)
                 _visitStatus = State(initialValue: "已泊車")
@@ -1387,6 +1476,7 @@ struct ContentView: View {
     }
 
     private var effectiveColorScheme: ColorScheme {
+        if fMode { return .dark }
         switch appearanceMode {
         case 1: return .dark
         case 2: return .light
@@ -1416,19 +1506,19 @@ struct ContentView: View {
             NavigationStack {
                 SpeedView(
                     acTelemetry: acTelemetry,
-                    drivingState: isDrivingForSpeedDashboard,
-                    showMap: showMap || showSatellite,
+                    travelState: speedDashboardState,
+                    parkingEntry: colorGroup == .fMode && speedDashboardState == .parking && !hasDeparted
+                        ? parkingEntryTime : nil,
+                    showMap: showsHomeMap,
                     showSatellite: showSatellite,
-                    cycleMapPresentation: cycleMapPresentation,
                     animationClock: animationClock,
-                    mapCamera: $mapCamera,
                     isDuoDevice: isDuoDevice,
                     isDuoInnerDisplay: isDuoInnerDisplay,
                     isDuoPartiallyOpen: isDuoPartiallyOpen
                 )
             }
                 .environment(\.colorScheme, effectiveColorScheme)
-                .tint(.accentColor)
+                .tint(fMode ? FModePalette.orange : .accentColor)
                 .tabItem {
                     Label(String(localized: "Speed"), systemImage: "speedometer")
                 }
@@ -1443,7 +1533,8 @@ struct ContentView: View {
             NavigationStack {
                 homeContent
                     .ignoresSafeArea(.keyboard, edges: markerOverview.mode == .airport ? .bottom : [])
-                    .environment(\.homeMapContext, HomeMapContext(session: homeMapSession, isActive: selectedTab == 1))
+                    .environment(\.homeMapContext, HomeMapContext(session: homeMapSession, isActive: selectedTab == 1,
+                                                                 suspendsUpdates: showingTripReplay))
                     .background {
                         if #available(iOS 27.1, *) {
                             DuoVerticalBarReader(isVertical: $hasDuoVerticalBar, verticalEdge: $duoVerticalBarEdge)
@@ -1465,6 +1556,7 @@ struct ContentView: View {
                                 Button(action: cycleMapPresentation) {
                                     Label("切換地圖模式", systemImage: globeToggleIcon)
                                 }
+                                .accessibilityIdentifier("homeMapModeSwitch")
                                 .modifier(GorillaMapControlAppearance(accent: isDuoDevice ? duoControlAccent : nil))
                             }
                             .visibilityPriority(.high)
@@ -1476,7 +1568,7 @@ struct ContentView: View {
                                 Button(action: cycleMapHeading) {
                                     Label(mapHeadingMode.label, systemImage: mapHeadingMode.iconName)
                                 }
-                                .disabled(!showMap && !showSatellite)
+                                .disabled(!showsHomeMap)
                                 .modifier(GorillaMapControlAppearance(accent: isDuoDevice ? duoControlAccent : nil))
                             }
                             .visibilityPriority(.automatic)
@@ -1494,6 +1586,7 @@ struct ContentView: View {
                                 Button(action: cycleMapPresentation) {
                                     Label("切換地圖模式", systemImage: globeToggleIcon)
                                 }
+                                .accessibilityIdentifier("homeMapModeSwitch")
                                 .modifier(GorillaMapControlAppearance(accent: isDuoDevice ? duoControlAccent : nil))
                             }
                             .visibilityPriority(.high)
@@ -1501,7 +1594,7 @@ struct ContentView: View {
                                 Button(action: cycleMapHeading) {
                                     Label(mapHeadingMode.label, systemImage: mapHeadingMode.iconName)
                                 }
-                                .disabled(!showMap && !showSatellite)
+                                .disabled(!showsHomeMap)
                                 .modifier(GorillaMapControlAppearance(accent: isDuoDevice ? duoControlAccent : nil))
                             }
                             .visibilityPriority(.automatic)
@@ -1515,7 +1608,7 @@ struct ContentView: View {
                     .toolbarBackgroundVisibility(usesDarkGlass ? .visible : .automatic, for: .bottomBar)
             }
             .environment(\.colorScheme, effectiveColorScheme)
-            .tint(.accentColor)
+            .tint(fMode ? FModePalette.orange : .accentColor)
             .tabItem {
                 Label(String(localized: "Home"), systemImage: "house.fill")
             }
@@ -1523,11 +1616,12 @@ struct ContentView: View {
             .onAppear {
                 guard !hasPlayedEntrance else { return }
                 hasPlayedEntrance = true
-                let launchAnimEnabled = UserDefaults.standard.object(forKey: "launchAnimationEnabled") as? Bool ?? true
-                if launchAnimEnabled {
+                let style = LaunchAnimationStyle.selected()
+                if LaunchAnimationStyle.isEnabled() && !reduceMotion && style != .particles {
                     triggerEntranceEffect()
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                        withAnimation(.easeOut(duration: 1.2)) {
+                    let usesExpansion = style == .expansion
+                    DispatchQueue.main.asyncAfter(deadline: .now() + (usesExpansion ? 0.12 : 0.3)) {
+                        withAnimation(.easeOut(duration: usesExpansion ? 0.55 : 1.2)) {
                             capsuleAppeared = true
                         }
                     }
@@ -1545,7 +1639,8 @@ struct ContentView: View {
                         let cornerR = Self.sheetCornerRadius()
                         ZStack(alignment: .trailing) {
                             homeContent
-                                .environment(\.homeMapContext, HomeMapContext(session: homeMapSession, isActive: selectedTab == 2))
+                                .environment(\.homeMapContext, HomeMapContext(session: homeMapSession, isActive: selectedTab == 2,
+                                                                             suspendsUpdates: showingTripReplay))
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                             // Sheet overlay
                             ZStack(alignment: .trailing) {
@@ -1574,7 +1669,7 @@ struct ContentView: View {
                 }
             }
                 .environment(\.colorScheme, colorGroup == .m3Concept ? .dark : effectiveColorScheme)
-                .tint(colorGroup == .m3Concept ? Color(hex: M3ConceptPalette.orange) : .accentColor)
+                .tint(fMode ? FModePalette.orange : colorGroup == .m3Concept ? Color(hex: M3ConceptPalette.orange) : .accentColor)
                 .tabItem {
                     Label(String(localized: "Settings"), systemImage: "gearshape")
                 }
@@ -1597,12 +1692,12 @@ struct ContentView: View {
                 .tag(3)
             }
         }
-        .modifier(GorillaTabBarStyle())
+        .modifier(GorillaTabBarStyle(fMode: fMode))
         .background {
             GorillaTabBarAppearanceReader(
-                appearance: Self.tabBarAppearance(darkGlassEnabled: usesDarkGlass,
+                appearance: Self.tabBarAppearance(darkGlassEnabled: usesDarkGlass, fMode: fMode,
                     selectedIconColor: isDuoDevice ? UIColor(duoControlAccent) : nil),
-                prefersDarkGlass: usesDarkGlass, stylesDuoToolbar: usesDuoToolbar,
+                prefersDarkGlass: fMode || usesDarkGlass, stylesDuoToolbar: usesDuoToolbar,
                 controlAccent: UIColor(duoControlAccent))
                 .allowsHitTesting(false)
         }
@@ -1614,8 +1709,7 @@ struct ContentView: View {
         }
     }
 
-    var body: some View {
-        ZStack {
+    private var mainTabWithLifecycle: some View {
         mainTabView
         .ignoresSafeArea(.keyboard, edges: markerOverview.mode == .airport ? .bottom : [])
         .background {
@@ -1625,6 +1719,15 @@ struct ContentView: View {
             WindowBoundsReader(bounds: $appWindowBounds)
         }
         .preferredColorScheme(resolvedColorScheme)
+        .onChange(of: markerOverview.mode) { _, mode in
+            if mode == .airport {
+                addressLayoutBeforeAirport = (isCapsuleExpanded, capsuleOnRight)
+                settleAddressCapsule(expanded: false)
+            } else if let layout = addressLayoutBeforeAirport {
+                addressLayoutBeforeAirport = nil
+                settleAddressCapsule(expanded: layout.expanded, onRight: layout.onRight)
+            }
+        }
         .onChange(of: showsGorillaTab) { _, visible in
             if !visible && selectedTab == 3 {
                 selectedTab = 1
@@ -1662,6 +1765,13 @@ struct ContentView: View {
                 }
             }
         }
+        .onChange(of: homeOrbFrameRate, initial: true) { _, rate in animationClock.setFrameRate(rate) }
+        .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)) { _ in
+            limitsDecorativeRendering = Self.isRenderingConstrained
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
+            limitsDecorativeRendering = Self.isRenderingConstrained
+        }
         .modifier(DuoHingeStateReader(isPartiallyOpen: $isDuoPartiallyOpen))
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
@@ -1669,7 +1779,7 @@ struct ContentView: View {
             meterManager.tick(location: locationManager.lastLocation, speed: locationManager.speed,
                               destination: destinationManager.selectedDestination,
                               canPresentNotices: selectedTab == 1 && selectedParkingPointID == nil
-                                && selectedHKLocation == nil && !showingTripConfirm
+                                && selectedHKLocation == nil && tripConfirmPrediction == nil && tripPredictionPreview == nil
                                 && !meterManager.needsVehicleSelection && !meterManager.paymentHelpPresented)
                 do { try await Task.sleep(for: .seconds(1)) } catch { return }
             }
@@ -1689,17 +1799,12 @@ struct ContentView: View {
             Button("確定", role: .cancel) { meterRouteError = nil }
         } message: { Text(meterRouteError ?? "") }
         .onAppear {
-            if acAutoConnectEnabled && scenePhase == .active { acTelemetry.ensureConnected(host: acComputerHost) }
             if LanguageManager.syncSharedLanguage() {
                 WidgetCenter.shared.reloadTimelines(ofKind: "ParkingTimerWidget")
             }
             meterManager.prepare()
             meterManager.setActive(true)
             if meterManager.isEnabled && meterManager.vehicle == .unset { meterManager.needsVehicleSelection = true }
-            if !showMap && !showSatellite && orbMasterEnabled && orbBackgroundHome && colorGroup == .timeBased {
-                // 立即啟動入場動畫（同 blur 淡入同步進行）
-                timePhaseManager.startWithEntranceAnimation()
-            }
             UIApplication.shared.isIdleTimerDisabled = true
             DispatchQueue.main.async {
                 locationManager.startLocationServicesIfNeeded()
@@ -1715,11 +1820,11 @@ struct ContentView: View {
             }
         }
         .onDisappear {
+            airportDirections.invalidateRoute()
             elapsedDisplayTimer?.invalidate()
             elapsedDisplayTimer = nil
             cancelParkingImageRecognition()
             acTelemetry.disconnect()
-            timePhaseManager.stop()
             UIApplication.shared.isIdleTimerDisabled = false
             stopFloorCurveDetection()
             stopCapsuleUpdateTimer()
@@ -1731,20 +1836,16 @@ struct ContentView: View {
                  headingToastTimer, compactSlotTimer, llmPollTimer,
                  llmSoundStopTimer, parkingInfoSwitchTimer, floorCurveGateTimer,
                  floorCurveDismissTimer, orbGradualStopTimer].forEach { $0?.invalidate() }
-                [capsuleSettleWorkItem, lightEffectDismissWorkItem, tripToastAutoDismiss,
+                [lightEffectDismissWorkItem, tripToastAutoDismiss,
                  adjustHideWorkItem].forEach { $0?.cancel() }
                 meterManager.setActive(false)
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active && acAutoConnectEnabled {
-                acTelemetry.ensureConnected(host: acComputerHost)
-            } else if phase != .active {
-                acTelemetry.disconnect()
-            }
             meterManager.setActive(phase == .active)
             isInForeground = (phase == .active)
             destinationManager.setRouteUpdatesActive(isInForeground)
+            airportDirections.setRouteUpdatesActive(isInForeground)
             if phase == .active {
                 DispatchQueue.main.async {
                     guard isInForeground, scenePhase == .active else { return }
@@ -1772,12 +1873,12 @@ struct ContentView: View {
                     // 重新啟動樓層探測（背景回來後 timer 可能已被系統回收）
                     startFloorCurveDetection()
                     if timerRunning && !hasDeparted { startParkingReminderForegroundCheck() }
-                    if markerOverview.mode == .airport, let airline = airportSearchedAirline {
-                        startAirportDropOffRoute(airline)
+                    if markerOverview.mode == .airport, let location = locationManager.lastLocation {
+                        refreshAirportRoute(from: location, force: true)
                     } else { refreshETA() }
                 }
             } else {
-                timePhaseManager.stop()
+                commitParkingPointFloor()
                 stopFloorCurveDetection()
                 refreshElapsedDisplayTimers()
                 stopCompactRotation()
@@ -1792,18 +1893,88 @@ struct ContentView: View {
                 meterDirections = nil
                 routePriorityToken = nil
                 routePriorityAnchor = nil
-                airportRouteToken = UUID()
                 isRerouting = false
                 stopCapsuleUpdateTimer()
                 refreshBackgroundVisitStatus()
             }
         }
         .background { floorCaptureEvents }
-        .background { TripReplayCapture(telemetry: acTelemetry, driving: isDrivingForSpeedDashboard) }
-        .onChange(of: acAutoConnectEnabled) { _, enabled in
-            if enabled && scenePhase == .active { acTelemetry.ensureConnected(host: acComputerHost) }
-            else { acTelemetry.disconnect() }
+        .background {
+            if tripRecordingEnabled {
+                TripReplayCapture(telemetry: acTelemetry, driving: isDrivingForSpeedDashboard)
+            }
         }
+        .onChange(of: tripRecordingEnabled) { _, enabled in
+            if !enabled { showingTripReplay = false }
+        }
+        .onChange(of: liveActivitiesEnabled, initial: true) { _, enabled in
+            if enabled { syncLiveActivity(forceRefresh: true) }
+            else { GorillaActivityManager.shared.end() }
+        }
+        .onChange(of: backgroundRecordingEnabled) { _, enabled in
+            locationManager.applyBackgroundRecordingPreference(requestPermission: enabled)
+        }
+        .task(id: scenePhase == .active && acAutoConnectEnabled ? acComputerHost : nil) {
+            if scenePhase == .active && acAutoConnectEnabled {
+                acTelemetry.ensureConnected(host: acComputerHost)
+            } else {
+                acTelemetry.disconnect()
+            }
+        }
+    }
+
+    private var mainTabWithPrediction: some View {
+        mainTabWithLifecycle
+        .onChange(of: destinationPredictionTrigger, initial: true) { _, trigger in
+            guard let trigger, let source = locationManager.visits.first, source.id == trigger.visitID else { return }
+            let startedAt = pendingVisitDeparture.flatMap { $0.visitID == source.id ? $0.startedAt : nil }
+            tripPredictor.predictDrivingDeparture(from: source, at: startedAt ?? source.departureDate ?? .now,
+                previousVisit: source.isAutomotive ? locationManager.visits.dropFirst().first : nil,
+                currentCoordinate: locationManager.mapReferenceLocation?.coordinate,
+                presentsPrediction: tripPredictionPreview == nil)
+        }
+        // MARK: Trip Predictor bindings
+        .onChange(of: tripPredictor.pendingConfirm) { (_: PendingTripPrediction?, newValue: PendingTripPrediction?) in
+            if let p = newValue {
+                tripPredictionActionsReady = false
+                tripConfirmPrediction = p
+                tripToastPrediction = nil
+                sfxPlayer.playDestinationPredict()
+            } else {
+                tripConfirmPrediction = nil
+            }
+        }
+        .onChange(of: tripPredictor.pendingToast) { (_: PendingTripPrediction?, newValue: PendingTripPrediction?) in
+            if let p = newValue {
+                tripToastAutoDismiss?.cancel()
+                tripToastPrediction = p
+                sfxPlayer.playDestinationPredict()
+                // auto switch destination 即刻生效
+                Task { @MainActor in
+                    selectMapDestination(destinationManager.findOrCreateDestination(for: p.predicted))
+                }
+                // auto dismiss after 2.6s
+                let work = DispatchWorkItem { [weak tripPredictor] in
+                    if let cur = tripToastPrediction, cur.id == p.id {
+                        tripToastPrediction = nil
+                        tripPredictor?.pendingToast = nil
+                    }
+                }
+                tripToastAutoDismiss = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.6, execute: work)
+            }
+        }
+        .alert("目的地預測", isPresented: Binding(get: { tripPredictionUnavailable != nil },
+                                           set: { if !$0 { tripPredictionUnavailable = nil } })) {
+            Button("確定", role: .cancel) { tripPredictionUnavailable = nil }
+        } message: {
+            Text(tripPredictionUnavailable ?? "")
+        }
+    }
+
+    var body: some View {
+        ZStack {
+        mainTabWithPrediction
         .onReceive(NotificationCenter.default.publisher(for: .parkingPhotoCaptured)) { notification in
             if let photo = notification.object as? UIImage {
                 guard isParkingMemoryExpanded else { return }
@@ -1812,24 +1983,28 @@ struct ContentView: View {
             }
         }
         .onReceive(locationManager.$lastLocation) { location in
-            guard let location = location else { return }
-            if markerOverview.mode == .airport, let pending = airportPendingAirline,
-               location.horizontalAccuracy >= 0, abs(location.timestamp.timeIntervalSinceNow) < 30 {
-                startAirportDropOffRoute(pending)
-            }
+            guard locationManager.canRecordTravel, let location else { return }
             ensureManualParkingPoint()
             if scenePhase == .active { timePhaseManager.fetchSunTimes(for: location.coordinate) }
             // 追蹤低速時的 GPS 位置（用於修正泊車位置）
-            if parkingFloorStore.barometer.currentSpeedKmh >= 0,
+            if (0...80).contains(location.horizontalAccuracy),
+               parkingFloorStore.barometer.currentSpeedKmh >= 0,
                parkingFloorStore.barometer.currentSpeedKmh < BarometerSessionManager.captureSpeedThreshold {
-                parkingFloorStore.lastStationaryCoordinate = location.coordinate
+                parkingFloorStore.lastStationaryFix = location
             }
             // 有目的地時自動刷新 ETA
-            if scenePhase == .active, destinationManager.selectedDestination != nil {
+            if markerOverview.mode == .airport {
+                refreshAirportRoute(from: location)
+            } else if scenePhase == .active, destinationManager.selectedDestination != nil {
                 refreshETA()
             }
             if scenePhase != .active {
-                DispatchQueue.main.async { refreshBackgroundVisitStatus(force: false) }
+                DispatchQueue.main.async {
+                    // The first driving fix must bypass the stationary GPS throttle.
+                    let startingDrive = manualParkingStartedAt == nil && !isDrivingForSpeedDashboard
+                        && drivingFix(at: Date()) != nil
+                    refreshBackgroundVisitStatus(force: startingDrive)
+                }
             }
         }
         .onReceive(locationManager.$currentMotionActivity) { _ in
@@ -1839,7 +2014,7 @@ struct ContentView: View {
         }
         .onReceive(locationManager.$lastLocation) { location in
             guard let location = location else { return }
-            guard showingRoute, let polyline = routePolyline else { return }
+            guard markerOverview.mode != .airport, showingRoute, let polyline = routePolyline else { return }
             if finishRouteIfArrived(location, polyline: polyline) { return }
             guard scenePhase == .active else { return }
             guard locationManager.speed >= 15 else { return }
@@ -1856,11 +2031,31 @@ struct ContentView: View {
                 reroute(from: location.coordinate)
             }
         }
-        .onReceive(locationManager.$visits) { visits in
-            handleVisitUpdates(visits)
-            if scenePhase != .active {
-                DispatchQueue.main.async { refreshBackgroundVisitStatus() }
+        .onReceive(locationManager.$visits) { _ in
+            // @Published delivers before the new visit is stored. Reconcile
+            // its dates and classification together before sending the widget.
+            DispatchQueue.main.async {
+                guard locationManager.canRecordTravel, locationManager.hasLoadedVisits,
+                      !BackupController.shared.restoring else { return }
+                handleVisitUpdates(locationManager.visits)
+                if isInForeground {
+                    refreshVisitAndTimersForForeground()
+                } else {
+                    refreshBackgroundVisitStatus()
+                }
+                if !hasCompletedInitialStatusHydration {
+                    hasCompletedInitialStatusHydration = true
+                }
             }
+        }
+        .onChange(of: hasDeparted) { _, _ in
+            updateVisitStatus()
+            syncLiveActivity()
+        }
+        .onChange(of: parkingFloorStore.lots) { _, _ in syncLiveActivity() }
+        .onChange(of: parkingFloorStore.floorMode) { _, _ in syncLiveActivity() }
+        .onChange(of: locationManager.resolvedAddressLocation) { _, _ in
+            syncLiveActivity()
         }
         .onChange(of: showingRoute) { _, _ in routeArrivalSince = nil }
         .onChange(of: isNonAutomotiveArrival && !hasParkingSpotData) { _, isStay in
@@ -1920,9 +2115,7 @@ struct ContentView: View {
             ZStack {
                 overlayColor.opacity(0.85)
                     .ignoresSafeArea()
-                LaunchAnimationView(
-                    isDemoMode: true,
-                    onFadeOutStart: {},
+                LaunchIconDemoView(
                     onFinish: {
                         withAnimation(.easeInOut(duration: 0.5)) {
                             showDemoAnimation = false
@@ -1936,6 +2129,13 @@ struct ContentView: View {
 
         Color.clear.frame(width: 0, height: 0)
         .onChange(of: destinationManager.selectedDestination?.id) { _, _ in
+            if lpgRouteTarget != nil {
+                lpgRouteTarget = nil
+                showingRoute = false
+                routePolyline = nil
+                routeAnimationPolyline = nil
+                isRerouting = false
+            }
             meterRouteTarget = nil
             meterDirections?.cancel()
             meterDirections = nil
@@ -2058,15 +2258,18 @@ struct ContentView: View {
     }
 
     private func cycleMapPresentation() {
-        withAnimation(.easeInOut(duration: 0.3)) {
-            if !showMap && !showSatellite {
-                showMap = true
-            } else if showMap && !showSatellite {
-                showSatellite = true
-                showMap = false
-            } else {
-                showSatellite = false
-            }
+        if markerOverview.mode == .airport, homeMapPresentation.next == .orb { dismissAirportGuide() }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
+            homeMapPresentation = homeMapPresentation.next
+            if homeMapPresentation != .satellite { homeMapExpanded = false }
+        }
+    }
+
+    private func showInteractiveHomeMap() {
+        guard !homeMapExpanded || !showsHomeMap else { return }
+        withAnimation(reduceMotion ? nil : HomeMapSurfaceMotion.settle) {
+            if !showsHomeMap { homeMapPresentation = .standard }
+            homeMapExpanded = true
         }
     }
 
@@ -2095,6 +2298,7 @@ struct ContentView: View {
         meterDirections?.cancel()
         meterDirections = nil
         meterRouteTarget = nil
+        lpgRouteTarget = nil
         routePriorityToken = nil
         routePriorityAnchor = nil
         routeOverlayToken = nil
@@ -2125,11 +2329,16 @@ struct ContentView: View {
 
     private var searchParkingLots: [ParkingLotRecord] {
         let city = locationManager.currentLocality
-        return parkingFloorStore.lots.filter { lot in
-            guard let name = lot.name, !name.isEmpty else { return false }
+        let candidates = parkingFloorStore.lots.filter { lot in
+            guard lot.hasParkingRecords, VisitPlaceName.cleaned(lot.name) != nil else { return false }
             if !city.isEmpty, let locality = lot.locality, !locality.isEmpty, locality != city { return false }
             return !hasSearchDestination(near: lot.centerCoordinate)
-        }.sorted { ($0.name ?? "") < ($1.name ?? "") }
+        }.sorted { $0.updatedAt > $1.updatedAt }
+        var distinct: [ParkingLotRecord] = []
+        for lot in candidates where !distinct.contains(where: { lot.isNearbyDuplicate(of: $0) }) {
+            distinct.append(lot)
+        }
+        return distinct.sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
 
     private var searchLearnedPlaces: [PlaceInfo] {
@@ -2146,8 +2355,50 @@ struct ContentView: View {
         }
     }
 
+    private func openTripPredictionPreview() {
+        let now = Date()
+        let location = locationManager.lastLocation.flatMap { fix in
+            (0...100).contains(fix.horizontalAccuracy) && abs(fix.timestamp.timeIntervalSince(now)) <= 30 ? fix : nil
+        }
+        var origin: PlaceInfo?
+        var previousPlaceKey: String?
+        var date = now
+        if let visit = locationManager.visits.first {
+            let coordinate = CLLocationCoordinate2D(latitude: visit.latitude, longitude: visit.longitude)
+            let visitLocation = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+            let nearVisit = location.map { $0.distance(from: visitLocation) <= 180 }
+                ?? (!hasDeparted && visit.departureDate == nil)
+            if isDrivingForSpeedDashboard || nearVisit {
+                origin = parkingFloorStore.resolvePlace(coordinate: coordinate, address: visit.address)
+                if visit.isAutomotive, let previous = locationManager.visits.dropFirst().first {
+                    previousPlaceKey = parkingFloorStore.resolvePlace(coordinate: CLLocationCoordinate2D(
+                        latitude: previous.latitude, longitude: previous.longitude), address: previous.address).key
+                }
+                if isDrivingForSpeedDashboard {
+                    date = tripPredictor.observedDrivingDeparture(for: visit, before: now)
+                        ?? visit.departureDate ?? now
+                }
+            }
+        }
+        guard origin != nil || location != nil else {
+            tripPredictionUnavailable = String(localized: "尚未取得目前位置")
+            return
+        }
+        guard let prediction = tripPredictor.previewNext(from: origin, at: date,
+                currentCoordinate: location?.coordinate, previousPlaceKey: previousPlaceKey) else {
+            tripPredictionUnavailable = String(localized: "樣本不足，無法預測")
+            return
+        }
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.28)) {
+            tripPredictionPreview = prediction
+        }
+    }
+
     @ViewBuilder
     private var destinationSearchMenuContent: some View {
+        Button(action: openTripPredictionPreview) {
+            Label("目的地預測", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+        }
         Button { showingAddDestination = true } label: {
             Label(String(localized: "新增目的地"), systemImage: "plus")
         }
@@ -2158,14 +2409,19 @@ struct ContentView: View {
             }
         }
         if !searchLearnedPlaces.isEmpty {
-            Button { destinationSearchCategory = .learned } label: {
+            Button {
+                tripPredictor.refineLearnedNames(with: parkingFloorStore.lots, visits: locationManager.visits,
+                    resolvedName: locationManager.currentAddress, resolvedLocation: locationManager.resolvedAddressLocation,
+                    localities: locationManager.resolvedLocalities)
+                destinationSearchCategory = .learned
+            } label: {
                 Label(String(format: String(localized: "學習地點（%d）"), searchLearnedPlaces.count),
                       systemImage: "mappin.circle")
             }
         }
         if !searchParkingLots.isEmpty {
             Button { destinationSearchCategory = .lots } label: {
-                Label(String(format: String(localized: "停車場（%d）"), searchParkingLots.count),
+                Label("\(String(localized: "停車點")) (\(searchParkingLots.count))",
                       systemImage: "car.fill")
             }
         }
@@ -2184,7 +2440,7 @@ struct ContentView: View {
             title = String(format: String(localized: "學習地點（%d）"), searchLearnedPlaces.count)
             items = searchLearnedPlaces.map { .init(id: $0.key, name: $0.displayName, symbol: "mappin.circle") }
         case .lots:
-            title = String(format: String(localized: "停車場（%d）"), searchParkingLots.count)
+            title = "\(String(localized: "停車點")) (\(searchParkingLots.count))"
             items = searchParkingLots.map { .init(id: $0.id.uuidString, name: $0.name ?? "",
                                                  symbol: "car.fill", color: .orange) }
         }
@@ -2229,7 +2485,10 @@ struct ContentView: View {
         let goldColor = Color(uiColor: GorillaBrand.darkKnightGold)
         let titleWidth: CGFloat = !isDuoDevice && !isLandscape ? 170 : 220
         return ZStack {
-            if colorGroup == .m3Concept {
+            if fMode {
+                titleText.foregroundStyle(FModePalette.ink)
+                    .frame(width: titleWidth, height: 50)
+            } else if colorGroup == .m3Concept {
                 titleText.foregroundStyle(Color(hex: M3ConceptPalette.yellow))
                     .frame(width: titleWidth, height: 50)
             } else {
@@ -2257,19 +2516,21 @@ struct ContentView: View {
             // 先可以令光帶真正掃過 icon（唔係一開始全亮、收尾全暗）。
             // 黑武士模式反轉做「變暗帶」（黑色 multiply，似影掃過字面）。
             // 節奏：掃 5 秒 → 隨機停頓一陣再掃（7 個唔同停頓長度循環，感覺隨機）
-            TimelineView(SheenTimelineSchedule()) { context in
-                let state = SheenTimelineSchedule().state(at: context.date)
-                // 前面框住嘅透明文字保持字體嘅版面 footprint：
-                // 唔係嘅話底層 Color 會霸晒容器闊度，成個標題會向右偏。
-                titleText
-                    .foregroundStyle(.clear)
-                    .overlay {
-                        (darkKnightMode ? Color.black : Color.white)
-                            .mask(titleText)
-                            .mask(Self.sheenSweepBand(phase: state.phase))
-                    }
-                    .blendMode(darkKnightMode ? .multiply : .screen)
-                    .opacity(state.sweeping ? (darkKnightMode ? 0.8 : 0.45) : 0)
+            if !showingTripReplay {
+                let schedule = SheenTimelineSchedule(frameRate: limitsDecorativeRendering ? 24 : showsHomeMap ? 30 : 60)
+                TimelineView(schedule) { context in
+                    let state = schedule.state(at: context.date)
+                    // Match the title's layout while the light sweeps across it.
+                    titleText
+                        .foregroundStyle(.clear)
+                        .overlay {
+                            (darkKnightMode ? Color.black : Color.white)
+                                .mask(titleText)
+                                .mask(Self.sheenSweepBand(phase: state.phase))
+                        }
+                        .blendMode(darkKnightMode ? .multiply : .screen)
+                        .opacity(state.sweeping ? (darkKnightMode ? 0.8 : 0.45) : 0)
+                }
             }
             }
         }
@@ -2312,6 +2573,156 @@ struct ContentView: View {
             .rotationEffect(angle)
             .position(x: ux * s, y: h + uy * s)
         }
+    }
+
+    private func homeMapRenderer(landscape: Bool, centerOffsetX: CGFloat, centerOffsetY: CGFloat) -> some View {
+        let showingAirport = markerOverview.mode == .airport
+        return VignetteMapView(
+            firstFlyTrigger: $firstMapFlyTrigger,
+            stationaryTrackingTrigger: stationaryTrackingTrigger, northOverrideTrackingToken: northOverrideTrackingToken,
+            routeOverlay: showingAirport ? airportRoute?.route.polyline : routePolyline,
+            routeAnimationOverlay: showingAirport ? nil : routeAnimationPolyline,
+            followHeading: mapHeadingMode.isActive, continuousFollow: mapHeadingMode.isContinuous,
+            drivingState: isDrivingForSpeedDashboard,
+            parkingPoints: parkingFloorStore.mapPoints, parkingPointTitlePrefixesByID: parkingFloorStore.lotNameByPointID,
+            parkingPointsRevision: parkingFloorStore.mapRevision, selectedParkingPointID: selectedParkingPointID,
+            onSelectParkingPoint: { id in
+                withAnimation(.easeOut(duration: 0.28)) { selectedParkingPointID = id }
+            }, onMoveParkingPoint: { id, coordinate in
+                parkingFloorStore.setPointCoordinate(pointID: id, coordinate: coordinate.gcj02ToWGS84)
+            }, routePriorityToken: showingAirport ? nil : routePriorityToken,
+            routePriorityAnchor: showingAirport ? nil : routePriorityAnchor,
+            meterNavigationTargetID: showingAirport ? nil : meterRouteTarget?.id,
+            meterNavigationTargetCoordinate: showingAirport ? nil : meterRouteTarget?.coordinate,
+            routeOverlayToken: showingAirport ? airportRouteToken : routeOverlayToken,
+            routeOverlayAnimationToken: showingAirport ? nil : routeOverlayAnimationToken,
+            mapStyleIndex: mapStyleIndex, showSatellite: showSatellite,
+            centerOffsetX: centerOffsetX, centerOffsetY: centerOffsetY,
+            hideCompass: true, compassBridge: mapCompassBridge,
+            radialVignetteOuterOpacity: darkKnightMode ? 1 : 0.75,
+            screenIsLandscape: landscape,
+            onMapBlankTap: {
+                if markerOverview.mode == .airport { handleAirportBlankTap(); return }
+                guard isCapsuleExpanded || isParkingMemoryExpanded else { return }
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                    isCapsuleExpanded = false
+                    isParkingMemoryExpanded = false
+                    selectedPhotoIndex = nil
+                    showDeleteButton = false
+                    capsuleOnRight = false
+                }
+            }, onSelectHKLocation: { location in
+                withAnimation(.easeOut(duration: 0.28)) { selectedHKLocation = location }
+            }, boundaryDrawVertices: boundaryDrawLot != nil ? boundaryDrawVertices : nil,
+            boundaryDrawBridge: boundaryDrawBridge
+        )
+    }
+
+    private var homeMapHeadingControl: some View {
+        Button(action: cycleMapHeading) {
+            Image(systemName: mapHeadingMode.iconName)
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(capsuleTextColor(opacity: mapHeadingMode.isActive ? 1 : 0.5))
+                .frame(width: 44, height: 44)
+                .id(mapHeadingMode)
+                .transition(AnyTransition.blurFade)
+                .animation(.easeInOut(duration: 0.25), value: mapHeadingMode)
+        }
+        .accessibilityLabel("地圖方向")
+        .accessibilityIdentifier("homeMapHeadingSwitch")
+        .gorillaControlStyle(fMode: fMode)
+        .modifier(GorillaMapControlAppearance(accent: isDuoDevice ? duoControlAccent : nil))
+        .frame(width: HomeMapSurfaceMotion.toolbarButtonSize.width, height: HomeMapSurfaceMotion.toolbarButtonSize.height)
+        .overlay(alignment: .trailing) {
+            if let toast = headingToastText {
+                Text(toast)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .frame(width: 72, height: 28)
+                    .glassEffect(.regular, in: .capsule)
+                    .offset(x: 78)
+                    .transition(.blurReplace())
+                    .allowsHitTesting(false)
+            }
+        }
+        .opacity(showsHomeMap ? 1 : 0)
+        .animation(reduceMotion ? nil : .easeOut(duration: showsHomeMap ? 0.14 : 0.09)
+            .delay(showsHomeMap ? 0.18 : 0), value: showsHomeMap)
+        .allowsHitTesting(showsHomeMap)
+        .accessibilityHidden(!showsHomeMap)
+    }
+
+    @ViewBuilder
+    private func homeMapControls(landscape: Bool) -> some View {
+        if !hkDetailMode && !usesDuoToolbar {
+            let buttonSize = HomeMapSurfaceMotion.toolbarButtonSize
+            let spacing = HomeMapSurfaceMotion.toolbarSpacing
+            VStack(spacing: 0) {
+                Button { showingParkingCommunity = true } label: {
+                    Image(systemName: "viewfinder")
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(capsuleTextColor())
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("泊車互助：掃描車牌")
+                .accessibilityIdentifier("homeMapScan")
+                .gorillaControlStyle(fMode: fMode)
+                .modifier(GorillaMapControlAppearance(accent: isDuoDevice ? duoControlAccent : nil))
+                .frame(width: buttonSize.width, height: buttonSize.height)
+                .padding(.bottom, spacing)
+
+                homeMapHeadingControl
+                    .padding(.bottom, spacing)
+                    .frame(height: showsHomeMap ? HomeMapSurfaceMotion.toolbarStride : 0, alignment: .bottom)
+
+                Menu {
+                    destinationSearchMenuContent
+                } label: {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(capsuleTextColor())
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityIdentifier("homeMapSearch")
+                .gorillaControlStyle(fMode: fMode)
+                .modifier(GorillaMapControlAppearance(accent: isDuoDevice ? duoControlAccent : nil))
+                .popover(item: $destinationSearchCategory) { category in destinationSearchItems(for: category) }
+                .frame(width: buttonSize.width, height: buttonSize.height)
+                .padding(.bottom, spacing)
+
+                Button(action: cycleMapPresentation) {
+                    Image(systemName: globeToggleIcon)
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(capsuleTextColor())
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("切換地圖模式")
+                .accessibilityIdentifier("homeMapModeSwitch")
+                .gorillaControlStyle(fMode: fMode)
+                .modifier(GorillaMapControlAppearance(accent: isDuoDevice ? duoControlAccent : nil))
+                .frame(width: buttonSize.width, height: buttonSize.height)
+            }
+            // Keep the first landscape button anchored when the heading row opens below it.
+            .frame(height: landscape ? HomeMapSurfaceMotion.mapToolbarHeight - HomeMapSurfaceMotion.toolbarStride : nil,
+                   alignment: .top)
+        }
+    }
+
+    private func homeMapPreview(in safeBounds: CGRect, above address: CGRect, landscape: Bool) -> CGRect {
+        let left = safeBounds.minX + homeMapPreviewLeadingInset(landscape: landscape)
+        let right = safeBounds.maxX - 16
+        let top = safeBounds.minY + (landscape ? 56 : 66)
+        let bottom = address.minY - 16
+        let aspect = HomeMapSurfaceMotion.previewAspect
+        let width = max(1, min(HomeMapSurfaceMotion.capsuleSize.width, right - left, (bottom - top) * aspect))
+        let height = width / aspect
+        let x = max(left, min(safeBounds.midX - width / 2, right - width))
+        return CGRect(x: x, y: max(top, bottom - height), width: width, height: height)
+    }
+
+    private func homeMapPreviewLeadingInset(landscape: Bool) -> CGFloat {
+        guard !usesDuoToolbar, !hkDetailMode else { return 16 }
+        return 28 + (landscape ? HomeMapSurfaceMotion.toolbarButtonSize.width : HomeMapSurfaceMotion.previewToolbarWidth)
     }
 
     // MARK: - Home Content
@@ -2357,6 +2768,32 @@ struct ContentView: View {
             let capsuleRightShift: CGFloat = (newLandscape && capsuleOnRight && !duoAnchorToBar)
                 ? (isParkingMemoryExpanded ? 135 : 210)
                 : 0
+            let originalCapsuleOffset = outerLandscape
+                ? (geo.safeAreaInsets.trailing - geo.safeAreaInsets.leading) / 2
+                : capsuleRightShift + duoBarOffsetX
+            let capsuleBottom = globalFrame.maxY - capsuleBottomPadding
+            let originalCapsuleWidth: CGFloat = isParkingMemoryExpanded && newLandscape ? 525
+                : restingAddressCapsuleHeight > 44 ? HomeMapSurfaceMotion.capsuleSize.width
+                : newLandscape ? 280 : 270
+            let originalAddress = CGRect(x: globalFrame.midX + originalCapsuleOffset - originalCapsuleWidth / 2,
+                                         y: capsuleBottom - restingAddressCapsuleHeight,
+                                         width: originalCapsuleWidth, height: restingAddressCapsuleHeight)
+            let allowsAdjacentMap = newLandscape && showsHomeMap && isCapsuleExpanded
+                && !isParkingMemoryExpanded && !isFloorCurveInCapsule && boundaryDrawLot == nil
+            // Duo keeps its existing system-bar alignment. On other phones the
+            // address can shift right, but its frame and contents keep their size.
+            let adjacentAddress = isDuoDevice ? originalAddress : originalAddress.offsetBy(
+                dx: globalFrame.maxX - 16 - originalAddress.maxX, dy: 0
+            )
+            let adjacentMap = allowsAdjacentMap
+                ? HomeMapSurfaceMotion.adjacentPreview(in: globalFrame, beside: adjacentAddress,
+                                                       leadingInset: homeMapPreviewLeadingInset(landscape: true))
+                : nil
+            let shiftsAddressForMap = !isDuoDevice && adjacentMap != nil && !homeMapExpanded
+            let addressBounds = shiftsAddressForMap ? adjacentAddress : originalAddress
+            let toolbarRestY = newLandscape
+                ? (appWindowBounds.isEmpty ? globalFrame.midY : appWindowBounds.midY)
+                : globalFrame.maxY - 72 + mapToolbarVerticalOffset
             let duoHeaderOffsetY: CGFloat = {
                 if isDuoInnerLandscape { return 13 }
                 if outerLandscape { return 11 }
@@ -2369,8 +2806,10 @@ struct ContentView: View {
             let mapCenterOffsetX: CGFloat = (newLandscape && capsuleOnRight
                 ? (isParkingMemoryExpanded ? 420.0 : 300.0)
                 : 0)
-            let mapCenterOffsetY: CGFloat = isDuoSeatedMode
-                ? geo.size.height / 2 : -2 * MapCameraMotion.trackingPointDownshift
+            // The map capsule crops the full renderer around its center. Use
+            // the same tracking offset in both sizes to keep the dot below it.
+            let upperPaneOffset = homeMapExpanded && isDuoSeatedMode ? geo.size.height / 2 : 0
+            let mapCenterOffsetY = upperPaneOffset - 2 * MapCameraMotion.trackingPointDownshift
             let hingeUpperOffsetY: CGFloat = isDuoSeatedMode ? -geo.size.height / 4 : 0
             let hingeLowerOffsetY: CGFloat = isDuoSeatedMode ? geo.size.height / 4 : 0
             let meterPopupRegion: MeterPopupRegion = isDuoInnerDisplay && isDuoPartiallyOpen
@@ -2412,11 +2851,6 @@ struct ContentView: View {
                         interruptForNewPOI()
                     }
                 }
-                .onChange(of: locationManager.currentLocality) { _, newLocality in
-                    if !newLocality.isEmpty {
-                        parkingFloorStore.updateMissingLocalities(currentLocality: newLocality)
-                    }
-                }
                 .onChange(of: locationManager.currentStreetName) { _, _ in
                     refreshAddressCarousel()
                 }
@@ -2426,87 +2860,30 @@ struct ContentView: View {
                     refreshAddressCarousel()
                 }
             ZStack {
-            if showMap || showSatellite {
-                if darkKnightMode {
-                    // 黑武士模式：地圖喺圓角容器內，邊緣模糊+暗邊，向中心減弱
-                    Color.black.ignoresSafeArea()
-                        .transition(.opacity.animation(.easeInOut(duration: 0.8)))
-
-                    ZStack {
-                        // One live map, with a cached edge mask and native backdrop blur.
-                        VignetteMapView(savedRegion: $mapRegion, savedCamera: $mapCamera, firstFlyTrigger: $firstMapFlyTrigger, stationaryTrackingTrigger: stationaryTrackingTrigger, northOverrideTrackingToken: northOverrideTrackingToken, routeOverlay: routePolyline, routeAnimationOverlay: routeAnimationPolyline, followHeading: mapHeadingMode.isActive, continuousFollow: mapHeadingMode.isContinuous, drivingState: isDrivingForSpeedDashboard, hkDetailMode: hkDetailMode, parkingPoints: parkingFloorStore.mapPoints, parkingPointTitlePrefixesByID: parkingFloorStore.lotNameByPointID, parkingPointsRevision: parkingFloorStore.mapRevision, selectedParkingPointID: selectedParkingPointID, onSelectParkingPoint: { id in
-                            withAnimation(.easeOut(duration: 0.28)) {
-                                selectedParkingPointID = id
-                            }
-                        }, onMoveParkingPoint: { id, coordinate in
-                            parkingFloorStore.setPointCoordinate(pointID: id, coordinate: coordinate.gcj02ToWGS84)
-                        }, routePriorityToken: routePriorityToken, routePriorityAnchor: routePriorityAnchor, meterNavigationTargetID: meterRouteTarget?.id, meterNavigationTargetCoordinate: meterRouteTarget?.coordinate, routeOverlayToken: routeOverlayToken, routeOverlayAnimationToken: routeOverlayAnimationToken, mapStyleIndex: mapStyleIndex, showSatellite: showSatellite, centerOffsetX: mapCenterOffsetX, centerOffsetY: mapCenterOffsetY, hideCompass: isDuoDevice, compassBridge: mapCompassBridge, softenedEdgeCornerRadius: darkKnightMapCornerRadius, radialVignetteOuterOpacity: 1, onMapBlankTap: {
-                            if markerOverview.mode == .airport { handleAirportBlankTap(); return }
-                            guard isCapsuleExpanded || isParkingMemoryExpanded else { return }
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                                isCapsuleExpanded = false
-                                isParkingMemoryExpanded = false
-                                selectedPhotoIndex = nil
-                                showDeleteButton = false
-                                capsuleOnRight = false
-                            }
-                        }, onSelectHKLocation: { loc in
-                            withAnimation(.easeOut(duration: 0.28)) {
-                                selectedHKLocation = loc
-                            }
-                        }, boundaryDrawVertices: boundaryDrawLot != nil ? boundaryDrawVertices : nil, boundaryDrawBridge: boundaryDrawBridge)
-
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: darkKnightMapCornerRadius))
-                    .padding(.horizontal, isLandscape ? 80 : 20)
-                    .padding(.top, isLandscape ? 50 : 100)
-                    .padding(.bottom, isLandscape ? 10 : 120)
-                    .ignoresSafeArea()
-                    .transition(.opacity.animation(.easeInOut(duration: 0.8)))
-                } else {
-                    // 正常模式：全屏地圖
-                    VignetteMapView(savedRegion: $mapRegion, savedCamera: $mapCamera, firstFlyTrigger: $firstMapFlyTrigger, stationaryTrackingTrigger: stationaryTrackingTrigger, northOverrideTrackingToken: northOverrideTrackingToken, routeOverlay: routePolyline, routeAnimationOverlay: routeAnimationPolyline, followHeading: mapHeadingMode.isActive, continuousFollow: mapHeadingMode.isContinuous, drivingState: isDrivingForSpeedDashboard, hkDetailMode: hkDetailMode, parkingPoints: parkingFloorStore.mapPoints, parkingPointTitlePrefixesByID: parkingFloorStore.lotNameByPointID, parkingPointsRevision: parkingFloorStore.mapRevision, selectedParkingPointID: selectedParkingPointID, onSelectParkingPoint: { id in
-                        withAnimation(.easeOut(duration: 0.28)) {
-                            selectedParkingPointID = id
-                        }
-                    }, onMoveParkingPoint: { id, coordinate in
-                        parkingFloorStore.setPointCoordinate(pointID: id, coordinate: coordinate.gcj02ToWGS84)
-                    }, routePriorityToken: routePriorityToken, routePriorityAnchor: routePriorityAnchor, meterNavigationTargetID: meterRouteTarget?.id, meterNavigationTargetCoordinate: meterRouteTarget?.coordinate, routeOverlayToken: routeOverlayToken, routeOverlayAnimationToken: routeOverlayAnimationToken, mapStyleIndex: mapStyleIndex, showSatellite: showSatellite, centerOffsetX: mapCenterOffsetX, centerOffsetY: mapCenterOffsetY, hideCompass: isDuoDevice, compassBridge: mapCompassBridge, onMapBlankTap: {
-                        if markerOverview.mode == .airport { handleAirportBlankTap(); return }
-                        guard isCapsuleExpanded || isParkingMemoryExpanded else { return }
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                            isCapsuleExpanded = false
-                            isParkingMemoryExpanded = false
-                            selectedPhotoIndex = nil
-                            showDeleteButton = false
-                            capsuleOnRight = false
-                        }
-                    }, onSelectHKLocation: { loc in
-                        withAnimation(.easeOut(duration: 0.28)) {
-                            selectedHKLocation = loc
-                        }
-                    }, boundaryDrawVertices: boundaryDrawLot != nil ? boundaryDrawVertices : nil, boundaryDrawBridge: boundaryDrawBridge)
-                    .ignoresSafeArea()
-                    .transition(.opacity.animation(.easeInOut(duration: 0.5)))
-                }
-            } else if darkKnightMode {
+            if fMode || darkKnightMode {
                 Color.black.ignoresSafeArea()
                     .transition(.opacity.animation(.easeInOut(duration: 0.8)))
             } else if colorGroup == .m3Concept {
                 AnimatedBackground(clock: animationClock, orbEnabled: colorGroup.orbsEnabled(master: orbMasterEnabled, surface: orbBackgroundHome),
                     orbSizeMultiplier: isDuoDevice ? 2.0 : 1.0, overlapGlowEnabled: orbOverlapGlowEnabled,
-                    customOrbColors: M3ConceptPalette.homeOrbs, backgroundColorHex: M3ConceptPalette.black)
+                    customOrbColors: M3ConceptPalette.homeOrbs, backgroundColorHex: M3ConceptPalette.black,
+                    animatesOrbs: animatesHomeOrbs)
                     .ignoresSafeArea()
                     .transition(.opacity.animation(.easeInOut(duration: 0.5)))
             } else {
-                AnimatedBackground(clock: animationClock, colorSchemeIndex: colorSchemeIndex, isVoiceRecording: false, orbEnabled: orbMasterEnabled && orbBackgroundHome, useTimeBasedOrb: orbMasterEnabled && orbBackgroundHome && colorGroup == .timeBased, phaseManager: timePhaseManager, orbSizeMultiplier: isDuoDevice ? 2.0 : 1.0, orbColorPreset: orbColorPreset, overlapGlowEnabled: orbOverlapGlowEnabled)
+                AnimatedBackground(clock: animationClock, colorSchemeIndex: colorSchemeIndex,
+                    orbEnabled: orbMasterEnabled && orbBackgroundHome,
+                    useTimeBasedOrb: orbMasterEnabled && orbBackgroundHome && colorGroup == .timeBased,
+                    phaseManager: timePhaseManager, orbSizeMultiplier: isDuoDevice ? 2.0 : 1.0,
+                    orbColorPreset: orbColorPreset, overlapGlowEnabled: orbOverlapGlowEnabled,
+                    animatesOrbs: animatesHomeOrbs, playsTimeEntrance: !showsHomeMap)
                     .ignoresSafeArea()
                     .transition(.opacity.animation(.easeInOut(duration: 0.5)))
             }
 
-            // 冇開地圖時嘅收縮膠囊 fallback（開咗地圖就由 MKMapView 自己嘅
-            // tap gesture 處理，噉先唔會擋住地圖操作）
-            if (isCapsuleExpanded || isParkingMemoryExpanded || showingExpandedPhotos) && !showMap && !showSatellite {
+            // Only the backdrop receives this tap. The map capsule and the
+            // expanded MKMapView handle their own taps.
+            if (isCapsuleExpanded || isParkingMemoryExpanded || showingExpandedPhotos) && !homeMapExpanded {
                 Color.clear
                     .contentShape(Rectangle())
                     .onTapGesture {
@@ -2523,6 +2900,54 @@ struct ContentView: View {
                     }
             }
 
+            HomeMapSurface(
+                visible: showsHomeMap,
+                preview: adjacentMap ?? homeMapPreview(in: globalFrame, above: originalAddress, landscape: newLandscape),
+                safeBounds: globalFrame,
+                addressBounds: addressBounds,
+                toolbarRestY: toolbarRestY,
+                landscape: newLandscape,
+                compassBridge: isDuoDevice ? nil : mapCompassBridge,
+                glassTint: colorGroupRaw == GorillaColorGroup.m3Concept.rawValue
+                    ? Color(hex: M3ConceptPalette.gray).opacity(0.25) : .clear,
+                expanded: $homeMapExpanded,
+                satellite: showSatellite,
+                allowCollapse: boundaryDrawLot == nil && markerOverview.mode != .airport
+            ) {
+                homeMapRenderer(
+                    landscape: newLandscape,
+                    centerOffsetX: homeMapExpanded ? mapCenterOffsetX : 0,
+                    centerOffsetY: mapCenterOffsetY
+                )
+            } toolbar: {
+                homeMapControls(landscape: newLandscape)
+            } addressOverlay: {
+                addressCapsule
+                    .blur(radius: capsuleAppeared ? 0 : 30)
+                    .opacity(capsuleAppeared ? 1 : 0)
+                    .scaleEffect(capsuleAppeared || reduceMotion ? 1 : 0.94, anchor: .bottom)
+                    .padding(.bottom, capsuleBottomPadding)
+                    .offset(x: addressBounds.midX - globalFrame.midX)
+                    .animation(.spring(response: 0.4, dampingFraction: 0.85), value: capsuleOnRight)
+                    .animation(reduceMotion ? nil : HomeMapSurfaceMotion.settle, value: shiftsAddressForMap)
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 30)
+                            .onEnded { value in
+                                guard !shiftsAddressForMap, isLandscape,
+                                      isCapsuleExpanded || isParkingMemoryExpanded || isFloorCurveInCapsule else { return }
+                                let horizontal = value.translation.width
+                                let vertical = value.translation.height
+                                guard abs(horizontal) > abs(vertical) * 2 else { return }
+                                if horizontal > 30 && !capsuleOnRight {
+                                    withAnimation { capsuleOnRight = true }
+                                } else if horizontal < -30 && capsuleOnRight {
+                                    withAnimation { capsuleOnRight = false }
+                                }
+                            }
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            }
+
             ZStack {
                 VStack(spacing: 0) {
                     if isDuoInnerDisplay && !isLandscape {
@@ -2533,7 +2958,7 @@ struct ContentView: View {
                                 Spacer()
                                 homeStatusControls
                                     .overlay(alignment: .bottomTrailing) {
-                                        if showMap || showSatellite {
+                                        if showsHomeMap {
                                             MapCompassToolbarView(bridge: mapCompassBridge)
                                                 .frame(width: 44, height: 44)
                                                 .accessibilityLabel("指南針")
@@ -2562,118 +2987,20 @@ struct ContentView: View {
                     Spacer(minLength: 0)
                 }
 
-                VStack(spacing: 0) {
-                    Spacer(minLength: 0)
-
-                    let buttonOffset = mapToolbarVerticalOffset
-                    let centersLandscapeControls = isLandscape && !isDuoDevice
-                    let landscapeButtonOffset: CGFloat = (!centersLandscapeControls && isLandscape && (showMap || showSatellite)) ? 20 : 0
-                    HStack {
-                        if !hkDetailMode && !usesDuoToolbar {
-                            VStack(spacing: 10) {
-                                Button { showingParkingCommunity = true } label: {
-                                    Image(systemName: "viewfinder")
-                                        .font(.system(size: 20, weight: .medium))
-                                        .foregroundStyle(capsuleTextColor())
-                                        .frame(width: 44, height: 44)
-                                }
-                                .accessibilityLabel("泊車互助：掃描車牌")
-                                .buttonStyle(.glass)
-                                .modifier(GorillaMapControlAppearance(accent: isDuoDevice ? duoControlAccent : nil))
-                                if showMap || showSatellite {
-                                    Button {
-                                        withAnimation(.easeInOut(duration: 0.2)) {
-                                            switch mapHeadingMode {
-                                            case .north: mapHeadingMode = .follow
-                                            case .follow: mapHeadingMode = .continuousFollow
-                                            case .continuousFollow: mapHeadingMode = .north
-                                            }
-                                        }
-                                        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                                            headingToastText = mapHeadingMode.label
-                                        }
-                                        headingToastTimer?.invalidate()
-                                        headingToastTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: false) { _ in
-                                            withAnimation(.easeOut(duration: 0.35)) {
-                                                headingToastText = nil
-                                            }
-                                        }
-                                    } label: {
-                                        Image(systemName: mapHeadingMode.iconName)
-                                            .font(.system(size: 20, weight: .medium))
-                                            .foregroundStyle(capsuleTextColor(opacity: mapHeadingMode.isActive ? 1 : 0.5))
-                                            .frame(width: 44, height: 44)
-                                            .id(mapHeadingMode)
-                                            .transition(AnyTransition.blurFade)
-                                            .animation(.easeInOut(duration: 0.25), value: mapHeadingMode)
-                                    }
-                                    .buttonStyle(.glass)
-                                    .modifier(GorillaMapControlAppearance(accent: isDuoDevice ? duoControlAccent : nil))
-                                    .overlay(alignment: .trailing) {
-                                        if let toast = headingToastText {
-                                            Text(toast)
-                                                .font(.system(size: 13, weight: .semibold))
-                                                .foregroundStyle(.primary)
-                                                .frame(width: 72, height: 28)
-                                                .glassEffect(.regular, in: .capsule)
-                                                .offset(x: 78)
-                                                .transition(.blurReplace())
-                                                .allowsHitTesting(false)
-                                        }
-                                    }
-                                }
-
-                                Menu {
-                                    destinationSearchMenuContent
-                                } label: {
-                                    Image(systemName: "magnifyingglass")
-                                        .font(.system(size: 20, weight: .medium))
-                                        .foregroundStyle(capsuleTextColor())
-                                        .frame(width: 44, height: 44)
-                                }
-                                .buttonStyle(.glass)
-                                .modifier(GorillaMapControlAppearance(accent: isDuoDevice ? duoControlAccent : nil))
-                                .popover(item: $destinationSearchCategory) { category in destinationSearchItems(for: category) }
-
-                                Button(action: {
-                                    withAnimation(.easeInOut(duration: 0.3)) {
-                                        if !showMap && !showSatellite {
-                                            // 光球 → 地圖
-                                            showMap = true
-                                        } else if showMap && !showSatellite {
-                                            // 地圖 → 衛星3D
-                                            showSatellite = true
-                                            showMap = false
-                                        } else {
-                                            // 衛星3D → 光球
-                                            showSatellite = false
-                                        }
-                                    }
-                                }) {
-                                    Image(systemName: globeToggleIcon)
-                                        .font(.system(size: 20, weight: .medium))
-                                        .foregroundStyle(capsuleTextColor())
-                                        .frame(width: 44, height: 44)
-                                }
-                                .buttonStyle(.glass)
-                                .modifier(GorillaMapControlAppearance(accent: isDuoDevice ? duoControlAccent : nil))
-                            }
-                            .padding(.leading, 16)
-                            .padding(.bottom, centersLandscapeControls ? 0 : 72)
-                            .offset(y: centersLandscapeControls ? (appWindowBounds.isEmpty ? 0 : appWindowBounds.midY - globalFrame.midY) : buttonOffset + landscapeButtonOffset)
-                            .animation(.timingCurve(0.4, 0.0, 0.2, 1.0, duration: 0.5), value: buttonOffset)
-                            .animation(.spring(response: 0.6, dampingFraction: 0.78), value: boundaryDrawLot?.id)
-                            .animation(.smooth(duration: 0.25), value: boundaryToolbarHeight)
-                        }
-
-                        Spacer()
-                    }
-                    .frame(height: centersLandscapeControls ? geo.size.height : nil)
-                }
             }
 
-            if (showMap || showSatellite), let selected = selectedParkingPoint {
+            if showsHomeMap, let selected = selectedParkingPoint {
                 parkingPointCapsule(point: selected)
+                    .task(id: parkingPointFloorDraft) {
+                        guard let draft = parkingPointFloorDraft, draft.pointID == selected.id else { return }
+                        do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
+                        guard !Task.isCancelled, parkingPointFloorDraft == draft else { return }
+                        commitParkingPointFloor()
+                    }
+                    .onDisappear { commitParkingPointFloor(pointID: selected.id) }
+                    .onChange(of: selectedParkingPointID) { previous, next in
+                        if previous != next, let previous { commitParkingPointFloor(pointID: previous) }
+                    }
                     .offset(y: hingeLowerOffsetY)
                     .transition(
                         .asymmetric(
@@ -2690,7 +3017,7 @@ struct ContentView: View {
                     .zIndex(20)
             }
 
-            if (showMap || showSatellite), let meter = meterManager.selectedMeter {
+            if showsHomeMap, let meter = meterManager.selectedMeter {
                 MeterDetailOverlay(meter: meter, manager: meterManager,
                                    onClose: { dismissMeterDetail() },
                                    onNavigate: { startNavigationToMeter(meter) },
@@ -2702,7 +3029,8 @@ struct ContentView: View {
                                    region: meterPopupRegion)
                     .transition(MeterDetailOverlay.popupTransition)
                     .zIndex(23)
-            } else if let notice = presentedMeterNotice, selectedParkingPointID == nil, selectedHKLocation == nil {
+            } else if let notice = presentedMeterNotice, selectedParkingPointID == nil, selectedHKLocation == nil,
+                      markerOverview.selectedLPGStation == nil {
                 MeterNoticeOverlay(notice: notice, onCancel: {
                     withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) {
                         presentedMeterNotice = nil
@@ -2738,17 +3066,28 @@ struct ContentView: View {
                 .zIndex(23)
             }
 
-            if (showMap || showSatellite), markerOverview.mode == .airport {
+            if showsHomeMap, markerOverview.mode == .airport {
                 AirportDropOffGuide(maximumHeight: max(180, min(520, geo.size.height - 100)),
-                    maximumWidth: max(0, geo.size.width - 72), onSearch: startAirportDropOffRoute,
-                    routeDistanceMeters: airportRouteDistance, routeMessage: airportRouteMessage,
-                    waitingForLocation: markerOverview.airportWaitingForLocation, stage: $airportGuideStage)
+                    availableWidth: max(0, geo.size.width - 2 * abs(physicalCenterShift)),
+                    entryVerticalOffset: newLandscape ? 24 : 44, onSearch: startAirportDropOffRoute,
+                    routeDistanceMeters: airportRoute?.route.distance, routeMessage: airportRouteMessage, stage: $airportGuideStage)
                     .offset(x: physicalCenterShift,
                             y: appWindowBounds.isEmpty ? 0 : appWindowBounds.midY - globalFrame.midY)
                     .zIndex(26)
+                    .onChange(of: airportGuideStage) { _, stage in
+                        if stage == .button { clearAirportRoute() }
+                    }
             }
 
-            if (showMap || showSatellite), let hkLoc = selectedHKLocation {
+            if showsHomeMap, markerOverview.mode == .lpg, let station = markerOverview.selectedLPGStation {
+                LPGStationDetailOverlay(station: station, onClose: dismissLPGStation,
+                    onNavigate: { startNavigationToLPGStation(station) }, region: meterPopupRegion)
+                    .id(station.id)
+                    .transition(MeterDetailOverlay.popupTransition)
+                    .zIndex(23)
+            }
+
+            if showsHomeMap, let hkLoc = selectedHKLocation {
                 hkLocationCapsule(title: hkLoc.title, coordinate: hkLoc.coordinate)
                     .offset(y: hingeLowerOffsetY)
                     .transition(
@@ -2766,23 +3105,21 @@ struct ContentView: View {
                     .zIndex(20)
             }
 
-            if showingTripConfirm, let p = tripConfirmPrediction {
+            if let p = tripPredictionPreview ?? tripConfirmPrediction {
+                let isManual = tripPredictionPreview != nil
                 Color.black.opacity(0.42)
                     .ignoresSafeArea()
                     .transition(.opacity)
                     .zIndex(24)
                     .onTapGesture {
-                        guard tripPredictionActionsReady else { return }
-                        tripPredictor.pendingConfirm = nil
-                        withAnimation(.easeIn(duration: 0.18)) {
-                            showingTripConfirm = false
-                            tripConfirmPrediction = nil
-                        }
+                        guard isManual || tripPredictionActionsReady else { return }
+                        dismissTripConfirm()
                     }
 
-                tripConfirmCard(prediction: p)
-                    .allowsHitTesting(tripPredictionActionsReady)
+                tripConfirmCard(prediction: p, isManual: isManual)
+                    .allowsHitTesting(isManual || tripPredictionActionsReady)
                     .task(id: p.id) {
+                        guard !isManual else { return }
                         tripPredictionActionsReady = false
                         do {
                             try await Task.sleep(for: .seconds(1))
@@ -2790,7 +3127,7 @@ struct ContentView: View {
                             tripPredictionActionsReady = true
                         } catch { }
                     }
-                    .frame(maxWidth: min(560, geo.size.width - 44))
+                    .frame(maxWidth: min(560, geo.size.width - 44), maxHeight: max(120, geo.size.height - 24))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                     .transition(
                         .asymmetric(
@@ -2825,43 +3162,16 @@ struct ContentView: View {
                     .zIndex(27)
             }
 
-            // Address bar：放在底部，TabView 导航栏上方，永远显示
-            addressCapsule
-                .blur(radius: capsuleAppeared ? 0 : 30)
-                .opacity(capsuleAppeared ? 1 : 0)
-                .padding(.bottom, capsuleBottomPadding)
-                .offset(x: outerLandscape ? (geo.safeAreaInsets.trailing - geo.safeAreaInsets.leading) / 2 : (capsuleRightShift + duoBarOffsetX))
-                .animation(.spring(response: 0.4, dampingFraction: 0.85), value: capsuleOnRight)
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 30)
-                        .onEnded { value in
-                            guard isLandscape && (isCapsuleExpanded || isParkingMemoryExpanded || isFloorCurveInCapsule) else { return }
-                            let horizontal = value.translation.width
-                            let vertical = value.translation.height
-                            guard abs(horizontal) > abs(vertical) * 2 else { return }
-                            if horizontal > 30 && !capsuleOnRight {
-                                withAnimation { capsuleOnRight = true }
-                            } else if horizontal < -30 && capsuleOnRight {
-                                withAnimation { capsuleOnRight = false }
-                            }
-                        }
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-
         }
         .frame(width: geo.size.width, height: geo.size.height)
         }
         .ignoresSafeArea(.keyboard, edges: markerOverview.mode == .airport ? .bottom : [])
-        .onChange(of: showMap) { _, newValue in
-            if newValue {
-                if !hasShownMapFirstTime {
-                    hasShownMapFirstTime = true
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    guard !hkDetailMode else { return }
-                    firstMapFlyTrigger += 1
-                }
-            }
+        .task(id: showsHomeMap) {
+            guard showsHomeMap else { return }
+            AirportMapPreloader.shared.cancelForVisibleMap()
+            do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+            guard !hkDetailMode else { return }
+            firstMapFlyTrigger += 1
         }
         .sheet(item: $editingParkingBoundary) { lot in
             ParkingBoundaryEditor(store: parkingFloorStore, lot: lot)
@@ -2916,40 +3226,6 @@ struct ContentView: View {
                 }
             )
         }
-        // MARK: Trip Predictor bindings
-        .onChange(of: tripPredictor.pendingConfirm) { (_: PendingTripPrediction?, newValue: PendingTripPrediction?) in
-            if let p = newValue {
-                tripPredictionActionsReady = false
-                tripConfirmPrediction = p
-                tripToastPrediction = nil
-                showingTripConfirm = true
-                sfxPlayer.playDestinationPredict()
-            } else {
-                tripConfirmPrediction = nil
-                showingTripConfirm = false
-            }
-        }
-        .onChange(of: tripPredictor.pendingToast) { (_: PendingTripPrediction?, newValue: PendingTripPrediction?) in
-            if let p = newValue {
-                tripToastAutoDismiss?.cancel()
-                tripToastPrediction = p
-                sfxPlayer.playDestinationPredict()
-                // auto switch destination 即刻生效
-                Task { @MainActor in
-                    let _ = DestinationManager.shared.applyAutoPrediction(p)
-                }
-                // auto dismiss after 2.6s
-                let work = DispatchWorkItem { [weak tripPredictor] in
-                    if let cur = tripToastPrediction, cur.id == p.id {
-                        tripToastPrediction = nil
-                        tripPredictor?.pendingToast = nil
-                    }
-                }
-                tripToastAutoDismiss = work
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.6, execute: work)
-            }
-        }
-
         .overlay(alignment: .top) {
             if let p = tripToastPrediction {
                 tripToast(prediction: p)
@@ -2962,139 +3238,100 @@ struct ContentView: View {
     }
 
     // MARK: - Trip Predictor UI
-    @ViewBuilder
-    private func tripConfirmCard(prediction p: PendingTripPrediction) -> some View {
-        let confidencePct = Int((p.confidence * 100).rounded())
-        let tintColor = Color(hex: "0098FF") ?? .blue
-        VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(String(localized: "路線預測"))
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(.white)
-                Text(String(localized: "根據過往習慣判斷"))
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.62))
-            }
-            .padding(.top, 2)
-
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top, spacing: 14) {
-                    Image(systemName: "mappin.circle.fill")
-                        .font(.system(size: 32))
-                        .foregroundStyle(tintColor)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(p.predicted.displayName)
-                            .font(.title3.weight(.bold))
-                            .foregroundStyle(.white)
-                        Text(p.twoStepAhead != nil
-                             ? String(localized: "之後再去：") + "\(p.twoStepAhead!.displayName)"
-                             : String(localized: "單站目的地"))
-                        .font(.callout)
-                        .foregroundStyle(.white.opacity(0.68))
-                    }
-                    Spacer()
+    private func tripConfirmCard(prediction p: PendingTripPrediction, isManual: Bool) -> some View {
+        let tint = Color(uiColor: .systemBlue)
+        let content = VStack(alignment: .leading, spacing: 16) {
+            Text("下一站").font(.title2.weight(.semibold))
+            VStack(spacing: 8) {
+                tripDestinationButton(p.predicted, primary: true, confidence: p.confidence, onward: p.twoStepAhead) {
+                    dismissTripConfirm()
+                    tripPredictor.applyUserFeedback(prediction: p, selected: p.primaryOption)
+                    selectMapDestination(destinationManager.findOrCreateDestination(for: p.predicted))
                 }
-                .padding(18)
-
-                VStack(spacing: 10) {
-                    HStack {
-                        Text(String(localized: "信心度"))
-                            .foregroundStyle(.white.opacity(0.72))
-                        Spacer()
-                        Text("\(confidencePct)%  ·  \(String(localized: "樣本")) \(p.totalSamples)")
-                            .foregroundStyle(.white.opacity(0.88))
+                ForEach(p.alternatives) { option in
+                    tripDestinationButton(option.place) {
+                        dismissTripConfirm()
+                        tripPredictor.applyUserFeedback(prediction: p, selected: option)
+                        selectMapDestination(destinationManager.findOrCreateDestination(for: option.place))
                     }
-                    ProgressView(value: p.confidence)
-                        .tint(tintColor)
                 }
-                .padding(.horizontal, 2)
             }
 
-            VStack(spacing: 12) {
-                Button {
-                    withAnimation(.easeIn(duration: 0.18)) {
-                        showingTripConfirm = false
-                        tripConfirmPrediction = nil
-                    }
-                    Task { @MainActor in
-                        TripPredictor.shared.applyUserFeedback(
-                            prediction: p,
-                            actualNextPlaceKey: p.predicted.key,
-                            confirmed: true
-                        )
-                        let _ = DestinationManager.shared.applyAutoPrediction(p)
-                    }
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: "checkmark.circle.fill")
-                        Text(String(localized: "是，切換到「") + "\(p.predicted.displayName)" + String(localized: "」"))
-                            .font(.body.weight(.semibold))
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
-                    .foregroundStyle(.black)
-                    .background(
-                        Capsule()
-                            .fill(Color.white)
-                    )
-                    .glassEffect(.regular, in: .capsule)
-                    .clipShape(.capsule)
-                }
-                .buttonStyle(.plain)
-
-                Button {
-                    withAnimation(.easeIn(duration: 0.18)) {
-                        showingTripConfirm = false
-                        tripConfirmPrediction = nil
-                    }
-                    Task { @MainActor in
-                        TripPredictor.shared.applyUserFeedback(
-                            prediction: p,
-                            actualNextPlaceKey: nil,
-                            confirmed: false
-                        )
-                    }
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: "xmark.circle")
-                        Text(String(localized: "否，不是這裡"))
-                            .font(.body.weight(.semibold))
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
-                    .foregroundStyle(.white)
-                    .background(
-                        Capsule()
-                            .fill(Color.white.opacity(0.08))
-                    )
-                    .glassEffect(.regular, in: .capsule)
-                    .clipShape(.capsule)
-                }
-                .buttonStyle(.plain)
-            }
+            Divider().overlay(.white.opacity(0.12))
             Button {
-                tripPredictor.postponeDeparturePrediction()
-                withAnimation(.easeInOut(duration: 0.18)) {
-                    showingTripConfirm = false
-                    tripConfirmPrediction = nil
-                }
+                dismissTripConfirm()
             } label: {
-                Label(String(localized: "暫未出發"), systemImage: "pause.circle")
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(.white.opacity(0.85))
+                Label("其他目的地", systemImage: "ellipsis.circle")
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                if !isManual { tripPredictor.postponeDeparturePrediction() }
+                dismissTripConfirm()
+            } label: {
+                Label(isManual ? String(localized: "關閉") : String(localized: "暫未出發"),
+                      systemImage: isManual ? "xmark.circle" : "pause.circle")
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .foregroundStyle(.white.opacity(0.78))
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
-        .padding(26)
-        .fixedSize(horizontal: false, vertical: true)
-        .background(
-            RoundedRectangle(cornerRadius: 30)
-                .fill(Color.black.opacity(0.58))
-        )
+        .foregroundStyle(.white)
+        .padding(22)
+
+        return ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .background(tint.opacity(0.16), in: .rect(cornerRadius: 30))
+        .background(.black.opacity(0.65), in: .rect(cornerRadius: 30))
         .glassEffect(.regular, in: .rect(cornerRadius: 30))
         .clipShape(.rect(cornerRadius: 30))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tripPredictionCard")
+    }
+
+    private func tripDestinationButton(_ place: PlaceInfo, primary: Bool = false, confidence: Double? = nil,
+                                       onward: PlaceInfo? = nil, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: primary ? "location.circle.fill" : "mappin.circle")
+                    .font(.title3)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(place.displayName).font(.body.weight(.semibold))
+                    if let onward {
+                        Text(String(localized: "之後可能去：") + onward.displayName)
+                            .font(.footnote)
+                            .foregroundStyle(primary ? .black.opacity(0.66) : .white.opacity(0.72))
+                    }
+                }
+                Spacer(minLength: 4)
+                if let confidence {
+                    Text(confidence, format: .percent.precision(.fractionLength(0)))
+                        .font(.footnote.monospacedDigit().weight(.semibold))
+                        .accessibilityLabel(Text("信心度"))
+                        .accessibilityValue(Text(confidence, format: .percent))
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .foregroundStyle(primary ? .black : .white)
+            .background(.white.opacity(primary ? 0.94 : 0.12), in: .rect(cornerRadius: 16))
+            .contentShape(.rect(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func dismissTripConfirm() {
+        withAnimation(.easeInOut(duration: 0.18)) {
+            tripConfirmPrediction = nil
+            tripPredictionPreview = nil
+        }
+        tripPredictor.pendingConfirm = nil
     }
 
     // MARK: - Floor Confirmation Card
@@ -3197,8 +3434,9 @@ struct ContentView: View {
     // MARK: - Floor Curve Popup (Auto Garage Detection)
 
     private func handleVisitUpdates(_ visits: [LocationManager.VisitRecord]) {
-        guard let lastVisit = visits.first else { return }
+        guard let lastVisit = visits.first?.validated(at: .now) else { return }
         guard !ParkingEntryClock.ignoresVisit(arrival: lastVisit.arrivalDate, dismissedThrough: parkingVisitsDismissedThrough) else { return }
+        let placeName = VisitPlaceName.cleaned(lastVisit.address)
 
         if lastVisit.departureDate != nil {
             // 到訪結束：自動停止計時
@@ -3212,7 +3450,7 @@ struct ContentView: View {
                 showDepartedLabel = true
                 clearParkingContributions()
                 // 清理樓層曲線鎖定狀態
-                parkingFloorStore.lastStationaryCoordinate = nil
+                parkingFloorStore.lastStationaryFix = nil
                 // 系統自動偵測到離開 — 推送通知
                 let content = UNMutableNotificationContent()
                 if isNonAutomotiveArrival && !hasParkingSpotData {
@@ -3286,7 +3524,8 @@ struct ContentView: View {
                     at: carExitCoordinate ?? CLLocationCoordinate2D(latitude: lastVisit.latitude, longitude: lastVisit.longitude),
                     navigationTargetID: meterRouteTarget?.id
                 )
-                parkingFloorStore.recordParkingPoint(from: lastVisit, defaultLotName: defaultNewLotName(visitAddress: lastVisit.address), preferredCoordinate: carExitCoordinate, meter: meterAnnotation)
+                parkingFloorStore.recordParkingPoint(from: lastVisit, defaultLotName: placeName,
+                                                     preferredCoordinate: carExitCoordinate, meter: meterAnnotation)
                 // Bug 1 修復：強制 SwiftUI 重新渲染地圖（確保停車點標記出現）
                 parkingFloorStore.objectWillChange.send()
                 // Show parking info on new arrival
@@ -3485,14 +3724,6 @@ struct ContentView: View {
         parkingFloorStore.barometer.deferParkingConfirmation(captureID: id, promptID: promptID)
     }
 
-    /// 重置 lift-scale 拖動狀態
-    private func resetLiftScaleDrag() {
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.75)) {
-            capsuleDragOffsetY = 0
-            capsuleDragScale = 1.0
-        }
-    }
-
     // MARK: - 光效動畫
 
     /// 光效完成動畫：上升 + 到頂後自動消失
@@ -3544,7 +3775,6 @@ struct ContentView: View {
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
             isFloorCurveInCapsule = false
             isCapsuleExpanded = true
-            orbOpacity = 0.5
         }
         // 光效收回（暫時移除）
         // animateLightEffectRetract()
@@ -3967,7 +4197,7 @@ struct ContentView: View {
                 Text(String(localized: "自動切換目的地：") + "\(p.predicted.displayName)")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.white)
-                let extra = p.twoStepAhead != nil ? "  · " + String(localized: "之後再去：") + "\(p.twoStepAhead!.displayName)" : ""
+                let extra = p.twoStepAhead.map { "  · " + String(localized: "之後可能去：") + $0.displayName } ?? ""
                 Text(String(localized: "信心") + "\(confidencePct)%" + String(localized: " · 樣本 ") + "\(p.totalSamples)" + extra)
                     .font(.caption2)
                     .foregroundStyle(.white.opacity(0.7))
@@ -3992,355 +4222,71 @@ struct ContentView: View {
     }
 
     // MARK: - Address Capsule
-    private var addressCapsule: some View {
-        let baseHeight: CGFloat = boundaryDrawLot != nil ? boundaryToolbarHeight : (isParkingMemoryExpanded ? 495 : (isFloorCurveInCapsule ? 210 : (isCapsuleExpanded ? 182 : 44)))
-        let capsuleHeight: CGFloat = {
-            if boundaryDrawLot != nil { return boundaryToolbarHeight }
-            if isParkingMemoryExpanded {
-                return parkingMemoryUsesLandscapeLayout ? 296 : 495
-            }
-            if isFloorCurveInCapsule {
-                return 210
-            }
-            let raw: CGFloat
-            if capsuleDragState.active {
-                if capsuleAnimationStyle == 1 {
-                    raw = smoothDragHeight
-                } else {
-                    if capsuleDragState.mode == -1 {
-                        raw = AddressCapsuleDragGeometry.height(expanded: isCapsuleExpanded, direction: -1,
-                                                               offset: capsuleDragState.offset)
-                    } else if capsuleDragState.mode == 1 {
-                        raw = 182 - min(capsuleDragState.offset, 138)
-                    } else {
-                        raw = baseHeight
-                    }
-                }
-            } else if let settleHeight = capsuleSettleHeight {
-                raw = settleHeight
-            } else {
-                raw = baseHeight
-            }
-            let scale = UIScreen.main.scale
-            return (raw * scale).rounded() / scale
-        }()
-        let dragProgress: CGFloat = isParkingMemoryExpanded ? 1.0 : max(0, min((capsuleHeight - 44) / 138, 1))
-        let capsuleWidth: CGFloat = {
-            if boundaryDrawLot != nil { return min(370, UIScreen.main.bounds.width - 32) }
-            if isParkingMemoryExpanded {
-                return parkingMemoryUsesLandscapeLayout ? 525 : 370
-            }
-            if isLandscape {
-                if isCapsuleExpanded || isFloorCurveInCapsule {
-                    return 370
-                }
-                return 280
-            }
-            return (isCapsuleExpanded || isFloorCurveInCapsule) ? 370 : (270 + 100 * dragProgress)
-        }()
+    private var restingAddressCapsuleHeight: CGFloat {
+        if boundaryDrawLot != nil { return boundaryToolbarHeight }
+        if isParkingMemoryExpanded { return parkingMemoryUsesLandscapeLayout ? 296 : 495 }
+        if isFloorCurveInCapsule { return 210 }
+        return isCapsuleExpanded ? AddressCapsuleDragGeometry.expandedHeight : AddressCapsuleDragGeometry.compactHeight
+    }
 
-        return addressCapsuleContent
-        .frame(width: capsuleWidth)
-        .frame(height: capsuleHeight)
-        .background {
-            orbBackground
+    private var addressCapsuleHeight: CGFloat {
+        guard boundaryDrawLot == nil, !isParkingMemoryExpanded, !isFloorCurveInCapsule, !reduceMotion else {
+            return restingAddressCapsuleHeight
         }
-        .modifier(GorillaCapsuleGlass(cornerRadius: 34))
-        .overlay(
-            // 黑武士模式：半透明黑色覆蓋層
-            RoundedRectangle(cornerRadius: 34)
-                .fill(Color.black.opacity(darkKnightMode ? 0.3 : 0))
+        guard isResizingAddressCapsule else { return restingAddressCapsuleHeight }
+        return AddressCapsuleDragGeometry.height(fromExpanded: isCapsuleExpanded, upwardDrag: capsuleUpwardDrag)
+    }
+
+    private var addressCapsule: some View {
+        let displayedHeight = addressCapsuleHeight
+        let isAddressFace = boundaryDrawLot == nil && !isParkingMemoryExpanded && !isFloorCurveInCapsule
+        let height = isAddressFace ? AddressCapsuleDragGeometry.layoutHeight(for: displayedHeight) : displayedHeight
+        let progress = AddressCapsuleDragGeometry.expansion(at: height)
+        let compactWidth: CGFloat = isLandscape ? 280 : 270
+        let expandedWidth = HomeMapSurfaceMotion.capsuleSize.width
+        let width: CGFloat = {
+            if boundaryDrawLot != nil { return min(370, UIScreen.main.bounds.width - 32) }
+            if isParkingMemoryExpanded { return parkingMemoryUsesLandscapeLayout ? 525 : 370 }
+            return compactWidth + (expandedWidth - compactWidth) * progress
+        }()
+        let isDrawingBoundary = boundaryDrawLot != nil
+        let cornerRadius = isDrawingBoundary ? 34 : 22 + 12 * progress
+        let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        let capsule = addressCapsuleContent(progress: progress, height: height, compactWidth: compactWidth)
+        .frame(width: width, height: height, alignment: isDrawingBoundary || isParkingMemoryExpanded ? .center : .bottom)
+        .background { orbBackground }
+        .modifier(GorillaCapsuleGlass(cornerRadius: cornerRadius))
+        .overlay {
+            shape.fill(Color.black.opacity(darkKnightMode ? 0.3 : 0))
                 .allowsHitTesting(false)
-        )
-        .clipShape(.rect(cornerRadius: 34))
+        }
+        .clipShape(shape)
         .contentShape(Rectangle())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("homeAddressCapsule")
-        .scaleEffect(capsuleAnimationStyle == 1 ? capsuleDragScale : capsuleScale)
-        .offset(y: capsuleAnimationStyle == 1 ? capsuleDragOffsetY : 0)
-        .animation(capsuleDragState.active ? nil : .spring(response: 0.6, dampingFraction: 0.78), value: isCapsuleExpanded)
-        .animation(capsuleDragState.active ? nil : .spring(response: 0.6, dampingFraction: 0.78), value: isParkingMemoryExpanded)
+        .scaleEffect(displayedHeight / height, anchor: .bottom)
+        .modifier(AddressCapsuleTapPulse(trigger: capsuleTapPulse))
+        .animation(.spring(response: 0.6, dampingFraction: 0.78), value: isParkingMemoryExpanded)
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: isFloorCurveInCapsule)
-        .animation(.easeInOut(duration: 0.4), value: orbOpacity)
         .animation(.spring(response: 0.6, dampingFraction: 0.78), value: boundaryDrawLot?.id)
         .animation(.smooth(duration: 0.25), value: boundaryToolbarHeight)
         .highPriorityGesture(
-            DragGesture(minimumDistance: 10)
-                .updating($capsuleDragState) { value, state, _ in
-                    guard !isParkingMemoryExpanded, boundaryDrawLot == nil else { return }
-                    let dy = value.translation.height
-                    if state.mode == 0 {
-                        peakDragOffset = 0
-                        // 凍結計時顯示
-                        frozenParkingElapsed = parkingElapsed
-                        frozenCompactStatus = compactStatusDuration
-                        // 從當前動畫位置接手，避免跳動
-                        if let settle = capsuleSettleHeight {
-                            smoothDragHeight = settle
-                        } else {
-                            smoothDragHeight = isCapsuleExpanded ? 182 : 44
-                        }
-                        capsuleSettleWorkItem?.cancel()
-                        capsuleSettleWorkItem = nil
-                        capsuleSettleHeight = nil
-                        if !isCapsuleExpanded, dy < 0 {
-                            // 緊湊態上滑 → 展開
-                            state.mode = -1
-                            lastGestureMode = -1
-                        } else if isCapsuleExpanded, dy > 0 {
-                            // 展開態下滑 → 收縮
-                            state.mode = 1
-                            lastGestureMode = 1
-                        } else if isCapsuleExpanded, dy < 0 {
-                            // 展開態上滑 → 進入樓層探測
-                            state.mode = -1
-                            lastGestureMode = -1
-                        } else {
-                            state.active = false
-                            state.offset = 0
-                            return
-                        }
-                    }
-                    state.active = state.mode != 0
-                    if state.mode == -1 {
-                        let next = min(-dy, 120)
-                        state.offset = max(state.offset, max(0, next))
-                    } else if state.mode == 1 {
-                        let next = min(dy, 120)
-                        state.offset = max(state.offset, max(0, next))
-                    } else {
-                        state.offset = 0
-                    }
-                }
-                .onChanged { value in
-                    guard !isParkingMemoryExpanded, boundaryDrawLot == nil else { return }
-                    capsuleSettleWorkItem?.cancel()
-                    capsuleSettleWorkItem = nil
-                    capsuleSettleHeight = nil
-                    // Lift-scale: 用彈簧追蹤目標，產生延遲跟手感
-                    if capsuleAnimationStyle == 1 {
-                        let dy = value.translation.height
-                        let maxDrag: CGFloat = 120
-                        if !isCapsuleExpanded, dy < 0 {
-                            let current = min(-dy, maxDrag)
-                            lastDragOffset = current
-                            peakDragOffset = max(peakDragOffset, current)
-                            let progress = current / maxDrag
-                            withAnimation(.spring(response: 0.4, dampingFraction: 0.65)) {
-                                capsuleDragOffsetY = -progress * 30
-                                capsuleDragScale = 1.0 + progress * 0.12
-                                smoothDragHeight = 44 + current
-                            }
-                        } else if isCapsuleExpanded, dy < 0 {
-                            // 展開態上滑：準備進入樓層探測
-                            let current = min(-dy, maxDrag)
-                            lastDragOffset = current
-                            peakDragOffset = max(peakDragOffset, current)
-                            let progress = current / maxDrag
-                            withAnimation(.spring(response: 0.4, dampingFraction: 0.65)) {
-                                capsuleDragOffsetY = -progress * 20
-                                capsuleDragScale = 1.0 + progress * 0.06
-                            }
-                            // 光效：暫時移除
-                        } else if isCapsuleExpanded, dy > 0 {
-                            let current = min(dy, maxDrag)
-                            lastDragOffset = current
-                            peakDragOffset = max(peakDragOffset, current)
-                            let progress = current / maxDrag
-                            withAnimation(.spring(response: 0.4, dampingFraction: 0.65)) {
-                                capsuleDragOffsetY = progress * 30
-                                capsuleDragScale = 1.0 - progress * 0.12
-                                smoothDragHeight = 182 - current
-                            }
-                        } else {
-                            withAnimation(.spring(response: 0.4, dampingFraction: 0.65)) {
-                                capsuleDragOffsetY = 0
-                                capsuleDragScale = 1.0
-                                smoothDragHeight = isCapsuleExpanded ? 182 : 44
-                            }
-                        }
-                    }
-                }
-                .onEnded { value in
-                    guard !isParkingMemoryExpanded, boundaryDrawLot == nil else { return }
-                    // 解凍計時顯示
-                    frozenParkingElapsed = nil
-                    frozenCompactStatus = nil
-                    let dy = value.translation.height
-                    let predictedDY = value.predictedEndTranslation.height
-                    let velocity = value.predictedEndTranslation.height - value.translation.height
-                    let threshold: CGFloat = 50
-                    // 快滑判定：速度超過 threshold/0.3s 就算快滑
-                    let isFastSwipe = abs(velocity) > threshold * 0.6
-
-                    // Lift-scale animation mode
-                    if capsuleAnimationStyle == 1 {
-                        // 樓層探測態：下滑縮回整修態
-                        if isFloorCurveInCapsule {
-                            if dy > threshold || predictedDY > threshold {
-                                withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-                                    dismissFloorCurve()
-                                }
-                            }
-                            resetLiftScaleDrag()
-                            return
-                        }
-
-                        // 展開態上滑：進入樓層探測（只有一開始就是上滑方向才觸發）
-                        if isCapsuleExpanded && lastGestureMode == -1 && (dy < -threshold || velocity < -threshold * 0.5) {
-                            // 先觸發樓層探測（設 isFloorCurveInCapsule = true），再收縮
-                            if triggerFloorCurvePopup() {
-                                withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-                                    isCapsuleExpanded = false
-                                }
-                                resetLiftScaleDrag()
-                                return
-                            }
-                        }
-
-                        // 判斷展開/收縮：距離或速度，其中一個夠就觸發
-                        let shouldExpand = !isCapsuleExpanded && (dy < -threshold || velocity < -threshold * 0.5)
-                        let shouldCollapse = isCapsuleExpanded && lastGestureMode == 1 && dy > 0
-                            && (dy > threshold || velocity > threshold * 0.5)
-                        let targetExpanded = shouldExpand ? true : (shouldCollapse ? false : isCapsuleExpanded)
-
-                        // 計算鬆手時的高度，用於平滑過渡
-                        let releasedHeight: CGFloat = {
-                            if !isCapsuleExpanded {
-                                return 44 + min(max(0, -dy), 120)
-                            } else {
-                                return 182 - min(max(0, dy), 120)
-                            }
-                        }()
-                        if targetExpanded && !isCapsuleExpanded {
-                            // 展開：高度 + offset + scale 一起動畫，用高 damping 避免 overshoot
-                            capsuleSettleHeight = smoothDragHeight
-                            withAnimation(.spring(response: 0.4, dampingFraction: 0.9)) {
-                                isCapsuleExpanded = true
-                                orbOpacity = 0.5
-                                capsuleSettleHeight = 182
-                                capsuleDragOffsetY = 0
-                                capsuleDragScale = 1.0
-                            }
-                            let workItem = DispatchWorkItem { capsuleSettleHeight = nil }
-                            capsuleSettleWorkItem = workItem
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.55, execute: workItem)
-                            // 延遲計算，避免阻塞展開動畫
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                                updateVisitStatus()
-                                refreshETA()
-                            }
-                        } else if !targetExpanded && isCapsuleExpanded {
-                            // 收縮：高度 + offset + scale 一起動畫
-                            capsuleSettleHeight = releasedHeight
-                            withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-                                isCapsuleExpanded = false
-                                orbOpacity = 1.0
-                                capsuleOnRight = false
-                                capsuleSettleHeight = 44
-                                capsuleDragOffsetY = 0
-                                capsuleDragScale = 1.0
-                            }
-                            let workItem = DispatchWorkItem { capsuleSettleHeight = nil }
-                            capsuleSettleWorkItem = workItem
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.55, execute: workItem)
-                        } else {
-                            // 不夠距離：用當前視覺高度做起點，慢慢回去
-                            capsuleSettleHeight = smoothDragHeight
-                            withAnimation(.timingCurve(0.25, 0.1, 0.25, 1.0, duration: 0.55)) {
-                                capsuleSettleHeight = isCapsuleExpanded ? 182 : 44
-                                capsuleDragOffsetY = 0
-                                capsuleDragScale = 1.0
-                            }
-                            // 光效：重置
-                            lightEffectProgress = 0
-                            let workItem = DispatchWorkItem { capsuleSettleHeight = nil }
-                            capsuleSettleWorkItem = workItem
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: workItem)
-                        }
-                        return
-                    }
-
-                    // Default animation mode
-                    // 樓層探測態：下滑縮回整修態
-                    if isFloorCurveInCapsule {
-                        if dy > threshold || predictedDY > threshold {
-                            withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-                                dismissFloorCurve()
-                            }
-                        }
-                        return
-                    }
-
-                    // 展開態上滑：進入樓層探測態
-                    if isCapsuleExpanded && (dy < -threshold || predictedDY < -threshold) {
-                        if triggerFloorCurvePopup() {
-                            withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-                                isCapsuleExpanded = false
-                            }
-                            return
-                        }
-                    }
-
-                    let shouldExpand = (!isCapsuleExpanded) && (dy < -threshold || predictedDY < -threshold)
-                    let shouldCollapse = isCapsuleExpanded && lastGestureMode == 1 && dy > 0
-                        && (dy > threshold || predictedDY > threshold)
-                    let targetExpanded: Bool = shouldExpand ? true : (shouldCollapse ? false : isCapsuleExpanded)
-                    let releasedHeight: CGFloat = {
-                        if !isCapsuleExpanded {
-                            return 44 + min(max(0, -dy), 138)
-                        } else {
-                            return AddressCapsuleDragGeometry.height(expanded: true, direction: dy < 0 ? -1 : 1,
-                                                                     offset: abs(dy))
-                        }
-                    }()
-                    capsuleSettleWorkItem?.cancel()
-                    capsuleSettleWorkItem = nil
-                    capsuleSettleHeight = releasedHeight
-                    withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-                        isCapsuleExpanded = targetExpanded
-                        orbOpacity = targetExpanded ? 0.5 : 1.0
-                        if !targetExpanded {
-                            capsuleOnRight = false
-                        }
-                        capsuleSettleHeight = targetExpanded ? 182 : 44
-                    }
-                    let workItem = DispatchWorkItem {
-                        capsuleSettleHeight = nil
-                    }
-                    capsuleSettleWorkItem = workItem
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.55, execute: workItem)
-                    if isCapsuleExpanded {
-                        updateVisitStatus()
-                        refreshETA()
-                    }
-                },
-            including: boundaryDrawLot == nil ? .all : .subviews
+            addressCapsuleGesture,
+            including: boundaryDrawLot == nil && !isParkingMemoryExpanded ? .all : .subviews
         )
+        .onChange(of: isDraggingAddressCapsule) { _, dragging in
+            if !dragging, capsuleSwipe != nil {
+                settleAddressCapsule(expanded: isCapsuleExpanded)
+            }
+        }
         .onTapGesture {
-            guard boundaryDrawLot == nil, !isCapsuleExpanded, !capsuleDragState.active, capsuleSettleHeight == nil else { return }
-            advanceCompactSlot(manually: true)
-            // 微微放大提示「這是可拖曳的」
-            withAnimation(.spring(response: 0.2, dampingFraction: 0.6)) {
-                capsuleDragScale = 1.08
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.65)) {
-                    capsuleDragScale = 1.0
-                }
-            }
+            guard boundaryDrawLot == nil, !isParkingMemoryExpanded, !isFloorCurveInCapsule,
+                  capsuleSwipe == nil, capsuleTransitionID == nil else { return }
+            if !isCapsuleExpanded { advanceCompactSlot(manually: true) }
+            if !reduceMotion { capsuleTapPulse &+= 1 }
         }
-        .onReceive(locationManager.$visits) { _ in
-            // @Published emits before the stored value changes. Read the new
-            // classification after assignment, including background walk recovery.
-            DispatchQueue.main.async {
-                if isCapsuleExpanded { updateVisitStatus() }
-                refreshVisitAndTimersForForeground()
-                if locationManager.hasLoadedVisits && !hasCompletedInitialStatusHydration {
-                    hasCompletedInitialStatusHydration = true
-                }
-            }
-        }
+
+        return capsule
         .onChange(of: showDepartedLabel) { _, _ in
             if isCapsuleExpanded {
                 updateVisitStatus()
@@ -4352,7 +4298,6 @@ struct ContentView: View {
                 sfxPlayer.playEnterStationary()
             } else if newStatus == "已開車", oldStatus != "已開車" {
                 playEnterDrivingSFX()
-                predictDestinationOnDriving()
             } else if newStatus == "已步行", oldStatus != "已步行" {
                 playEnterDrivingSFX()  // 步行也用開車音效（移動狀態切換）
             } else if newStatus == "已騎車", oldStatus != "已騎車" {
@@ -4372,11 +4317,8 @@ struct ContentView: View {
             }
             syncLiveActivity()
         }
-        .onChange(of: visitSecondaryStatus) { oldStatus, newStatus in
-            if newStatus == "已開車（未離場）", oldStatus != "已開車（未離場）" {
-                playEnterDrivingSFX()
-                predictDestinationOnDriving()
-            }
+        .onChange(of: preDepartureDriving) { _, driving in
+            if driving { playEnterDrivingSFX() }
         }
         .onChange(of: locationManager.speed) { _, newSpeed in
             // 時速 0→5+ 觸發開車音效（平時變成開車中嘅識別邏輯），每次一下；
@@ -4394,6 +4336,10 @@ struct ContentView: View {
             }
         }
         .onChange(of: isCapsuleExpanded) { _, expanded in
+            if expanded, markerOverview.mode == .airport {
+                settleAddressCapsule(expanded: false)
+                return
+            }
             if expanded {
                 stopCompactRotation()
             } else if !isParkingMemoryExpanded {
@@ -4407,30 +4353,133 @@ struct ContentView: View {
                 startCompactRotation(openingByState: true)
             }
         }
-        .onChange(of: hasDeparted) { _, _ in
-            syncLiveActivity()
-        }
-        .onChange(of: parkingFloorStore.lots) { _, _ in syncLiveActivity() }
-        .onChange(of: parkingFloorStore.floorMode) { _, _ in syncLiveActivity() }
         .onAppear {
             startCompactRotation(openingByState: true)
         }
     }
 
-    // MARK: - addressCapsule sub-views (extracted to reduce generic nesting depth)
+    private var addressCapsuleGesture: some Gesture {
+        DragGesture(minimumDistance: 10, coordinateSpace: .global)
+            .updating($isDraggingAddressCapsule) { _, active, _ in active = true }
+            .onChanged(updateAddressCapsuleSwipe)
+            .onEnded(endAddressCapsuleSwipe)
+    }
 
-    private var addressCapsuleContent: some View {
-        ZStack {
+    private func updateAddressCapsuleSwipe(_ value: DragGesture.Value) {
+        guard markerOverview.mode != .airport, boundaryDrawLot == nil, !isParkingMemoryExpanded else { return }
+        let y = value.translation.height
+        if capsuleSwipe == nil {
+            if abs(y) <= abs(value.translation.width) {
+                capsuleSwipe = .ignored
+            } else if isFloorCurveInCapsule {
+                capsuleSwipe = y > 0 ? .hideFloor : .ignored
+            } else {
+                capsuleSwipe = .resize
+                frozenCompactStatus = compactStatusDuration
+            }
+        }
+        if isResizingAddressCapsule, !reduceMotion {
+            capsuleUpwardDrag = -y
+        }
+    }
+
+    private func endAddressCapsuleSwipe(_ value: DragGesture.Value) {
+        guard let swipe = capsuleSwipe, swipe != .ignored,
+              markerOverview.mode != .airport, boundaryDrawLot == nil, !isParkingMemoryExpanded else {
+            clearAddressCapsuleSwipe()
+            return
+        }
+        let upward = AddressCapsuleDragGeometry.commitsSwipe(distance: -value.translation.height,
+                                                             projected: -value.predictedEndTranslation.height)
+        let downward = AddressCapsuleDragGeometry.commitsSwipe(distance: value.translation.height,
+                                                               projected: value.predictedEndTranslation.height)
+        if swipe == .hideFloor {
+            clearAddressCapsuleSwipe()
+            if downward { dismissFloorCurve() }
+            return
+        }
+        if isCapsuleExpanded, upward, triggerFloorCurvePopup() {
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
+                isCapsuleExpanded = false
+                clearAddressCapsuleSwipe()
+            }
+            return
+        }
+
+        let expanded = isCapsuleExpanded ? !downward : upward
+        settleAddressCapsule(expanded: expanded, velocity: value.velocity.height)
+    }
+
+    private func clearAddressCapsuleSwipe() {
+        capsuleSwipe = nil
+        capsuleUpwardDrag = 0
+        frozenCompactStatus = nil
+    }
+
+    private func settleAddressCapsule(expanded: Bool, velocity: CGFloat = 0, onRight: Bool? = nil) {
+        let opening = expanded && !isCapsuleExpanded
+        let targetOnRight = expanded && (onRight ?? capsuleOnRight)
+        guard expanded != isCapsuleExpanded || isResizingAddressCapsule || targetOnRight != capsuleOnRight else {
+            clearAddressCapsuleSwipe()
+            return
+        }
+
+        let targetHeight = expanded ? AddressCapsuleDragGeometry.expandedHeight : AddressCapsuleDragGeometry.compactHeight
+        let remainingHeight = targetHeight - addressCapsuleHeight
+        let springVelocity = isResizingAddressCapsule && abs(remainingHeight) > 8
+            ? Double(min(2.5, max(-2.5, -velocity / remainingHeight))) : 0
+        let animation: Animation? = reduceMotion ? nil : .interpolatingSpring(
+            duration: opening ? 0.50 : 0.46,
+            bounce: capsuleAnimationStyle == 1 ? 0.43 : 0.24,
+            initialVelocity: springVelocity
+        )
+        let transition = UUID()
+        capsuleTransitionID = transition
+        withAnimation(animation, completionCriteria: .removed) {
+            isCapsuleExpanded = expanded
+            capsuleOnRight = targetOnRight
+            clearAddressCapsuleSwipe()
+        } completion: {
+            guard capsuleTransitionID == transition else { return }
+            capsuleTransitionID = nil
+            if opening, isCapsuleExpanded {
+                updateVisitStatus()
+                refreshETA()
+            }
+        }
+    }
+
+    // Keep each face at its resting layout while the shell changes size.
+    private func addressCapsuleContent(progress: CGFloat, height: CGFloat, compactWidth: CGFloat) -> some View {
+        let showsBothFaces = !reduceMotion && (isResizingAddressCapsule || capsuleTransitionID != nil)
+        let expandedHeight = AddressCapsuleDragGeometry.expandedHeight
+        let contentScale = min(1, max(0.44, height / expandedHeight))
+        return ZStack(alignment: .bottom) {
             if boundaryDrawLot != nil {
                 AnyView(boundaryDrawCapsuleContent.transition(AnyTransition.blurFade))
             } else if isParkingMemoryExpanded {
                 AnyView(addressCapsuleParkingMemory)
             } else if isFloorCurveInCapsule {
                 AnyView(addressCapsuleFloorCurve)
-            } else if isCapsuleExpanded {
-                AnyView(addressCapsuleExpanded)
             } else {
-                AnyView(addressCapsuleCompact)
+                if isCapsuleExpanded || showsBothFaces {
+                    addressCapsuleExpanded
+                        .frame(width: HomeMapSurfaceMotion.capsuleSize.width,
+                               height: expandedHeight)
+                        .scaleEffect(contentScale, anchor: .bottom)
+                        .opacity(min(1, max(0, (progress - 0.33) / 0.67)))
+                        .allowsHitTesting(isCapsuleExpanded && !isResizingAddressCapsule)
+                        .accessibilityHidden(!isCapsuleExpanded)
+                        .transition(.opacity)
+                }
+                if !isCapsuleExpanded || showsBothFaces {
+                    addressCapsuleCompact
+                        .frame(width: compactWidth, height: AddressCapsuleDragGeometry.compactHeight)
+                        .opacity(min(1, max(0, (0.58 - progress) / 0.58)))
+                        .allowsHitTesting(!isCapsuleExpanded && !isResizingAddressCapsule)
+                        .accessibilityHidden(isCapsuleExpanded)
+                        .transition(.opacity)
+                }
             }
         }
     }
@@ -4466,8 +4515,6 @@ struct ContentView: View {
     private var addressCapsuleExpanded: some View {
         expandedContent
             .id(parkingStartTime)
-            .transition(AnyTransition.blurFade)
-            .allowsHitTesting(!capsuleDragState.active)
     }
 
     private var addressCapsuleCompact: some View {
@@ -4491,10 +4538,8 @@ struct ContentView: View {
                             .font(.body.bold())
                             .foregroundStyle(capsuleTextColor())
                             .contentTransition(.numericText())
-                            .animation(capsuleDragState.active ? nil : .easeInOut(duration: 0.15), value: compactStatusTickValue)
+                            .animation(isResizingAddressCapsule ? nil : .easeInOut(duration: 0.15), value: compactStatusTickValue)
                             .monospacedDigit()
-                            .blur(radius: capsuleDragState.active ? 6 : 0)
-                            .animation(.easeInOut(duration: 0.25), value: capsuleDragState.active)
                     }
                     .transition(.blurReplace())
                 } else if compactSlot == .speed {
@@ -4526,10 +4571,10 @@ struct ContentView: View {
             .opacity(addressReveal)
             .blur(radius: 20 * (1 - addressReveal))
         }
-        .transition(AnyTransition.blurFade)
     }
 
     private var effectiveOrbOpacity: Double {
+        if fMode { return 0 }
         let showCapsuleOrbs = orbMasterEnabled && orbCapsule
         if !orbMasterEnabled { return 0 }
         if isParkingMemoryExpanded { return orbParkingMemory ? 0.5 : 0 }
@@ -4592,17 +4637,18 @@ struct ContentView: View {
     }
 
     private func adaptiveTextColor(opacity: Double = 1.0) -> Color {
-        let color: Color = colorGroup == .m3Concept ? Color(hex: M3ConceptPalette.paper)
+        let color: Color = fMode ? FModePalette.ink : colorGroup == .m3Concept ? Color(hex: M3ConceptPalette.paper)
             : (colorScheme == .dark ? .white : .black)
         return opacity < 1.0 ? color.opacity(opacity) : color
     }
 
     private func capsuleTextColor(opacity: Double = 1.0) -> Color {
-        (usesDarkGlass || effectiveColorScheme == .dark ? Color.white : Color.black).opacity(opacity)
+        (fMode ? FModePalette.ink : usesDarkGlass || effectiveColorScheme == .dark ? Color.white : Color.black).opacity(opacity)
     }
 
     /// 描邊/點綴顏色（黑武士模式用金色，否則用白色）
     private func accentStrokeColor(opacity: Double = 0.6) -> Color {
+        if fMode { return FModePalette.orange.opacity(opacity) }
         if colorGroup == .m3Concept { return Color(hex: M3ConceptPalette.gray).opacity(opacity) }
         if darkKnightMode {
             return Color(hex: "FFC46D").opacity(opacity)
@@ -4627,16 +4673,20 @@ struct ContentView: View {
 
     /// 更新 TabBar 外觀
     private func updateTabBarAppearance() {
-        let appearance = Self.tabBarAppearance(darkGlassEnabled: usesDarkGlass,
+        let appearance = Self.tabBarAppearance(darkGlassEnabled: usesDarkGlass, fMode: fMode,
             selectedIconColor: isDuoDevice ? UIColor(duoControlAccent) : nil)
         UITabBar.appearance().standardAppearance = appearance
         UITabBar.appearance().scrollEdgeAppearance = appearance
     }
 
-    private static func tabBarAppearance(darkGlassEnabled: Bool, selectedIconColor: UIColor? = nil) -> UITabBarAppearance {
+    private static func tabBarAppearance(darkGlassEnabled: Bool, fMode: Bool = false, selectedIconColor: UIColor? = nil) -> UITabBarAppearance {
         let appearance = UITabBarAppearance()
         appearance.configureWithDefaultBackground()
-        if darkGlassEnabled {
+        if fMode {
+            appearance.configureWithOpaqueBackground()
+            appearance.backgroundColor = UIColor(FModePalette.panel)
+            appearance.shadowColor = UIColor(FModePalette.orange.opacity(0.55))
+        } else if darkGlassEnabled {
             appearance.backgroundColor = UIColor.black.withAlphaComponent(GorillaGlassStyle.blackTintOpacity)
             appearance.backgroundEffect = UIBlurEffect(style: .systemChromeMaterialDark)
         } else {
@@ -4644,13 +4694,14 @@ struct ContentView: View {
             appearance.backgroundEffect = UIBlurEffect(style: .systemChromeMaterial)
         }
         if #available(iOS 27.0, *) {
-            appearance.overrideUserInterfaceStyle = darkGlassEnabled ? .dark : .unspecified
+            appearance.overrideUserInterfaceStyle = fMode || darkGlassEnabled ? .dark : .unspecified
         }
-        let itemColor: UIColor = darkGlassEnabled ? .white : .label
+        let itemColor: UIColor = fMode ? UIColor(FModePalette.ink) : darkGlassEnabled ? .white : .label
+        let selectionColor = fMode ? UIColor(FModePalette.orange) : selectedIconColor ?? itemColor
         for layout in [appearance.stackedLayoutAppearance, appearance.inlineLayoutAppearance,
                        appearance.compactInlineLayoutAppearance] {
-            layout.selected.iconColor = selectedIconColor ?? itemColor
-            layout.selected.titleTextAttributes = [.foregroundColor: itemColor]
+            layout.selected.iconColor = selectionColor
+            layout.selected.titleTextAttributes = [.foregroundColor: fMode ? selectionColor : itemColor]
             layout.normal.iconColor = itemColor.withAlphaComponent(0.7)
             layout.normal.titleTextAttributes = [.foregroundColor: itemColor.withAlphaComponent(0.7)]
         }
@@ -4659,10 +4710,12 @@ struct ContentView: View {
 
     @ViewBuilder
     private var orbBackground: some View {
-        if effectiveOrbOpacity > 0 {
+        if fMode {
+            Color.clear
+        } else if effectiveOrbOpacity > 0 {
             let colors = orbPresetColors()
             let duoOrbMul: CGFloat = isDuoDevice ? 2.0 : 1.0
-            ClockDrivenContent(clock: animationClock) { elapsed in
+            ClockDrivenContent(clock: animationClock, running: animatesHomeOrbs) { elapsed in
             GeometryReader { geo in
                 let w = geo.size.width
                 let h = geo.size.height
@@ -4714,7 +4767,7 @@ struct ContentView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .contentTransition(.opacity)
-                            .animation(capsuleDragState.active ? nil : .easeInOut(duration: 0.3), value: distanceLabel)
+                            .animation(isResizingAddressCapsule ? nil : .easeInOut(duration: 0.3), value: distanceLabel)
                         // 米數時逐格連續滾動（兩次路線更新之間按車速倒數，同卡爾曼開關綁定），公里時直接顯示
                         RollingDistanceText(
                             targetMeters: drivingDistanceMeters,
@@ -4725,8 +4778,6 @@ struct ContentView: View {
                         )
                             .font(.system(size: 22, weight: .bold))
                             .foregroundStyle(capsuleTextColor())
-                            .blur(radius: capsuleDragState.active ? 6 : 0)
-                            .animation(.easeInOut(duration: 0.25), value: capsuleDragState.active)
                     }
                     HStack(spacing: 4) {
                         Text("\(compactStatusTitle):")
@@ -4736,10 +4787,8 @@ struct ContentView: View {
                             .font(.system(size: 22, weight: .bold))
                             .foregroundStyle(capsuleTextColor())
                             .contentTransition(.numericText())
-                            .animation(capsuleDragState.active ? nil : .easeInOut(duration: 0.15), value: hasDeparted ? (visitStatus == "已停留" ? stationaryElapsed : departureElapsed) : parkingElapsed)
+                            .animation(isResizingAddressCapsule ? nil : .easeInOut(duration: 0.15), value: hasDeparted ? (visitStatus == "已停留" ? stationaryElapsed : departureElapsed) : parkingElapsed)
                             .monospacedDigit()
-                            .blur(radius: capsuleDragState.active ? 6 : 0)
-                            .animation(.easeInOut(duration: 0.25), value: capsuleDragState.active)
                     }
                     if let secondary = visitSecondaryStatus {
                         Text(secondary)
@@ -4759,7 +4808,6 @@ struct ContentView: View {
                         let opening = !isParkingMemoryExpanded
                         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
                             isParkingMemoryExpanded.toggle()
-                            orbOpacity = isParkingMemoryExpanded ? 0.5 : 1.0
                             if !isParkingMemoryExpanded {
                                 capsuleOnRight = false
                             }
@@ -4770,14 +4818,14 @@ struct ContentView: View {
                     }) {
                         Label((isNonAutomotiveArrival && !hasParkingSpotData) ? String(localized: "逗留記憶按鈕") : String(localized: "泊車記憶按鈕"), systemImage: (isNonAutomotiveArrival && !hasParkingSpotData) ? "mappin.and.ellipse" : "car.fill")
                             .font(.body.weight(.medium))
-                            .foregroundStyle((Color(hex: parkingTimerColorHex) ?? Color(hex: "46ADB8"))
+                            .foregroundStyle(fMode ? FModePalette.ink : (Color(hex: parkingTimerColorHex) ?? Color(hex: "46ADB8"))
                                 .contrastingLabel(over: usesDarkGlass || effectiveColorScheme == .dark ? .black : .white,
                                                   opacity: buttonBgOpacity(isActive: timerRunning), scheme: effectiveColorScheme))
                             .frame(width: 126, height: 54)
-                            .glassEffect(.regular, in: .capsule)
+                            .gorillaControlSurface(in: Capsule(), fMode: fMode, highlighted: timerRunning)
                             .background(
                                 (Color(hex: parkingTimerColorHex) ?? Color(hex: "46ADB8")).opacity(
-                                    buttonBgOpacity(isActive: timerRunning)
+                                    fMode ? 0 : buttonBgOpacity(isActive: timerRunning)
                                 )
                                     .clipShape(Capsule())
                                     .allowsHitTesting(false)
@@ -4791,6 +4839,7 @@ struct ContentView: View {
                             withAnimation {
                                 showingRoute = false
                                 meterRouteTarget = nil
+                                lpgRouteTarget = nil
                                 meterDirections?.cancel()
                                 meterDirections = nil
                                 routePolyline = nil
@@ -4809,17 +4858,14 @@ struct ContentView: View {
                                 return
                             }
                             guard let currentLocation = locationManager.lastLocation else { return }
+                            lpgRouteTarget = nil
                             let routeToken = UUID()
                             routePriorityToken = routeToken
                             routePriorityAnchor = currentLocation.coordinate
                             let overlayToken = UUID()
                             routeOverlayToken = overlayToken
                             routeOverlayAnimationToken = overlayToken
-                            if !showMap && !showSatellite {
-                                withAnimation(.easeInOut(duration: 0.3)) {
-                                    showMap = true
-                                }
-                            }
+                            showInteractiveHomeMap()
                             let request = MKDirections.Request()
                             request.source = MKMapItem(placemark: MKPlacemark(coordinate: currentLocation.coordinate.wgs84ToGCJ02))
                             request.destination = MKMapItem(placemark: MKPlacemark(coordinate: destination.coordinate.wgs84ToGCJ02))
@@ -4866,14 +4912,14 @@ struct ContentView: View {
                     }) {
                         Label(String(localized: "最優路線按鈕"), systemImage: "map")
                             .font(.body.weight(.medium))
-                            .foregroundStyle((Color(hex: bestRouteColorHex) ?? Color(hex: "BCBA1E"))
+                            .foregroundStyle(fMode ? FModePalette.ink : (Color(hex: bestRouteColorHex) ?? Color(hex: "BCBA1E"))
                                 .contrastingLabel(over: usesDarkGlass || effectiveColorScheme == .dark ? .black : .white,
                                                   opacity: buttonBgOpacity(isActive: showingRoute), scheme: effectiveColorScheme))
                             .frame(width: 126, height: 54)
-                            .glassEffect(.regular, in: .capsule)
+                            .gorillaControlSurface(in: Capsule(), fMode: fMode, highlighted: showingRoute)
                             .background(
                                 (Color(hex: bestRouteColorHex) ?? Color(hex: "BCBA1E")).opacity(
-                                    buttonBgOpacity(isActive: showingRoute)
+                                    fMode ? 0 : buttonBgOpacity(isActive: showingRoute)
                                 )
                                     .clipShape(Capsule())
                                     .allowsHitTesting(false)
@@ -4898,10 +4944,8 @@ struct ContentView: View {
                         .font(.body.bold())
                         .foregroundStyle(capsuleTextColor(opacity: 0.6))
                         .contentTransition(.numericText())
-                        .animation(capsuleDragState.active ? nil : .easeInOut(duration: 0.3), value: Int(locationManager.smoothedSpeed))
+                        .animation(isResizingAddressCapsule ? nil : .easeInOut(duration: 0.3), value: Int(locationManager.smoothedSpeed))
                         .monospacedDigit()
-                        .blur(radius: capsuleDragState.active ? 6 : 0)
-                        .animation(.easeInOut(duration: 0.25), value: capsuleDragState.active)
                     Text(speedUnit.symbol)
                         .font(.body.bold())
                         .foregroundStyle(capsuleTextColor(opacity: 0.6))
@@ -4919,11 +4963,9 @@ struct ContentView: View {
                     .font(.body.bold())
                     .foregroundStyle(capsuleTextColor(opacity: 0.6))
                     .contentTransition(.numericText())
-                    .animation(capsuleDragState.active ? nil : .easeInOut(duration: 0.15), value: etaText ?? "--")
+                    .animation(isResizingAddressCapsule ? nil : .easeInOut(duration: 0.15), value: etaText ?? "--")
                     .monospacedDigit()
                     .frame(minWidth: 60, alignment: .trailing)
-                    .blur(radius: capsuleDragState.active ? 6 : 0)
-                    .animation(.easeInOut(duration: 0.25), value: capsuleDragState.active)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 12)
@@ -5119,7 +5161,6 @@ struct ContentView: View {
         Button(action: {
             withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
                 isParkingMemoryExpanded = false
-                orbOpacity = 1.0
                 capsuleOnRight = false
                 showingExpandedPhotos = false
                 selectedPhotoIndex = nil
@@ -5373,6 +5414,16 @@ struct ContentView: View {
         visitStatus == "已開車" || (!hasDeparted && preDepartureDriving)
     }
 
+    private var speedDashboardState: GorillaActivityState {
+        if isDrivingForSpeedDashboard { return .driving }
+        switch visitStatus {
+        case "已泊車": return isNonAutomotiveArrival && !hasParkingSpotData ? .nonAutomotiveParking : .parking
+        case "已步行": return .walking
+        case "已騎車": return .cycling
+        default: return .stationary
+        }
+    }
+
     /// 泊車／停留狀態 —— 三格輪播「開場跟狀態」用嚟決定第一格
     /// （泊車／停留 → 狀態格先；開車／步行／騎車 → 速度+ETA 先）
     private var isParkedOrStationary: Bool {
@@ -5487,6 +5538,10 @@ struct ContentView: View {
 
     private func reroute(from coordinate: CLLocationCoordinate2D) {
         guard scenePhase == .active else { return }
+        if let station = lpgRouteTarget {
+            startNavigationToHKLocation(station.coordinate, lpgStation: station, rerouting: true)
+            return
+        }
         if let meter = meterRouteTarget {
             lastRerouteRequestAt = Date()
             startNavigationToMeter(meter)
@@ -5498,7 +5553,7 @@ struct ContentView: View {
         destinationManager.requestRoute(from: coordinate, to: destination.coordinate, force: true) { result in
             DispatchQueue.main.async {
                 defer { isRerouting = false }
-                guard scenePhase == .active, showingRoute, meterRouteTarget == nil,
+                guard scenePhase == .active, showingRoute, meterRouteTarget == nil, lpgRouteTarget == nil,
                       destinationManager.selectedDestination?.id == destination.id,
                       let route = result?.route else { return }
                 routeOverlayToken = UUID()
@@ -5564,22 +5619,20 @@ struct ContentView: View {
             return
         }
         guard
-              let location = locationManager.mapReferenceLocation,
-              CLLocationCoordinate2DIsValid(location.coordinate), location.horizontalAccuracy >= 0 else { return }
-        parkingFloorStore.recordParkingPoint(coordinate: location.coordinate, address: locationManager.currentAddress,
+              let location = locationManager.lastLocation,
+              CLLocationCoordinate2DIsValid(location.coordinate), location.horizontalAccuracy >= 0,
+              location.timestamp >= started.addingTimeInterval(-30),
+              abs(location.timestamp.timeIntervalSinceNow) <= 30 else { return }
+        let name = locationManager.resolvedName(near: location.coordinate)
+        parkingFloorStore.recordParkingPoint(coordinate: location.coordinate, address: name ?? "",
             createdAt: started, predictedFloorIndex: nil, manualFloorIndex: nil, confidence: nil,
-            isAutomotive: true, defaultLotName: defaultNewLotName(visitAddress: locationManager.currentAddress), isManualEntry: true)
+            isAutomotive: true, defaultLotName: name, isManualEntry: true)
         manualParkingPointRecorded = true
         saveParkingState()
     }
 
 
-    private var globeToggleIcon: String {
-        if showSatellite { return "binoculars.fill" }       // 衛星3D
-        if showMap { return "map.fill" }                     // 地圖
-        return "map"                                         // 光球
-    }
-
+    private var globeToggleIcon: String { homeMapPresentation.icon }
 
     /// Restart the stationary timer + departure elapsed timer + sync Live Activity.
     /// Called after cold-launch when `manualDeparted` and visit data hasn't changed.
@@ -5619,10 +5672,12 @@ struct ContentView: View {
     }
 
     private func refreshVisitAndTimersForForeground() {
-        updateVisitStatus()
-
         // visits 尚未載入時不重置狀態（防止冷啟動計時器被清空）
         guard locationManager.hasLoadedVisits else { return }
+        defer {
+            updateVisitStatus()
+            syncLiveActivity()
+        }
 
         let latest = locationManager.visits.first
         if manualParkingStartedAt != nil, !hasDeparted,
@@ -5725,7 +5780,6 @@ struct ContentView: View {
         d.set(manualParkingStartedAt, forKey: "manualParkingStartedAt")
         d.set(manualParkingPointRecorded, forKey: "manualParkingPointRecorded")
         d.set(parkingVisitsDismissedThrough, forKey: "parkingVisitsDismissedThrough")
-        d.set(locationManager.currentAddress, forKey: "parkingEntryLocation")
         d.synchronize()
         syncLiveActivity()
         WidgetCenter.shared.reloadTimelines(ofKind: "ParkingTimerWidget")
@@ -5797,7 +5851,6 @@ struct ContentView: View {
                         showCheckmarkAnimation = false
                         isParkingMemoryExpanded = false
                         isCapsuleExpanded = true
-                        orbOpacity = 0.5
                         capsuleOnRight = false
                         capsuleDuration = savedDuration
                     }
@@ -5821,7 +5874,7 @@ struct ContentView: View {
         if let visit = locationManager.visits.first(where: { abs($0.arrivalDate.timeIntervalSince(parkingStartTime)) < 60 }) {
             parkingReminderAnchor = CLLocationCoordinate2D(latitude: visit.latitude, longitude: visit.longitude)
         } else {
-            parkingReminderAnchor = parkingFloorStore.lastStationaryCoordinate ?? locationManager.lastLocation?.coordinate
+            parkingReminderAnchor = parkingFloorStore.lastStationaryFix?.coordinate ?? locationManager.lastLocation?.coordinate
         }
         guard !isLongParkingHabit() else { return }
 
@@ -5934,7 +5987,11 @@ struct ContentView: View {
             DispatchQueue.main.async {
                 guard isInForeground else { return }
                 // Driving-state gating must stay current on the speed page too.
+                let previous = (visitStatus, pendingVisitDeparture?.visitID, pendingVisitDeparture?.stopped)
                 updateVisitStatus()
+                if previous != (visitStatus, pendingVisitDeparture?.visitID, pendingVisitDeparture?.stopped) {
+                    syncLiveActivity()
+                }
                 if isInForeground && selectedTab == 1 {
                     if locationManager.speed >= 5 {
                         refreshETA()
@@ -5956,6 +6013,11 @@ struct ContentView: View {
     /// schedule the next finite state deadline; never poll an invisible capsule.
     private func refreshBackgroundVisitStatus(force: Bool = true) {
         guard !isInForeground, locationManager.hasLoadedVisits else { return }
+        guard backgroundRecordingEnabled else {
+            backgroundStatusWorkItem?.cancel()
+            backgroundStatusWorkItem = nil
+            return
+        }
         // GPS may arrive every second; motion and visits bypass this coalescing.
         let now = Date()
         guard force || now.timeIntervalSince(lastBackgroundStatusRefresh) >= 15 else { return }
@@ -5965,7 +6027,7 @@ struct ContentView: View {
         updateVisitStatus()
         let deadlines = [lastMovementTime?.addingTimeInterval(120),
                          departureTime?.addingTimeInterval(120),
-                         preDepartureLastMoveAt?.addingTimeInterval(11)]
+                         pendingVisitDeparture?.lastMovingAt.addingTimeInterval(120)]
         syncLiveActivity()
         if force && timerRunning && isLongParkingHabit() { stopParkingReminder() }
         guard let next = deadlines.compactMap({ $0 }).filter({ $0 > now }).min() else { return }
@@ -6072,6 +6134,7 @@ struct ContentView: View {
 
     /// 由停車點彈窗鉛筆選單進入：直接喺主地圖逐點繪製範圍，唔再彈 sheet。
     private func beginBoundaryDraw(_ lot: ParkingLotRecord) {
+        showInteractiveHomeMap()
         boundaryDrawBridge.reset()
         boundaryDrawUndoHistory.removeAll()
         let sessionID = boundaryDrawBridge.sessionID
@@ -6089,10 +6152,7 @@ struct ContentView: View {
             boundaryDrawVertices.insert(ParkingBoundaryVertex(latitude: coordinate.latitude, longitude: coordinate.longitude), at: index)
         }
         boundaryDrawBridge.initialFocus = (lot.centerCoordinate.wgs84ToGCJ02, max(1200, lot.radiusMeters * 6))
-        capsuleSettleWorkItem?.cancel()
-        capsuleSettleHeight = nil
-        capsuleDragScale = 1
-        capsuleScale = 1
+        clearAddressCapsuleSwipe()
         withAnimation(.spring(response: 0.6, dampingFraction: 0.78)) {
             boundaryDrawVertices = lot.boundaryVertices ?? []
             isCapsuleExpanded = false
@@ -6180,14 +6240,37 @@ struct ContentView: View {
         return parkingFloorStore.allPoints.first(where: { $0.id == id })
     }
 
-    private func parkingPointCapsule(point: ParkingPointRecord) -> some View {
+    private struct ParkingPointFloorDraft: Equatable {
+        let pointID: UUID
+        let floor: Int
+    }
+
+    private func stepParkingPointFloor(_ point: ParkingPointRecord, by delta: Int) {
+        if let draft = parkingPointFloorDraft, draft.pointID != point.id { commitParkingPointFloor() }
+        let current = parkingPointFloorDraft?.floor ?? point.effectiveFloorIndex ?? 0
+        parkingPointFloorDraft = ParkingPointFloorDraft(pointID: point.id, floor: current + delta)
+    }
+
+    private func commitParkingPointFloor(pointID: UUID? = nil) {
+        guard let draft = parkingPointFloorDraft, pointID == nil || draft.pointID == pointID else { return }
+        parkingPointFloorDraft = nil
+        parkingFloorStore.setManualFloor(pointID: draft.pointID, floorIndex: draft.floor)
+    }
+
+    private func parkingPointCapsule(point stored: ParkingPointRecord) -> some View {
+        var point = stored
+        if let draft = parkingPointFloorDraft, draft.pointID == point.id {
+            point.manualFloorIndex = draft.floor
+            point.llmFloorText = nil
+            point.floorConfirmedByUser = true
+        }
         let floorIndex = point.effectiveFloorIndex
         let currentFloor = floorIndex ?? 0
         let floorText = point.displayFloor
         let hasFloor = floorText != nil
         let currentLot = parkingFloorStore.lot(containing: point.id)
         let isChangingLot = changingParkingLotPointID == point.id
-        let nearbyLots = nearbyParkingLots(for: point, excluding: currentLot?.id)
+        let nearbyLots = isChangingLot ? nearbyParkingLots(for: point, excluding: currentLot?.id) : []
         return ZStack {
             Color.black.opacity(0.001)
                 .ignoresSafeArea()
@@ -6213,18 +6296,24 @@ struct ContentView: View {
                             canRenameFloor: parkingFloorStore.floorMode == .perVisit && floorIndex != nil,
                             canReset: currentLot?.boundaryVertices != nil,
                             onRename: {
+                                commitParkingPointFloor(pointID: point.id)
                                 renamingPointFloor = nil
                                 renamingPointName = currentLot?.name ?? ""
                                 showRenamePointAlert = true
                             }, onRenameFloor: {
+                                commitParkingPointFloor(pointID: point.id)
                                 if let floorIndex {
                                     renamingPointFloor = floorIndex
                                     renamingPointName = currentLot?.floorNames?[String(currentFloor)] ?? ""
                                     showRenamePointAlert = true
                                 }
                             }, onBoundary: {
+                                commitParkingPointFloor(pointID: point.id)
                                 if let currentLot { beginBoundaryDraw(currentLot) }
-                            }, onMerge: { mergingParkingLot = currentLot },
+                            }, onMerge: {
+                                commitParkingPointFloor(pointID: point.id)
+                                mergingParkingLot = currentLot
+                            },
                             onReset: {
                                 if let currentLot {
                                     withAnimation(.smooth(duration: 0.6)) {
@@ -6296,7 +6385,7 @@ struct ContentView: View {
                 HStack(spacing: 14) {
                     if point.isAutomotive {
                         Button {
-                            parkingFloorStore.setManualFloor(pointID: point.id, floorIndex: currentFloor - 1)
+                            stepParkingPointFloor(stored, by: -1)
                         } label: {
                             Image(systemName: "minus")
                                 .font(.system(size: 16, weight: .bold))
@@ -6308,7 +6397,7 @@ struct ContentView: View {
                         .buttonStyle(.plain)
 
                         Button {
-                            parkingFloorStore.setManualFloor(pointID: point.id, floorIndex: currentFloor + 1)
+                            stepParkingPointFloor(stored, by: 1)
                         } label: {
                             Image(systemName: "plus")
                                 .font(.system(size: 16, weight: .bold))
@@ -6336,6 +6425,7 @@ struct ContentView: View {
                         .accessibilityLabel(String(localized: "確認樓層"))
                     } else {
                         Button {
+                            commitParkingPointFloor(pointID: point.id)
                             startNavigationToParkingPoint(point)
                             withAnimation(.easeIn(duration: 0.18)) {
                                 selectedParkingPointID = nil
@@ -6353,7 +6443,10 @@ struct ContentView: View {
                 }
 
                 if let group = parkingFloorStore.recordGroup(containing: point.id) {
-                    Button { parkingRecordsGroup = group } label: {
+                    Button {
+                        commitParkingPointFloor(pointID: point.id)
+                        parkingRecordsGroup = parkingFloorStore.recordGroup(containing: point.id)
+                    } label: {
                         Label(String(format: String(localized: "停車記錄 · %d"), group.records.count),
                               systemImage: "clock.arrow.circlepath")
                             .font(.caption.weight(.semibold))
@@ -6364,6 +6457,7 @@ struct ContentView: View {
                 }
 
                 Button {
+                    commitParkingPointFloor(pointID: point.id)
                     if isChangingLot {
                         withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) {
                             parkingLotExpansionStage = 0
@@ -6482,6 +6576,7 @@ struct ContentView: View {
 
     private func startNavigationToParkingPoint(_ point: ParkingPointRecord) {
         guard scenePhase == .active else { return }
+        lpgRouteTarget = nil
         meterRouteTarget = nil
         meterDirections?.cancel()
         meterDirections = nil
@@ -6492,11 +6587,7 @@ struct ContentView: View {
         let overlayToken = UUID()
         routeOverlayToken = overlayToken
         routeOverlayAnimationToken = overlayToken
-        if !showMap && !showSatellite {
-            withAnimation(.easeInOut(duration: 0.3)) {
-                showMap = true
-            }
-        }
+        showInteractiveHomeMap()
         
         let request = MKDirections.Request()
         request.source = MKMapItem(placemark: MKPlacemark(coordinate: currentLocation.coordinate.wgs84ToGCJ02))
@@ -6557,11 +6648,12 @@ struct ContentView: View {
         meterManager.dismissNotice()
         meterDirections?.cancel()
         meterRouteTarget = meter
+        lpgRouteTarget = nil
         lastRerouteRequestAt = Date()
         let token = UUID()
         routePriorityToken = token
         routePriorityAnchor = location.coordinate
-        if !showMap && !showSatellite { showMap = true }
+        showInteractiveHomeMap()
         let request = MKDirections.Request()
         request.source = MKMapItem(placemark: MKPlacemark(coordinate: location.coordinate.wgs84ToGCJ02))
         request.destination = MKMapItem(placemark: MKPlacemark(coordinate: meter.coordinate.wgs84ToGCJ02))
@@ -6643,51 +6735,79 @@ struct ContentView: View {
         }
     }
 
-    private func startNavigationToHKLocation(_ coordinate: CLLocationCoordinate2D) {
+    private func dismissLPGStation() {
+        withAnimation(.easeOut(duration: 0.18)) { markerOverview.selectedLPGStation = nil }
+    }
+
+    private func startNavigationToLPGStation(_ station: LPGStation) {
+        guard scenePhase == .active, station.canNavigate else { return }
+        guard let location = locationManager.lastLocation, location.horizontalAccuracy >= 0,
+              abs(location.timestamp.timeIntervalSinceNow) < 30 else {
+            meterRouteError = String(localized: "尚未取得目前位置")
+            return
+        }
+        dismissLPGStation()
+        markerOverview.mode = .nearby
+        gpsDetailsPinned = false
+        showingRoute = false
+        routePolyline = nil
+        routeAnimationPolyline = nil
+        offRouteStrikeCount = 0
+        startNavigationToHKLocation(station.coordinate, lpgStation: station)
+    }
+
+    private func startNavigationToHKLocation(_ coordinate: CLLocationCoordinate2D,
+                                             lpgStation: LPGStation? = nil, rerouting: Bool = false) {
         guard scenePhase == .active else { return }
+        guard let currentLocation = locationManager.lastLocation else { return }
         meterRouteTarget = nil
+        lpgRouteTarget = lpgStation
+        lastRerouteRequestAt = Date()
+        isRerouting = rerouting
         meterDirections?.cancel()
         meterDirections = nil
-        guard let currentLocation = locationManager.lastLocation else { return }
         let routeToken = UUID()
-        routePriorityToken = routeToken
-        routePriorityAnchor = currentLocation.coordinate
+        routePriorityToken = rerouting ? nil : routeToken
+        routePriorityAnchor = rerouting ? nil : currentLocation.coordinate
         let overlayToken = UUID()
         routeOverlayToken = overlayToken
-        routeOverlayAnimationToken = overlayToken
-        if !showMap && !showSatellite {
-            withAnimation(.easeInOut(duration: 0.3)) {
-                showMap = true
-            }
-        }
+        routeOverlayAnimationToken = rerouting ? nil : overlayToken
+        if !rerouting || !showsHomeMap { showInteractiveHomeMap() }
 
         let request = MKDirections.Request()
         request.source = MKMapItem(placemark: MKPlacemark(coordinate: currentLocation.coordinate.wgs84ToGCJ02))
         request.destination = MKMapItem(placemark: MKPlacemark(coordinate: coordinate.wgs84ToGCJ02))
         request.transportType = .automobile
-        request.requestsAlternateRoutes = false
+        request.requestsAlternateRoutes = lpgStation != nil
         let directions = MKDirections(request: request)
         meterDirections = directions
         directions.calculate { response, error in
-            guard let route = response?.routes.first, error == nil else {
+            guard let route = response?.routes.min(by: { $0.expectedTravelTime < $1.expectedTravelTime }), error == nil else {
                 DispatchQueue.main.async {
-                    guard scenePhase == .active, meterDirections === directions, routePriorityToken == routeToken else { return }
+                    guard scenePhase == .active, meterDirections === directions else { return }
                     meterDirections = nil
+                    isRerouting = false
                     routePriorityToken = nil
                     routePriorityAnchor = nil
                     routeOverlayToken = nil
                     routeOverlayAnimationToken = nil
+                    if lpgStation != nil && !rerouting {
+                        lpgRouteTarget = nil
+                        meterRouteError = String(localized: "暫時找不到可行駕駛路線")
+                    }
                 }
                 return
             }
             DispatchQueue.main.async {
-                guard scenePhase == .active, meterDirections === directions, routePriorityToken == routeToken else { return }
+                guard scenePhase == .active, meterDirections === directions else { return }
                 meterDirections = nil
+                isRerouting = false
                 withAnimation {
                     showingRoute = true
                     routePolyline = route.polyline
-                    routeAnimationPolyline = simplifiedRoutePolyline(route.polyline, maxPoints: 220)
+                    routeAnimationPolyline = rerouting ? nil : simplifiedRoutePolyline(route.polyline, maxPoints: 220)
                 }
+                guard !rerouting else { return }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
                     guard showingRoute, routePriorityToken == routeToken else { return }
                     routePriorityToken = nil
@@ -7221,11 +7341,18 @@ struct ContentView: View {
         parkingFloorStore.currentPoint
     }
 
-    /// 新停車場預設名：POI／大廈名 > 街道名（visit 地址）> 地區名
-    private func defaultNewLotName(visitAddress: String) -> String {
-        if !locationManager.currentPOIName.isEmpty { return locationManager.currentPOIName }
-        if !visitAddress.isEmpty && visitAddress != "Unknown" { return visitAddress }
-        return locationManager.currentLocality
+    private func stationaryActivityName(since anchor: Date) -> String? {
+        guard let fix = locationManager.lastLocation, (0...80).contains(fix.horizontalAccuracy),
+              CLLocationCoordinate2DIsValid(fix.coordinate), fix.timestamp >= anchor.addingTimeInterval(-10),
+              (fix.speed < 0 || fix.speed < 1.5) else { return nil }
+        let resolved = locationManager.resolvedName(near: fix.coordinate)
+        if let resolved, !VisitPlaceName.isBroad(resolved, localities: locationManager.resolvedLocalities) { return resolved }
+        let learned = tripPredictor.placeCatalog.values.lazy.compactMap { place -> (String, CLLocationDistance)? in
+            guard !VisitPlaceName.isBroad(place.displayName, localities: locationManager.resolvedLocalities) else { return nil }
+            let distance = fix.distance(from: CLLocation(latitude: place.latitude, longitude: place.longitude))
+            return distance <= 70 ? (place.displayName, distance) : nil
+        }.min { $0.1 < $1.1 }
+        return learned?.0 ?? resolved
     }
 
     /// 開編輯器：樓層欄初始值用**當前顯示緊嘅樓層**（牌面文字優先，其次手動／預測指數格式化）
@@ -7352,7 +7479,7 @@ struct ContentView: View {
     @State private var lastETASuccessLocation: CLLocation?  // 上次成功計算時嘅位置
 
     private func refreshETA() {
-        guard scenePhase == .active, let dest = destinationManager.selectedDestination,
+        guard scenePhase == .active, markerOverview.mode != .airport, let dest = destinationManager.selectedDestination,
               let loc = locationManager.lastLocation else {
             return
         }
@@ -7376,7 +7503,7 @@ struct ContentView: View {
             to: dest.coordinate
         ) { result in
             DispatchQueue.main.async {
-                guard scenePhase == .active, destinationManager.selectedDestination?.id == dest.id,
+                guard scenePhase == .active, markerOverview.mode != .airport, destinationManager.selectedDestination?.id == dest.id,
                       let result, drivingDistanceUpdatedAt != result.calculatedAt else { return }
                 let distance: Double? = result.route.distance
                 let time: Double? = result.route.expectedTravelTime
@@ -7388,7 +7515,6 @@ struct ContentView: View {
                         drivingDistanceText = String(format: "%.1f km", distance / 1000)
                     }
                     drivingDistanceMeters = distance
-                    if airportRouteTargetID == dest.id { airportRouteDistance = distance }
                     drivingDistanceUpdatedAt = result.calculatedAt
                     lastETASuccessLocation = CLLocation(latitude: result.source.latitude, longitude: result.source.longitude)
                 }
@@ -7410,6 +7536,10 @@ struct ContentView: View {
 
     private func recalculateRoute() {
         guard scenePhase == .active else { return }
+        if let station = lpgRouteTarget {
+            startNavigationToHKLocation(station.coordinate, lpgStation: station, rerouting: true)
+            return
+        }
         if let meter = meterRouteTarget {
             startNavigationToMeter(meter)
             return
@@ -7419,7 +7549,8 @@ struct ContentView: View {
         destinationManager.requestRoute(from: currentLocation.coordinate, to: destination.coordinate, force: true) { result in
             guard let route = result?.route else { return }
             DispatchQueue.main.async {
-                guard scenePhase == .active, showingRoute, meterRouteTarget == nil, destinationManager.selectedDestination?.id == destination.id else { return }
+                guard scenePhase == .active, showingRoute, meterRouteTarget == nil, lpgRouteTarget == nil,
+                      destinationManager.selectedDestination?.id == destination.id else { return }
                 routeOverlayToken = UUID()
                 routeOverlayAnimationToken = nil
                 withAnimation {
@@ -7442,15 +7573,57 @@ struct ContentView: View {
         return String(format: String(localized: "離%@距離"), dest.name)
     }
 
-    private func predictDestinationOnDriving() {
-        guard let source = locationManager.visits.first else { return }
-        tripPredictor.predictDrivingDeparture(from: source,
-            currentCoordinate: locationManager.mapReferenceLocation?.coordinate)
+    private struct DestinationPredictionTrigger: Equatable {
+        let visitID: UUID
+        let departed: Bool
+    }
+
+    private var destinationPredictionTrigger: DestinationPredictionTrigger? {
+        guard scenePhase == .active, hasCompletedInitialStatusHydration, isDrivingForSpeedDashboard,
+              let source = locationManager.visits.first else { return nil }
+        // When a driver chooses “Not leaving yet”, a confirmed departure can retry.
+        return DestinationPredictionTrigger(visitID: source.id, departed: hasDeparted || source.departureDate != nil)
+    }
+
+    /// A fresh, accurate fix can show departure before Core Location closes a visit.
+    private func drivingFix(at now: Date) -> CLLocation? {
+        guard let fix = locationManager.lastLocation, (0...50).contains(fix.horizontalAccuracy),
+              abs(fix.timestamp.timeIntervalSince(now)) <= 10 else { return nil }
+        if let motion = locationManager.currentMotionActivity, motion.confidence != .low {
+            if motion.walking || motion.running || motion.cycling { return nil }
+            if motion.automotive && !motion.stationary && fix.speed > 8 / 3.6 { return fix }
+        }
+        return fix.speed >= 5 ? fix : nil
+    }
+
+    private func updatePendingDeparture(for visit: LocationManager.VisitRecord, now: Date) {
+        var pending = pendingVisitDeparture.flatMap { $0.visitID == visit.id ? $0 : nil }
+        if let fix = drivingFix(at: now), fix.timestamp >= visit.arrivalDate {
+            if pending == nil {
+                pending = PendingVisitDeparture(visitID: visit.id, startedAt: fix.timestamp, lastMovingAt: fix.timestamp)
+            } else if let existing = pending, fix.timestamp > existing.lastMovingAt {
+                pending?.lastMovingAt = fix.timestamp
+                pending?.stopped = false
+            }
+        } else if let existing = pending, !existing.stopped,
+                  now.timeIntervalSince(existing.lastMovingAt) >= 120 {
+            let stationaryFix = locationManager.lastLocation.map {
+                $0.timestamp > existing.lastMovingAt && abs($0.timestamp.timeIntervalSince(now)) <= 10
+                    && (0...50).contains($0.horizontalAccuracy) && (0..<0.6).contains($0.speed)
+            } ?? false
+            let stationaryMotion = locationManager.currentMotionActivity.map {
+                $0.startDate > existing.lastMovingAt && $0.confidence != .low && $0.stationary
+                    && !$0.walking && !$0.running && !$0.cycling
+            } ?? false
+            if stationaryFix || stationaryMotion { pending?.stopped = true }
+        }
+        if pendingVisitDeparture != pending { pendingVisitDeparture = pending }
     }
 
     private func updateVisitStatus() {
         guard locationManager.hasLoadedVisits else { return }
         if manualParkingStartedAt != nil, !hasDeparted {
+            pendingVisitDeparture = nil
             visitStatus = "已泊車"
             isNonAutomotiveArrival = false
             hasParkingSpotData = true
@@ -7458,6 +7631,7 @@ struct ContentView: View {
             return
         }
         guard let lastVisit = locationManager.visits.first else {
+            pendingVisitDeparture = nil
             visitStatus = "已停留"
             isNonAutomotiveArrival = false
             hasParkingSpotData = true
@@ -7472,7 +7646,8 @@ struct ContentView: View {
         
         var desiredSecondary: String? = nil
         
-        if hasDeparted {
+        if hasDeparted || lastVisit.departureDate != nil {
+            pendingVisitDeparture = nil
             if showDepartedLabel {
                 desiredSecondary = String(localized: "已離場")
             }
@@ -7536,7 +7711,7 @@ struct ContentView: View {
                     visitStatus = "已停留"
                 }
             } else {
-                if let dep = departureTime {
+                if let dep = departureTime ?? lastVisit.departureDate {
                     let elapsed = Date().timeIntervalSince(dep)
                     if elapsed < 120 {
                         // Manual departure: start stationary, wait for actual movement
@@ -7549,34 +7724,16 @@ struct ContentView: View {
                     visitStatus = "已停留"
                 }
             }
-        } else if lastVisit.departureDate == nil {
+        } else {
             visitStatus = "已泊車"
             let automotive = lastVisit.isAutomotive
             isNonAutomotiveArrival = !automotive
             hasParkingSpotData = automotive || llmSpotNumber != nil || llmAreaCode != nil || llmFloorText != nil
             (Self.appGroupDefaults ?? .standard).set(isNonAutomotiveArrival, forKey: "isNonAutomotiveArrival")
             
-            let now = Date()
-            let fix = locationManager.lastLocation
-            let freshFix = fix.map { Date().timeIntervalSince($0.timestamp) < 10 && $0.horizontalAccuracy >= 0 } ?? false
-            let speed = freshFix || isInForeground ? locationManager.speed : 0
-            let moved = isGPSLocationChanged()
-            if speed > 8 || (speed > 5 && moved) {
-                preDepartureDriving = true
-                preDepartureLastMoveAt = fix?.timestamp ?? now
-            } else if preDepartureDriving, let last = preDepartureLastMoveAt, now.timeIntervalSince(last) > 10 {
-                preDepartureDriving = false
-            }
-            
+            updatePendingDeparture(for: lastVisit, now: Date())
             if preDepartureDriving {
                 desiredSecondary = String(localized: "已開車（未離場）")
-            }
-        } else {
-            let elapsed = Date().timeIntervalSince(lastVisit.departureDate!)
-            if elapsed < 120 {
-                visitStatus = "已開車"
-            } else {
-                visitStatus = "已停留"
             }
         }
         
@@ -7592,13 +7749,28 @@ struct ContentView: View {
     /// Pushes the current visit state into the system Live Activity.
     private func syncLiveActivity(forceRefresh: Bool = false) {
         // visits 尚未載入時不結束活動（冷啟動保護）
-        guard locationManager.hasLoadedVisits else { return }
+        guard locationManager.hasLoadedVisits, !BackupController.shared.restoring else { return }
         guard !locationManager.visits.isEmpty || manualParkingStartedAt != nil else {
             GorillaActivityManager.shared.end()
             return
         }
 
         let d = Self.appGroupDefaults ?? .standard
+        let latestVisit = locationManager.visits.first
+        let departure = departureTime ?? latestVisit?.departureDate
+        if !hasDeparted, manualParkingStartedAt == nil, latestVisit?.departureDate == nil,
+           let pending = pendingVisitDeparture, pending.visitID == latestVisit?.id {
+            // Core Location can report the departure after the drive is well
+            // underway. Keep the activity useful without rewriting visit history.
+            let content = GorillaActivityAttributes.ContentState(
+                state: pending.stopped ? .stationary : .driving,
+                startDate: pending.stopped ? pending.lastMovingAt : pending.startedAt,
+                location: pending.stopped ? stationaryActivityName(since: pending.lastMovingAt) : nil,
+                destinationName: destinationManager.selectedDestination?.name
+            )
+            GorillaActivityManager.shared.sync(content, forceRefresh: forceRefresh)
+            return
+        }
 
         let activityState: GorillaActivityState
         let anchor: Date
@@ -7610,37 +7782,45 @@ struct ContentView: View {
             anchor = parkingEntryTime
         case "已開車":
             activityState = .driving
-            anchor = departureTime ?? parkingStartTime
+            anchor = departure ?? parkingStartTime
         case "已步行":
             activityState = .walking
-            anchor = walkingStartTime ?? departureTime ?? parkingStartTime
+            anchor = walkingStartTime ?? departure ?? parkingStartTime
         case "已騎車":
             activityState = .cycling
-            anchor = cyclingStartTime ?? departureTime ?? parkingStartTime
+            anchor = cyclingStartTime ?? departure ?? parkingStartTime
         default: // 已停留
             activityState = .stationary
-            anchor = hasDeparted
-                ? (stationaryStartTime ?? departureTime ?? parkingStartTime)
-                : parkingEntryTime
+            anchor = stationaryStartTime ?? departure ?? parkingEntryTime
         }
 
         var content = GorillaActivityAttributes.ContentState(
             state: activityState, startDate: anchor
         )
-        if [.parking, .nonAutomotiveParking, .stationary].contains(activityState) {
-            let arrival = manualParkingStartedAt != nil ? parkingStartTime : (locationManager.visits.first?.arrivalDate ?? parkingStartTime)
+        if activityState == .parking || activityState == .nonAutomotiveParking {
+            let automaticVisit = manualParkingStartedAt == nil && latestVisit?.departureDate == nil ? latestVisit : nil
+            let arrival = automaticVisit?.arrivalDate ?? parkingStartTime
             let session = parkingFloorStore.session(forArrival: arrival)
-            let entry = d.string(forKey: "parkingEntryLocation")
-            content.location = session?.locationName ?? ((entry?.isEmpty == false) ? entry : nil)
+            let sessionName = VisitPlaceName.cleaned(session?.locationName)
+            let point = parkingFloorStore.currentPoint.flatMap { abs($0.createdAt.timeIntervalSince(arrival)) < 1 ? $0 : nil }
+            if let automaticVisit {
+                content.location = sessionName ?? VisitPlaceName.cleaned(parkingFloorStore.displayName(for: automaticVisit))
+            } else if manualParkingStartedAt != nil {
+                content.location = sessionName ?? point.flatMap { locationManager.resolvedName(near: $0.coordinate) }
+                    ?? VisitPlaceName.cleaned(point?.address)
+            }
+            if d.string(forKey: "parkingEntryLocation") != content.location {
+                d.set(content.location, forKey: "parkingEntryLocation")
+                WidgetCenter.shared.reloadTimelines(ofKind: "ParkingTimerWidget")
+            }
             content.area = session?.areaCode
             if activityState != .nonAutomotiveParking {
                 content.floor = session?.floorDisplay
                 content.spot = session?.spotNumber
             }
         } else {
-            // Stable place names require no background GPS/route/address refresh.
             content.destinationName = destinationManager.selectedDestination?.name
-            content.location = locationManager.visits.first?.address
+            if activityState == .stationary { content.location = stationaryActivityName(since: anchor) }
         }
 
         GorillaActivityManager.shared.sync(content, forceRefresh: forceRefresh)
@@ -7668,7 +7848,7 @@ struct ContentView: View {
         let camH: CGFloat = parkingMemoryUsesLandscapeLayout ? 211 : 235
         let camCR: CGFloat = parkingMemoryUsesLandscapeLayout ? 33 : 37
         return ZStack(alignment: .topLeading) {
-            CameraPreviewView(isLandscape: parkingMemoryUsesLandscapeLayout, sessionRunning: isCameraActive,
+            CameraPreviewView(isLandscape: parkingMemoryUsesLandscapeLayout, sessionRunning: isParkingCameraVisible,
                 onPausedFrame: { image in
                     guard !isCameraActive else { return }
                     if let image { pausedCameraFrame = image }
@@ -8084,17 +8264,19 @@ struct ContentView: View {
     // MARK: - GPS Status Badge
     private var homeStatusControls: some View {
         HStack(spacing: 8) {
-            Button { showingTripReplay = true } label: {
-                Image(systemName: "clock.arrow.circlepath")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Circle())
+            if tripRecordingEnabled {
+                Button { showingTripReplay = true } label: {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .modifier(GorillaCapsuleGlass(cornerRadius: 22))
+                .accessibilityLabel(String(localized: "Trip Replay"))
+                .accessibilityIdentifier("homeTripReplay")
             }
-            .buttonStyle(.plain)
-            .modifier(GorillaCapsuleGlass(cornerRadius: 22))
-            .accessibilityLabel(String(localized: "Trip Replay"))
-            .accessibilityIdentifier("homeTripReplay")
             gpsStatusBadge
         }
     }
@@ -8104,9 +8286,51 @@ struct ContentView: View {
     @State private var gpsDetailsPinned = false
 
     private var gpsStatusBadge: some View {
-        HStack(spacing: 6) {
+        Button {
+            if markerOverview.mode == .airport {
+                showingMarkerOverviewChoices = true
+            } else if !gpsShowsMapDetails {
+                gpsDetailsPinned = true
+                withAnimation(.easeInOut(duration: 0.2)) { gpsShowsMapDetails = true }
+            } else if hkDetailMode {
+                TrafficCameraStore.shared.selected = nil
+                ParkingMeterManager.shared.selectedMeter = nil
+                dismissLPGStation()
+                markerOverview.mode = .nearby
+                gpsDetailsPinned = false
+            } else {
+                showingMarkerOverviewChoices = true
+                gpsDetailsPinned = false
+            }
+        } label: {
+            gpsStatusBadgeLabel
+        }
+        .buttonStyle(.plain)
+        .modifier(GorillaCapsuleGlass(cornerRadius: 22))
+        .accessibilityIdentifier("gpsMarkerOverview")
+        .popover(isPresented: $showingMarkerOverviewChoices, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
+            MapMarkerOverviewMenu { mode in
+                showingMarkerOverviewChoices = false
+                enterMarkerOverview(mode)
+            }
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(10)) } catch { return }
+                guard !Task.isCancelled else { return }
+                if markerOverview.mode != .airport && !showingMarkerOverviewChoices && !gpsDetailsPinned {
+                    withAnimation(.easeInOut(duration: 0.4)) { gpsShowsMapDetails.toggle() }
+                }
+            }
+        }
+    }
+
+    private var gpsStatusBadgeLabel: some View {
+        let showsMapDetails = gpsShowsMapDetails || markerOverview.mode == .airport
+        return HStack(spacing: 6) {
             ZStack {
-                if gpsShowsMapDetails {
+                if showsMapDetails {
                     Image(systemName: "map").font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.secondary).transition(.opacity)
                 } else {
@@ -8126,7 +8350,7 @@ struct ContentView: View {
             ZStack {
                 Text("地圖詳情").hidden()
                 Text(gpsLabel).hidden()
-                if gpsShowsMapDetails {
+                if showsMapDetails {
                     Text("地圖詳情").transition(.opacity)
                 } else {
                     Text(gpsLabel).transition(.opacity)
@@ -8155,7 +8379,6 @@ struct ContentView: View {
             }
         }
         .clipShape(.rect(cornerRadius: 22))
-        .modifier(GorillaCapsuleGlass(cornerRadius: 22))
         .contentShape(Capsule())
         .onChange(of: locationManager.gpsQuality) { _, _ in
             // GPS 狀態變化觸發光暈脈動：出現 → 擴散 → 淡出
@@ -8167,118 +8390,74 @@ struct ContentView: View {
                 gpsGlowPhase = 0
             }
         }
-        .accessibilityIdentifier("gpsMarkerOverview")
-        .popover(isPresented: $showingMarkerOverviewChoices, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
-            MapMarkerOverviewMenu { mode in
-                showingMarkerOverviewChoices = false
-                enterMarkerOverview(mode)
-            }
-        }
-        .onTapGesture {
-            if !gpsShowsMapDetails {
-                gpsDetailsPinned = true
-                withAnimation(.easeInOut(duration: 0.2)) { gpsShowsMapDetails = true }
-            } else if hkDetailMode {
-                if markerOverview.mode == .airport { dismissAirportGuide(); return }
-                TrafficCameraStore.shared.selected = nil
-                ParkingMeterManager.shared.selectedMeter = nil
-                markerOverview.mode = .nearby
-                gpsDetailsPinned = false
-            } else {
-                showingMarkerOverviewChoices = true
-                gpsDetailsPinned = false
-            }
-        }
-        .task(id: scenePhase) {
-            guard scenePhase == .active else { return }
-            while !Task.isCancelled {
-                do { try await Task.sleep(for: .seconds(10)) } catch { return }
-                guard !Task.isCancelled else { return }
-                if !showingMarkerOverviewChoices && !gpsDetailsPinned {
-                    withAnimation(.easeInOut(duration: 0.4)) { gpsShowsMapDetails.toggle() }
-                }
-            }
-        }
     }
 
     private func startAirportDropOffRoute(_ airline: AirportDropOffCatalog.Airline) {
-        guard scenePhase == .active else { return }
-        airportSearchedAirline = airline
-        if !showMap && !showSatellite { showMap = true }
-        airportRouteDistance = nil
-        airportRouteToken = UUID()
-        airportPendingAirline = airline
-        markerOverview.airportTarget = nil
+        guard scenePhase == .active, markerOverview.mode == .airport else { return }
+        showInteractiveHomeMap()
+        clearAirportRoute()
         guard let number = airline.dropOffZones.first,
               let zone = AirportDropOffCatalog.bundled.zones?.first(where: { $0.terminal == airline.terminal && $0.number == number }) else {
             airportRouteMessage = String(localized: "未有此落客區的可靠地圖坐標，暫不能計算路線距離。")
-            airportPendingAirline = nil
             return
         }
         // Show the recommendation even while waiting for a usable GPS fix.
         markerOverview.airportTarget = zone
-        guard let location = locationManager.lastLocation, location.horizontalAccuracy >= 0,
-              abs(location.timestamp.timeIntervalSinceNow) < 30 else {
-            airportRouteMessage = String(localized: "尚未取得目前位置")
-            return
-        }
-        meterDirections?.cancel()
-        airportPendingAirline = nil
-        meterRouteTarget = nil
-        let destination = Destination(name: "\(zone.terminal) Zone \(zone.number)",
-            coordinate: CLLocationCoordinate2D(latitude: zone.latitude, longitude: zone.longitude), colorHex: "12D2C2")
-        destinationManager.selectDestination(destination)
-        airportRouteTargetID = destination.id
-        airportRouteMessage = String(localized: "正在計算路線")
+        airportRouteMessage = String(localized: "尚未取得目前位置")
+        if let location = locationManager.lastLocation { refreshAirportRoute(from: location, force: true) }
+    }
+
+    private func refreshAirportRoute(from location: CLLocation, force: Bool = false) {
+        guard scenePhase == .active, markerOverview.mode == .airport,
+              let zone = markerOverview.airportTarget, location.horizontalAccuracy >= 0,
+              abs(location.timestamp.timeIntervalSinceNow) < 30 else { return }
         let token = airportRouteToken
-        destinationManager.requestRoute(from: location.coordinate, to: destination.coordinate, force: true) { result in
+        let target = CLLocationCoordinate2D(latitude: zone.latitude, longitude: zone.longitude)
+        airportDirections.requestRoute(from: location.coordinate, to: target, force: force) { result in
             DispatchQueue.main.async {
-                guard scenePhase == .active, markerOverview.mode == .airport, airportRouteToken == token,
-                      destinationManager.selectedDestination?.id == destination.id else { return }
+                guard scenePhase == .active, markerOverview.mode == .airport, airportRouteToken == token else { return }
                 guard let result else {
-                    airportRouteMessage = String(localized: "暫時找不到可行駕駛路線")
+                    if airportRoute == nil && !airportDirections.isCalculatingRoute {
+                        airportRouteMessage = String(localized: "暫時找不到可行駕駛路線")
+                    }
                     return
                 }
-                airportRouteDistance = result.route.distance
+                guard airportRoute?.calculatedAt != result.calculatedAt else { return }
+                airportRoute = result
                 airportRouteMessage = nil
-                drivingDistanceMeters = result.route.distance
-                drivingDistanceUpdatedAt = result.calculatedAt
-                drivingDistanceText = AirportDropOffCatalog.formattedDistance(result.route.distance)
-                drivingETASeconds = result.route.expectedTravelTime
-                routePriorityToken = token
-                routePriorityAnchor = location.coordinate
-                routeOverlayToken = token
-                routeOverlayAnimationToken = nil
-                withAnimation(.smooth) {
-                    showingRoute = true
-                    routePolyline = result.route.polyline
-                    routeAnimationPolyline = nil
-                }
             }
+        }
+        if airportRoute == nil && airportDirections.isCalculatingRoute {
+            airportRouteMessage = String(localized: "正在計算路線")
         }
     }
 
     private func enterMarkerOverview(_ mode: MapMarkerOverviewMode) {
-        airportPendingAirline = nil
-        if mode == .airport {
-            airportGuideStage = .button
-            airportSearchedAirline = nil
-            markerOverview.airportAnimateEntry = showMap || showSatellite
+        guard markerOverview.mode != mode else { return }
+        if mode == .airport || mode == .lpg {
             locationManager.restoreNavigationAccuracy()
             locationManager.startLocationServicesIfNeeded()
-            markerOverview.airportTarget = nil
-            airportRouteDistance = nil
-            airportRouteMessage = nil
+        }
+        if markerOverview.mode == .airport || mode == .airport {
+            airportGuideStage = .button
+            clearAirportRoute()
+        }
+        if mode == .airport {
+            markerOverview.airportAnimateEntry = showsHomeMap
+            routeArrivalSince = nil
+            offRouteStrikeCount = 0
         }
         selectedParkingPointID = nil
         selectedHKLocation = nil
+        markerOverview.selectedLPGStation = nil
         ParkingMeterManager.shared.selectedMeter = nil
         TrafficCameraStore.shared.selected = nil
         markerOverview.mode = mode
-        if !showMap && !showSatellite { showMap = true }
+        showInteractiveHomeMap()
     }
 
     private func handleAirportBlankTap() {
+        guard !showingMarkerOverviewChoices else { return }
         if airportGuideStage == .input {
             // The first blank tap is the input's close action, not a guide exit.
             withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
@@ -8289,39 +8468,22 @@ struct ContentView: View {
         }
     }
 
-    private func dismissAirportGuide() {
-        airportPendingAirline = nil
-        airportSearchedAirline = nil
+    private func clearAirportRoute() {
         airportRouteToken = UUID()
-        // Invalidate callbacks before clearing overlays so a late directions
-        // response cannot turn the airport route back on after leaving.
-        if let targetID = airportRouteTargetID,
-           destinationManager.selectedDestination?.id == targetID, meterRouteTarget == nil {
-            destinationManager.invalidateRoute()
-            routePriorityToken = nil
-            routePriorityAnchor = nil
-            routeOverlayToken = nil
-            routeOverlayAnimationToken = nil
-            isRerouting = false
-            lastRerouteRequestAt = nil
-            offRouteStrikeCount = 0
-            routeArrivalSince = nil
-            withAnimation(.easeOut(duration: 0.25)) {
-                showingRoute = false
-                routePolyline = nil
-                routeAnimationPolyline = nil
-            }
-        }
-        airportRouteTargetID = nil
-        airportRouteDistance = nil
+        airportDirections.invalidateRoute()
+        airportRoute = nil
         airportRouteMessage = nil
-        airportGuideStage = .button
         markerOverview.airportTarget = nil
-        markerOverview.airportWaitingForLocation = false
+    }
+
+    private func dismissAirportGuide() {
+        clearAirportRoute()
+        airportGuideStage = .button
         withAnimation(.easeOut(duration: 0.25)) {
             markerOverview.mode = .nearby
         }
         gpsDetailsPinned = false
+        refreshETA()
     }
 
     private var gpsColor: Color {
@@ -8568,10 +8730,12 @@ struct CameraPreviewView: UIViewRepresentable {
             if sessionRunning { onPreviewReady?() } else { onPausedFrame?(image) }
         }
         #else
-        context.coordinator.previewLayer?.cornerRadius = isLandscape ? 33 : 37
+        let radius: CGFloat = isLandscape ? 33 : 37
+        if let layer = context.coordinator.previewLayer, layer.cornerRadius != radius { layer.cornerRadius = radius }
         if let connection = context.coordinator.previewLayer?.connection,
            connection.isVideoOrientationSupported {
-            connection.videoOrientation = isLandscape ? .landscapeRight : .portrait
+            let orientation: AVCaptureVideoOrientation = isLandscape ? .landscapeRight : .portrait
+            if connection.videoOrientation != orientation { connection.videoOrientation = orientation }
         }
         context.coordinator.setRunning(sessionRunning, onPausedFrame: onPausedFrame,
                                        onReady: onPreviewReady)
@@ -8594,13 +8758,16 @@ struct CameraPreviewView: UIViewRepresentable {
         var frames: AVCaptureVideoDataOutput?
         var simulatorRunning: Bool?
         private let sessionQueue = DispatchQueue(label: "Gorilla.camera.preview", qos: .userInitiated)
-        private let imageContext = CIContext(options: [.cacheIntermediates: false])
+        private lazy var imageContext = CIContext(options: [.cacheIntermediates: false])
+        private var requestedRunning: Bool?
         private var desiredRunning: Bool?
         private var generation = 0
         private var pendingFreeze: ((UIImage?) -> Void)?
         private var pendingReady: (() -> Void)?
 
         func setRunning(_ running: Bool, onPausedFrame: ((UIImage?) -> Void)?, onReady: (() -> Void)?) {
+            guard requestedRunning != running else { return }
+            requestedRunning = running
             let landscape = isLandscape
             sessionQueue.async { [self] in
                 guard let session, desiredRunning != running else { return }

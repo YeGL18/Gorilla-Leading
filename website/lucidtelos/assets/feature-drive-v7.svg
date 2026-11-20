@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="580" viewBox="0 0 800 580" style="font-family:PingFang TC,Helvetica Neue,sans-serif"><defs><linearGradient id="route" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#698f76"/><stop offset=".55" stop-color="#c0dbb1"/><stop offset="1" stop-color="#dab488"/></linearGradient><linearGradient id="fade" x2="1"><stop stop-color="#889f8d" stop-opacity="0"/><stop offset=".5" stop-color="#889f8d" stop-opacity=".2"/><stop offset="1" stop-color="#889f8d" stop-opacity="0"/></linearGradient></defs>
+<text x="266" y="163" font-size="19" fill="#AEB3BD" text-anchor="middle" font-weight="550">即時時速</text>
+<text x="266" y="346" font-size="176" fill="#F5F5F7" text-anchor="middle" font-weight="850" style="font-family:ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold',-apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums">0</text>
+<text x="266" y="397" font-size="25" fill="#AEB3BD" text-anchor="middle" font-weight="550">km/h</text>
+<path d="M430 163V416" fill="none" stroke="#abc0a6" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/>
+<circle cx="580" cy="262" r="69" stroke="#F5F5F7" stroke-opacity=".9" stroke-width="4.5" fill="none"/><circle cx="580" cy="262" r="35" stroke="#F5F5F7" stroke-opacity=".9" stroke-width="4.5" fill="none"/>
+<path d="M497 262H663M580 179V345" fill="none" stroke="#F5F5F7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/>
+<circle cx="580" cy="262" r="5" fill="#FF8C00"/>
+<text x="580" y="397" font-size="24" fill="#F5F5F7" text-anchor="middle" font-weight="550">G 值</text>
+<text x="400" y="490" font-size="20" fill="#AEB3BD" text-anchor="middle" font-weight="550">時速 · G 值 · 駕駛動作</text>
+</svg>

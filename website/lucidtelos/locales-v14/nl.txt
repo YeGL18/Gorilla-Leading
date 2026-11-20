@@ -1,0 +1,130 @@
+0|Gorilla Leading · Onthoud elke rit.
+1|Naar de inhoud
+2|Ontdekken
+3|Hulp
+4|Doe mee aan de bèta
+5|Onthoud elke rit.
+6|Parkeren, camerameldingen en bestemmingssuggesties.
+7|De details van elke rit, bij elkaar.
+8|Doe mee aan de iOS-bèta
+9|iOS · Via TestFlight beschikbaar
+10|Ontdek alle functies
+11|Van vertrek tot parkeren.
+12|Alles in één oogopslag.
+13|Kies een functie om te ontdekken.
+14|Parkeergeheugen
+15|Locatie, verdieping en vak. Samen onthouden.
+16|Camerameldingen
+17|Meldingen voor snelheids- en roodlichtcamera’s.
+18|Bestemmingssuggesties
+19|Je volgende stop op basis van bekende bezoeken.
+20|Parkeermeters in Hongkong
+21|Vrije plekken dichtbij in één oogopslag.
+22|Rij-informatie
+23|Snelheid, G-kracht en rijgebeurtenissen.
+24|Rit terugkijken
+25|Speel je route af op een tijdlijn.
+26|Afzetten op de luchthaven
+27|Afzetinformatie per luchtvaartmaatschappij.
+28|Parkeercommunity
+29|Scan een kenteken om de bestuurder te waarschuwen.
+30|Live activiteiten
+31|Op je toegangsscherm en Dynamic Island.
+32|Gametelemetrie
+33|Verbind met racen op Windows.
+34|Dag en nacht
+35|Kleur, geluid en haptiek.
+36|Gegevenshulpmiddelen
+37|Registraties, back-ups en apparaatdiagnose.
+38|Alle kleine details.
+39|Eén plek om ze te onthouden.
+40|Sla je parkeerplek op voordat je wegloopt.
+41|Bekijk je rit terwijl je rijdt.
+42|Kijk de reis later terug.
+43|Parkeer de auto.
+44|Laat de details los.
+45|Hoe laat aangekomen? Welke verdieping en welk vak?
+46|Bewaar locatie en foto voor de terugweg.
+47|Locatie, verdieping en vak opslaan
+48|Parkeertijd vastleggen
+49|Foto’s en tekstherkenning
+50|Illustratieve scène
+51|Aankomst 12:40 · Zone P1 · Verdieping B2 · Vak A18
+52|Je rij-informatie.
+53|Helder in beeld.
+54|Live snelheid, G-kracht en rijgebeurtenissen.
+55|In een vormgeving die bij je past.
+56|Snelheid en G-kracht
+57|Optrekken, remmen en bochten
+58|Meldingen van camera’s dichtbij
+59|Snelheid
+60|G-kracht
+61|Optrekken
+62|Remmen
+63|Draaien
+64|Functie-illustratie
+65|Snelheid, G-kracht en rijgebeurtenissen
+66|De wegen die je reed.
+67|Kijk nog eens.
+68|Route, snelheid, hoogte en gebeurtenissen.
+69|Volg de tijdlijn terug door je rit.
+70|Route afspelen met positietracking
+71|Snelheid, hoogte en ritstatistieken
+72|Door de tijdlijn bladeren
+73|Route en afspeeltijdlijn
+74|Houd je aandacht bij het rijden.
+75|Laat de details aan Gorilla.
+76|Van dichterbij.
+77|Hulp bij functies en instellingen
+78|Bekijk snelheids- en roodlichtcamera’s op de kaart en ontvang meldingen bij het naderen. Pas geluid, gesproken meldingen en weergave aan in Instellingen.
+79|Bestemmingssuggesties
+80|Gorilla stelt bestemmingen voor op basis van bekende bezoeken en ritpatronen. Zoek, kies en beheer bestemmingen en bekijk route, afstand en geschatte rijtijd.
+81|Vind parkeermeters in Hongkong op beschikbaarheid en voertuigtype en navigeer erheen. Beschikbaarheid hangt af van ontvangen gegevens en de situatie ter plaatse.
+82|Afzetgids voor de luchthaven
+83|Vul een vluchtnummer in voor algemene terminal- en afzetinformatie op basis van de maatschappijcode, met routeafstand. Locaties zijn bij benadering, geen live vluchtinformatie. Volg de aanwijzingen van luchthaven en maatschappij.
+84|Scan of voer een kenteken in, controleer het en stuur een parkeermelding. Koppel je eigen kenteken en bekijk meldingsgesprekken. Verbonden functies vereisen de ingestelde communitydienst.
+85|Live activiteiten en Dynamic Island
+86|Bekijk belangrijke informatie in een Live activiteit en op ondersteunde iPhones in Dynamic Island. Parkeer-, rij- en bestemmingsgegevens volgen je huidige situatie.
+87|Verbind Assetto Corsa-telemetrie op Windows en bekijk rij-informatie in Gorilla. Zie Hulp voor netwerk- en spelinstellingen.
+88|Uiterlijk en geluid
+89|Kies uiterlijk, kleuren, licht en cijferstijl. De weergave kan zonsopkomst en zonsondergang volgen. Meldingsgeluid en haptiek zijn aanpasbaar.
+90|Registraties, back-ups en diagnose
+91|Beheer opgeslagen locaties, parkeerplekken en bezoeken. Exporteer en herstel appback-ups met instellingen, foto’s en ritten. Prestatiecontroles kunnen batterij, temperatuurstatus, CPU en geheugen vastleggen.
+92|Installeren. Vertrekken.
+93|Doe mee via TestFlight
+94|Via Apple TestFlight
+95|installeer je de Gorilla iOS-bèta.
+96|Kies je toestemmingen
+97|Sta locatie, foto’s en meldingen toe waar nodig.
+98|Jij kiest.
+99|Start een rit
+100|Bekijk rij-informatie, bewaar parkeerinformatie
+101|en kijk de gereden wegen terug.
+102|Voor vertrek.
+103|Hoe installeer ik Gorilla?
+104|Gorilla is een openbare iOS-bèta via TestFlight. Installeer Apple TestFlight en open de bètalink op deze pagina. Plaatsen en versies staan in TestFlight.
+105|Wat bewaart het parkeergeheugen?
+106|Parkeerlocatie, aankomsttijd, verdieping en vak, met foto en tekstherkenning om je auto terug te vinden.
+107|Hoe werken de parkeermeters?
+108|Bekijk parkeermeters dichtbij in Hongkong, kies een plek en navigeer erheen. Houd je aan de aangegeven regels en werkelijke omstandigheden.
+109|Wat toont de ritweergave?
+110|Speel een opgeslagen rit af met route, snelheid, hoogte, statistieken en gebeurtenissen zoals optrekken, remmen en bochten.
+111|Kan ik een racesimulator verbinden?
+112|Verbind Assetto Corsa-telemetrie op Windows voor rij-informatie in Gorilla. Instellingen staan in Hulp.
+113|Kan ik zelf toestemmingen kiezen?
+114|Ja. Je kiest elke toestemming en functies gebruiken de toegang die nodig is. Het privacybeleid legt het gebruik van gegevens uit.
+115|Nog een vraag?
+116|Neem contact op
+117|Neem Gorilla mee op je volgende rit.
+118|Waar je parkeerde. De wegen die je reed.
+119|Een plek voor de details van elke rit.
+120|TestFlight-bèta · Plaatsen en versies volgens beschikbaarheid in TestFlight
+121|Privacy
+122|Voorwaarden
+123|Al het werk
+124|Gorilla Leading · Terug naar LucidTelos
+125|Hoofdnavigatie
+126|Voettekstnavigatie
+127|Ontdek Gorilla-functies
+128|Gorilla aan je zijde
+129|Illustratieve parkeerscène: een rode BMW-conceptauto in vak A18, zone P1, verdieping B2. De pilaar toont P1 en B2; op de vloer staat B2-A18.

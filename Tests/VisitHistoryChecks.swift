@@ -107,12 +107,14 @@ enum VisitHistoryChecks {
         let store = ParkingFloorStore()
         store.lots = [LotFixture(preferredDisplayName: "Parking Name", radiusMeters: 180,
                                  points: [PointFixture(latitude: 22.3, longitude: 114.17, createdAt: arrival, address: "POI")])]
-        precondition(store.displayName(for: closed) == "Parking Name")
+        precondition(store.displayName(for: closed) == "Kowloon")
         store.lots[0].preferredDisplayName = "Renamed Parking"
+        store.lots[0].nameSetByUser = true
         precondition(store.displayName(for: closed) == "Renamed Parking")
+        precondition(store.displayName(for: visit("Nearby", offset: 60)) == "Nearby")
         precondition(store.displayName(for: visit("Other Visit", offset: 3600)) == "Other Visit")
         store.lots[0].preferredDisplayName = nil
-        precondition(store.displayName(for: closed) == "POI")
+        precondition(store.displayName(for: closed) == "Kowloon")
         let latestArrival = arrival.addingTimeInterval(7200)
         store.lots = [
             LotFixture(preferredDisplayName: "West Kowloon", radiusMeters: 180,
@@ -126,6 +128,8 @@ enum VisitHistoryChecks {
         precondition(store.currentSession?.locationName == "Silver Lake")
         precondition(store.session(forArrival: latestArrival)?.locationName == "Silver Lake")
         precondition(store.session(forArrival: arrival) == nil)
+        precondition(store.session(forArrival: latestArrival.addingTimeInterval(300)) == nil,
+                     "A new arrival must not inherit the previous place or parking spot")
         store.lots.reverse()
         precondition(store.currentSession?.locationName == "Silver Lake")
         store.lots[0].preferredDisplayName = "Renamed Current Parking"
@@ -192,6 +196,11 @@ enum VisitHistoryChecks {
         precondition(candidate[0].record.arrivalDate == eventOpen.arrivalDate)
         let mature = VisitTimeline.make([eventOpen], rules: rules, now: arrival.addingTimeInterval(11 * 60))
         precondition(mature.count == 1 && !mature[0].candidate)
+        let currentTime = arrival.addingTimeInterval(11 * 60)
+        let futureArrival = visit("Future arrival", offset: 3600)
+        let futureDeparture = visit("Future departure", departure: 3600)
+        let timeline = VisitTimeline.make([futureArrival, futureDeparture], rules: rules, now: currentTime)
+        precondition(timeline.map(\.id) == [futureDeparture.id] && timeline[0].record.departureDate == nil)
         let overnight = visit("Home", departure: 16 * 60)
         let returnHome = visit("GPS name drift", offset: 26 * 60, departure: 40 * 60)
         let joined = VisitTimeline.make([overnight, returnHome], rules: rules, now: arrival.addingTimeInterval(50 * 60))
@@ -209,7 +218,8 @@ enum VisitHistoryChecks {
         let overlapping = visit("Unstable label", latitude: 22.3007, offset: 172800, departure: 172800 + 720)
         let nearest = VisitTimeline.make([firstPlace, secondPlace, overlapping], rules: rules,
                                        now: arrival.addingTimeInterval(200000))
-        precondition(nearest.last?.record.address == "Second")
+        precondition(nearest.last?.record.address == "Unstable label")
+        precondition(nearest.last?.sourceIDs == [overlapping.id])
         var activeRules = rules
         activeRules.activePlaceMinutes = 5
         let briefReturn = visit("Later", offset: 172800, departure: 172800 + 480)

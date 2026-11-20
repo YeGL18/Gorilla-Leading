@@ -32,6 +32,8 @@ File.write("#{root}/Checks.swift", <<~SWIFT)
       var parkingStartTime = Date(), parkingEntryTime = Date()
       var timeAdjustAccumulated = 0, stationaryResumes = 0, pointChecks = 0
       func updateVisitStatus() {}
+      func syncLiveActivity() {}
+      func refreshElapsedDisplayTimers() {}
       func ensureManualParkingPoint() { pointChecks += 1 }
       func ensureStationaryTimerRunning() { stationaryResumes += 1 }
       func saveParkingState() {}

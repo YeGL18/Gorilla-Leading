@@ -2,11 +2,11 @@ import SwiftUI
 
 struct AirportDropOffGuide: View {
     var maximumHeight: CGFloat = 520
-    var maximumWidth: CGFloat = 420
+    var availableWidth: CGFloat
+    var entryVerticalOffset: CGFloat
     var onSearch: (AirportDropOffCatalog.Airline) -> Void = { _ in }
     var routeDistanceMeters: Double?
     var routeMessage: String?
-    var waitingForLocation: Bool = false
     enum Stage { case button, input, result }
     @Binding var stage: Stage
     private let catalog = AirportDropOffCatalog.bundled
@@ -24,9 +24,19 @@ struct AirportDropOffGuide: View {
     private var matches: [AirportDropOffCatalog.Airline] { catalog.lookup(searchedFlight) }
     private var validInput: Bool { AirportDropOffCatalog.airlineCode(from: flight) != nil }
     private var cardHeight: CGFloat { min(340, max(180, maximumHeight - 48)) }
-    private var contentWidth: CGFloat { min(420, maximumWidth) }
+    private let backingExpansion: CGFloat = 0.045
+    private let dotCapsuleWidth: CGFloat = 20
+    private let dotGap: CGFloat = 5
+    private let dotTravel: CGFloat = 3
+    private var entryWidth: CGFloat { min(420, max(0, availableWidth - 72)) }
+    private var resultWidth: CGFloat {
+        // Reserve both sides equally so the card stays centred, with room for
+        // the widest backing and the indicator's full travel inside the screen.
+        let sideSpace = dotCapsuleWidth + dotGap + dotTravel + 8
+        return min(420, max(0, (availableWidth - sideSpace * 2) / (1 + backingExpansion)))
+    }
     private var interacting: Bool { touching || scrolling }
-    private var backingScale: CGFloat { interacting ? 1.045 : 1 }
+    private var backingScale: CGFloat { interacting ? 1 + backingExpansion : 1 }
     private var entryAnimation: Animation { .spring(response: 0.48, dampingFraction: 0.86) }
     private var airlineColor: Color { Color(hex: matches.first?.brandColorHex ?? "12D2C2") ?? .cyan }
 
@@ -37,25 +47,15 @@ struct AirportDropOffGuide: View {
                     .transition(.scale(scale: 0.93).combined(with: .opacity))
             } else {
                 entryCapsule
-                    .offset(y: 44)
+                    .offset(y: entryVerticalOffset)
                     .transition(.opacity)
             }
         }
-        .frame(width: contentWidth)
+        .frame(width: stage == .result ? resultWidth : entryWidth)
         .foregroundStyle(.primary)
         .tint(darkGlass || colorScheme == .dark ? .white : .accentColor)
         .environment(\.colorScheme, darkGlass ? .dark : colorScheme)
         .padding(24)
-        .overlay(alignment: .bottom) {
-            if waitingForLocation && stage != .result {
-                Text("正在取得目前位置…")
-                    .font(.caption.weight(.medium))
-                    .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(.ultraThinMaterial, in: .capsule)
-                    .offset(y: 84)
-                    .allowsHitTesting(false)
-            }
-        }
         .onDisappear { focused = false }
         .onChange(of: stage) { _, stage in
             if stage != .input { focused = false }
@@ -107,7 +107,7 @@ struct AirportDropOffGuide: View {
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 24)
-        .frame(width: min(contentWidth, stage == .input ? 390 : 252), height: 84)
+        .frame(width: min(entryWidth, stage == .input ? 390 : 252), height: 84)
         .clipShape(.capsule)
         .background {
             Capsule().fill(.clear).glassEffect(.regular.interactive(), in: .capsule)
@@ -177,13 +177,12 @@ struct AirportDropOffGuide: View {
                             .opacity(page == index ? 0.95 : 0.25)
                     }
                 }
-                .padding(.horizontal, 9).padding(.vertical, 12)
+                .frame(width: dotCapsuleWidth).padding(.vertical, 12)
                 .background {
                     Capsule().fill(.clear).glassEffect(.regular, in: .capsule)
                 }
-                // Reserve the backing's entire outward travel before adding lag,
-                // so a delayed indicator can never be caught by the growing edge.
-                .offset(x: 24 + 12 + contentWidth * 0.045 / 2 + contentWidth * (backingScale - 1) / 2,
+                // Clear the fully expanded backing even while the dots catch up.
+                .offset(x: dotCapsuleWidth + dotGap + resultWidth * backingExpansion / 2 + (interacting ? dotTravel : 0),
                         y: interacting ? -5 : 0)
                 .animation(.spring(response: 0.4, dampingFraction: 1).delay(0.06), value: interacting)
                 .opacity(showPageDots ? 1 : 0)
@@ -200,7 +199,7 @@ struct AirportDropOffGuide: View {
             .accessibilityLabel(Text("關閉"))
             .offset(y: cardHeight / 2 + 40)
         }
-        .frame(maxWidth: 420)
+        .frame(width: resultWidth)
         .onDisappear { dotsTask?.cancel() }
     }
 

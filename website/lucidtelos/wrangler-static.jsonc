@@ -1,0 +1,7 @@
+{
+  "$schema": "/private/tmp/gorilla-cf-tools/node_modules/wrangler/config-schema.json",
+  "name": "lucidtelos",
+  "account_id": "d9c49e61fc7a1b9b1075c8d1cc185979",
+  "compatibility_date": "2026-11-02",
+  "assets": {"directory":"./publication"}
+}

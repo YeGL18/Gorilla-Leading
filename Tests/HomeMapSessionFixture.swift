@@ -20,6 +20,7 @@ struct MapView {
         var parent = MapView()
         var layouts = 0
         var dismantles = 0
+        var homeMapUpdatesSuspended = false
         func updateMapFrame(in container: UIView, centerOffset: CGPoint) { layouts += 1 }
         func detachHomeHost() { parent.onMapBlankTap = nil }
     }

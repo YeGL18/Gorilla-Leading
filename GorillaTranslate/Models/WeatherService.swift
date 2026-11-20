@@ -49,6 +49,36 @@ private struct SunriseSunsetResult: Codable {
     let civil_twilight_end: String
 }
 
+struct ObservatoryTemperature {
+    let celsius: Double
+    let observedAt: Date
+
+    func isCurrent(at now: Date) -> Bool {
+        (-300...7200).contains(now.timeIntervalSince(observedAt))
+    }
+
+    static func decode(_ data: Data, now: Date) -> Self? {
+        struct Report: Decodable {
+            struct Temperature: Decodable {
+                struct Station: Decodable {
+                    let place: String
+                    let value: Double
+                    let unit: String
+                }
+                let data: [Station]
+                let recordTime: String
+            }
+            let temperature: Temperature
+        }
+        guard let report = try? JSONDecoder().decode(Report.self, from: data),
+              let station = report.temperature.data.first(where: { $0.place == "Hong Kong Observatory" }),
+              station.unit == "C", station.value.isFinite, (-20...55).contains(station.value),
+              let observedAt = ISO8601DateFormatter().date(from: report.temperature.recordTime) else { return nil }
+        let reading = Self(celsius: station.value, observedAt: observedAt)
+        return reading.isCurrent(at: now) ? reading : nil
+    }
+}
+
 // MARK: - Weather Service
 
 class WeatherService: ObservableObject {
@@ -56,6 +86,9 @@ class WeatherService: ObservableObject {
     
     @Published var sunTimes: SunTimes?
     @Published var isLoading = false
+    @Published private(set) var observatoryTemperature: ObservatoryTemperature?
+    private var temperatureAttempt: Date?
+    private var temperatureFetching = false
     
     private var lastFetchDate: Date?
     private var lastLocation: CLLocationCoordinate2D?
@@ -70,6 +103,30 @@ class WeatherService: ObservableObject {
          }) {
         self.now = now
         self.fetch = fetch
+    }
+
+    /// Only called by the visible F Mode header. A shared cache prevents
+    /// repeated requests when switching tabs or rotating the device.
+    func fetchTemperatureIfNeeded() {
+        let date = now()
+        if let reading = observatoryTemperature, !reading.isCurrent(at: date) {
+            observatoryTemperature = nil
+        }
+        guard !temperatureFetching else { return }
+        let cooldown: TimeInterval = observatoryTemperature == nil ? 120 : 900
+        if let temperatureAttempt, date.timeIntervalSince(temperatureAttempt) < cooldown { return }
+        guard let url = URL(string: "https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=en") else { return }
+        temperatureAttempt = date
+        temperatureFetching = true
+        fetch(url) { [weak self] data in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.temperatureFetching = false
+                if let data, let reading = ObservatoryTemperature.decode(data, now: self.now()) {
+                    self.observatoryTemperature = reading
+                }
+            }
+        }
     }
     
     func fetchSunTimes(for location: CLLocationCoordinate2D, completion: @escaping (SunTimes?) -> Void) {

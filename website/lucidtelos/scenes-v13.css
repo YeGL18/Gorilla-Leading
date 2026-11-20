@@ -1,0 +1,10 @@
+/* A shared copy + visual layout keeps all three tabs compact and complete. */
+.scene-stage>.scene{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:40px;min-height:480px;padding:40px}
+.scene-stage>.scene>.scene-copy{display:block;padding:0;min-width:0}
+.scene-stage>.scene>.scene-copy>.plain-list{margin:24px 0 0}
+.scene-stage>.scene>.scene-visual{width:100%;min-width:0;margin:0;align-self:center}
+.scene-visual>img,.scene-visual>.detail-art{display:block;width:100%;height:auto;aspect-ratio:3/2;border-radius:20px}
+body:has(.hero) .scene-stage>.scene>.scene-visual>figcaption{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;padding:12px 0 0;background:none;color:#b9c8bf;font-size:12px;line-height:20px}
+@media(max-width:1000px) and (min-width:761px){.scene-stage>.scene{padding:32px;gap:32px;min-height:440px}.scene-stage .scene-copy>.heading-3{font-size:30px;line-height:1.3}.scene-stage .plain-list{font-size:12px}}
+@media(max-width:760px){.scene-stage>.scene{grid-template-columns:minmax(0,1fr);min-height:0;padding:24px;gap:24px}.scene-stage>.scene>.scene-copy>.plain-list{margin-top:24px}.scene-visual>img,.scene-visual>.detail-art{border-radius:16px}body:has(.hero) .scene-stage>.scene>.scene-visual>figcaption{flex-direction:column;gap:4px}}
+@media(max-width:360px){.scene-stage>.scene{padding:24px 16px}}

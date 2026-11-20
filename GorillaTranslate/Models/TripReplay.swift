@@ -125,6 +125,16 @@ struct TripReplay: Codable, Identifiable, Sendable {
     var end: Date { points.last?.time ?? start }
     var duration: TimeInterval { max(0, end.timeIntervalSince(start)) }
     var hasGaps: Bool { zip(points, points.dropFirst()).contains { !$0.connects(to: $1) } }
+
+    mutating func trimEventsToRouteEnd() {
+        let routeEnd = end
+        events = events.compactMap { event in
+            guard event.end > routeEnd else { return event }
+            guard event.start < routeEnd else { return nil }
+            return TripReplayEvent(id: event.id, start: event.start, end: routeEnd,
+                                   action: event.action, peakG: event.peakG, score: event.score)
+        }
+    }
     /// A visit connector represents this departure-to-arrival window, never the next trip.
     static func matching(in trips: [Self], origin: UUID, destination: UUID,
                          departure: Date?, arrival: Date) -> Self? {
@@ -279,6 +289,19 @@ struct TripReplayArchive: Codable, Sendable {
     var trips: [TripReplay] = []
     var activeID: UUID?
 
+    /// Older builds could end a trip between two fixes and keep events past its last fix.
+    func repairingTrailingEvents() -> Self? {
+        var repaired = self
+        var changed = false
+        for index in trips.indices where !trips[index].points.isEmpty {
+            let end = trips[index].end
+            guard trips[index].events.contains(where: { $0.end > end }) else { continue }
+            repaired.trips[index].trimEventsToRouteEnd()
+            changed = true
+        }
+        return changed ? repaired : nil
+    }
+
     func validated() throws -> Self {
         guard version == 1, trips.count <= 100, trips.reduce(0, { $0 + $1.points.count }) <= 60000,
               Set(trips.map(\.id)).count == trips.count,
@@ -379,7 +402,7 @@ struct TripReplayRecorder {
         if let index = archive.trips.firstIndex(where: { $0.id == archive.activeID }) {
             if let date {
                 archive.trips[index].points.removeAll { $0.time > date }
-                archive.trips[index].events.removeAll { $0.end > date }
+                archive.trips[index].trimEventsToRouteEnd()
             }
             archive.trips[index].finished = true
             if archive.trips[index].points.count < 2 { archive.trips.remove(at: index) }
@@ -452,12 +475,19 @@ struct TripReplayRecorder {
         archive.trips[index].prediction = value
     }
 
-    mutating func prune(now: Date, days: Int) {
+    @discardableResult mutating func prune(now: Date, days: Int) -> Bool {
         let cutoff = now.addingTimeInterval(-Double(days) * 86400)
-        archive.trips.removeAll { $0.id != archive.activeID && $0.end < cutoff }
-        while archive.trips.count > 100 || archive.trips.reduce(0, { $0 + $1.points.count }) > 60000 {
-            guard let index = archive.trips.lastIndex(where: { $0.id != archive.activeID }) else { break }
-            archive.trips.remove(at: index)
+        let activeID = archive.activeID
+        let previousCount = archive.trips.count
+        // Avoid copying the published array when nothing needs removing.
+        if archive.trips.contains(where: { $0.id != activeID && $0.end < cutoff }) {
+            archive.trips.removeAll { $0.id != activeID && $0.end < cutoff }
         }
+        var pointCount = archive.trips.reduce(0) { $0 + $1.points.count }
+        while archive.trips.count > 100 || pointCount > 60000 {
+            guard let index = archive.trips.lastIndex(where: { $0.id != activeID }) else { break }
+            pointCount -= archive.trips.remove(at: index).points.count
+        }
+        return archive.trips.count != previousCount
     }
 }

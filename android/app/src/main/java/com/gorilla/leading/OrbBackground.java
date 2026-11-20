@@ -22,8 +22,6 @@ import android.os.SystemClock;
  */
 final class OrbBackground extends Drawable implements Runnable {
     private static final float[] DIAMETER = {450f, 500f, 420f};
-    private static final int[] RGB = {0xBEBC3F, 0x5CAEB7, 0x0098FF};
-    private static final float OPACITY = 0.315f; // 0.3 × glowStrength 1.05
     private static final float[] OX = {0.05f, 0.05f, -0.05f};
     private static final float[] OY = {0.10f, 0.05f, 0.02f};
     private static final float[] FX = {0.449f, 0.393f, 0.524f};
@@ -39,23 +37,31 @@ final class OrbBackground extends Drawable implements Runnable {
     private volatile float t;
     private long t0;
     private boolean running;
+    private DrivingPalette palette;
 
     OrbBackground(float density) {
-        for (int i = 0; i < 3; i++) {
-            float core = DIAMETER[i] * density * 0.5f;
-            orbRadius[i] = core * 1.45f; // core + blur 100 嘅視覺範圍
-            // 近似 blur 後圓盤嘅亮度剖面：平頂 → 軟邊 → 透明
-            float[] profile = {1f, 0.97f, 0.75f, 0.32f, 0f};
-            float[] stops = {0f, 0.5f, 0.69f, 0.85f, 1f};
+        for (int i = 0; i < orbRadius.length; i++) {
+            orbRadius[i] = DIAMETER[i] * density * .5f * 1.45f;
+            orbPaint[i] = new Paint(Paint.ANTI_ALIAS_FLAG);
+            orbPaint[i].setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));
+        }
+        configure(DrivingPalette.pick("classic", false, 0));
+    }
+
+    void configure(DrivingPalette next) {
+        if (palette != null && palette.key().equals(next.key())) return;
+        palette = next;
+        for (int i = 0; i < next.orbs().length; i++) {
+            float[] profile = {1f, .97f, .75f, .32f, 0f};
+            float[] stops = {0f, .5f, .69f, .85f, 1f};
             int[] colors = new int[profile.length];
             for (int k = 0; k < profile.length; k++) {
-                colors[k] = (Math.round(profile[k] * OPACITY * 255) << 24) | RGB[i];
+                colors[k] = (Math.round(profile[k] * next.opacity() * 255) << 24) | next.orbs()[i];
             }
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            p.setShader(new RadialGradient(0, 0, orbRadius[i], colors, stops, Shader.TileMode.CLAMP));
-            p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD)); // plusLighter
-            orbPaint[i] = p;
+            orbPaint[i].setShader(new RadialGradient(0, 0, orbRadius[i], colors, stops, Shader.TileMode.CLAMP));
         }
+        onBoundsChange(getBounds());
+        invalidateSelf();
     }
 
     void start() {
@@ -81,7 +87,7 @@ final class OrbBackground extends Drawable implements Runnable {
         super.onBoundsChange(bounds);
         if (bounds.height() > 0) {
             bgPaint.setShader(new LinearGradient(0, bounds.top, 0, bounds.bottom,
-                    0xFFF4F7F8, 0xFFE4EAEC, Shader.TileMode.CLAMP));
+                    palette.top(), palette.bottom(), Shader.TileMode.CLAMP));
         }
     }
 
@@ -90,9 +96,10 @@ final class OrbBackground extends Drawable implements Runnable {
         int w = b.width(), h = b.height();
         if (w <= 0 || h <= 0) return;
         canvas.drawPaint(bgPaint);
+        if (palette.orbs().length == 0) return;
         float t = this.t;
         canvas.saveLayer(b.left, b.top, b.right, b.bottom, null);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < palette.orbs().length; i++) {
             float cx = b.left + w * (0.5f + OX[i]) + (float) Math.sin(t * FX[i] + PHASE[i]) * AX[i] * w;
             float cy = b.top + h * (0.5f + OY[i]) + (float) Math.cos(t * FY[i] + PHASE[i]) * AY[i] * h;
             canvas.save();

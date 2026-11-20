@@ -125,14 +125,19 @@ import Darwin
         }
     }
 
-    func testStarSeedsAndBreathingRemainUnchanged() {
+    func testNightSkyBalancesBothSidesAndKeepsBreathing() {
         XCTAssertEqual(OrbStarField.stars.count, 90)
+        let next = OrbStarField.makeStars()
+        XCTAssertEqual(next.count, 90)
+        XCTAssertNotEqual(OrbStarField.stars.map(\.x), next.map(\.x))
+        XCTAssertEqual(next.filter { $0.x < 0.5 }.count, 45)
+        XCTAssertEqual(next.filter { $0.x >= 0.5 }.count, 45)
         func fraction(_ n: Double) -> Double { n - floor(n) }
-        for (index, star) in OrbStarField.stars.enumerated() {
-            let seed = Double(index) * 0.6180339887498949
-            let y = fraction(sin(seed * 311.7) * 43758.5453123) * 0.6667
+        for star in next {
+            let seed = star.seed
+            let y = star.y
             let fade = y <= 1.0 / 3 ? 1 : max(0, 1 - (y - 1.0 / 3) / (1.0 / 3))
-            XCTAssertEqual(star.y, y, accuracy: 1e-12)
+            XCTAssertTrue((0...2.0 / 3).contains(y))
             XCTAssertEqual(star.fade, fade, accuracy: 1e-12)
             for elapsed in [0.0, 1.5, 60.0, 1943.0] {
                 let phase = fraction(elapsed * star.frequency + seed)

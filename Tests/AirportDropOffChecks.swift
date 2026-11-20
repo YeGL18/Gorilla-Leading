@@ -15,9 +15,11 @@ import Foundation
         precondition(catalog.lookup("ZZ639").first?.name(language: "en") == "Test Air")
         precondition(catalog.lookup("YY639").isEmpty)
         precondition(AirportDropOffCatalog.empty.lookup("ZZ639").isEmpty)
-        let invalid = Data(String(decoding: fixture, as: UTF8.self).replacingOccurrences(of: "[1,2]", with: "[9]").utf8)
-        do { _ = try AirportDropOffCatalog.decode(invalid); preconditionFailure("T1 cannot recommend a T2 zone") }
-        catch {}
+        for zone in [5, 9] {
+            let invalid = Data(String(decoding: fixture, as: UTF8.self).replacingOccurrences(of: "[1,2]", with: "[\(zone)]").utf8)
+            do { _ = try AirportDropOffCatalog.decode(invalid); preconditionFailure("T1 cannot recommend Zone \(zone)") }
+            catch {}
+        }
         let bundled = try AirportDropOffCatalog.decode(Data(contentsOf: URL(fileURLWithPath: "GorillaTranslate/Resources/airport_drop_off.json")))
         precondition(bundled.airlines.count == 95)
         precondition(bundled.lookup("5J639").first?.terminal == "T2")
@@ -25,17 +27,23 @@ import Foundation
         precondition(bundled.lookup("KA639").isEmpty && bundled.lookup("I5639").isEmpty)
         precondition(bundled.lookup("CX639").first?.dropOffZones == [1])
         precondition(bundled.lookup("AC639").first?.dropOffZones == [4])
+        precondition(bundled.lookup("CA639").first?.dropOffZones == [4])
         precondition(bundled.lookup("HX639").first?.dropOffZones == [6])
         precondition(bundled.lookup("UO639").first?.dropOffZones == [8])
         precondition(bundled.lookup("AK639").first?.dropOffZones == [9])
         precondition(bundled.airlines.filter { $0.dropOffZones.isEmpty }.map(\.iata).sorted() == ["5J", "7C", "PG"])
         let zones = bundled.zones ?? []
-        precondition(zones.count == 9 && zones.allSatisfy { $0.isValid && $0.isApproximate })
-        precondition(Set(zones.map { "\($0.terminal)-\($0.number)" }).count == 9)
+        precondition(zones.count == 8 && zones.allSatisfy { $0.isValid && $0.isApproximate })
+        let markerIDs = Set(zones.map { "\($0.terminal)-\($0.number)" })
+        precondition(markerIDs.count == 8)
+        precondition(bundled.airlines.allSatisfy { airline in
+            airline.dropOffZones.allSatisfy { markerIDs.contains("\(airline.terminal)-\($0)") }
+        })
         let t1 = zones.filter { $0.terminal == "T1" }.sorted { $0.number < $1.number }
         let t2 = zones.filter { $0.terminal == "T2" }.sorted { $0.number < $1.number }
-        precondition(t1.map(\.number) == [1,2,3,4,5] && t2.map(\.number) == [6,7,8,9])
-        precondition(zip(t1,t1.dropFirst()).allSatisfy { $0.latitude < $1.latitude }, "T1 runs south to north")
+        precondition(t1.map(\.number) == [1,2,3,4] && t2.map(\.number) == [6,7,8,9])
+        precondition(zip(t1,t1.dropFirst()).allSatisfy { abs($1.latitude - $0.latitude - 0.001) < 0.00001 },
+            "T1 markers span the original kerb in evenly spaced south-to-north order")
         precondition(zip(t2,t2.dropFirst()).allSatisfy { $0.latitude > $1.latitude }, "T2 runs north to south")
         precondition(t1.allSatisfy { $0.longitude < 113.9366 } && t2.allSatisfy { $0.longitude > 113.9369 },
             "Terminal recommendations stay on the separate departure roads")
@@ -51,6 +59,9 @@ import Foundation
         let badPoint = AirportDropOffCatalog.Zone(terminal: "T1", number: 1, latitude: 22.24823,
             longitude: 113.91872, sourceURL: "https://example.invalid/test")
         precondition(!badPoint.isValid, "Original off-airport points must never become navigation targets")
+        let removedMarker = AirportDropOffCatalog.Zone(terminal: "T1", number: 5, latitude: 22.3178,
+            longitude: 113.9354538, sourceURL: "https://example.invalid/test")
+        precondition(!removedMarker.isValid, "T1 Zone 5 must stay off the map")
         print("Airport drop-off parser, matching, localization and terminal/zone validation passed")
     }
 }

@@ -1,0 +1,130 @@
+0|Gorilla Leading · Ingati setiap perjalanan.
+1|Langkau ke kandungan
+2|Terokai
+3|Bantuan
+4|Sertai beta
+5|Ingati setiap perjalanan.
+6|Parkir, amaran kamera dan ramalan destinasi.
+7|Butiran setiap perjalanan, di satu tempat.
+8|Sertai beta iOS
+9|iOS · Tersedia melalui TestFlight
+10|Terokai semua ciri
+11|Dari bertolak hingga parkir.
+12|Segalanya sepintas lalu.
+13|Pilih ciri untuk diterokai.
+14|Ingatan parkir
+15|Lokasi, tingkat dan petak. Diingati bersama.
+16|Amaran kamera
+17|Amaran kamera kelajuan dan lampu merah.
+18|Ramalan destinasi
+19|Hentian seterusnya berdasarkan kebiasaan lawatan.
+20|Meter parkir Hong Kong
+21|Petak kosong berdekatan sepintas lalu.
+22|Maklumat pemanduan
+23|Kelajuan, daya G dan peristiwa pemanduan.
+24|Main semula perjalanan
+25|Mainkan laluan pada garis masa.
+26|Hantar ke lapangan terbang
+27|Panduan turun penumpang mengikut syarikat penerbangan.
+28|Komuniti parkir
+29|Imbas plat untuk memaklumkan pemandu.
+30|Aktiviti Langsung
+31|Pada Skrin Kunci dan Dynamic Island.
+32|Telemetri permainan
+33|Sambungkan perlumbaan pada Windows.
+34|Siang dan malam
+35|Warna, bunyi dan haptik.
+36|Alat data
+37|Rekod, sandaran dan diagnostik peranti.
+38|Semua butiran kecil.
+39|Satu tempat untuk mengingatinya.
+40|Simpan lokasi parkir sebelum beredar.
+41|Lihat pemanduan semasa ia berlaku.
+42|Tinjau semula perjalanan selepas itu.
+43|Parkirkan kereta.
+44|Lepaskan beban mengingati butiran.
+45|Bila tiba? Tingkat dan petak mana?
+46|Simpan lokasi dan foto untuk kembali nanti.
+47|Simpan lokasi, tingkat dan petak
+48|Catat masa parkir
+49|Foto dan pengecaman teks
+50|Adegan ilustrasi ciri
+51|Masuk 12:40 · Kawasan P1 · Tingkat B2 · Petak A18
+52|Maklumat pemanduan anda.
+53|Jelas di depan mata.
+54|Kelajuan, daya G dan peristiwa secara langsung.
+55|Dengan rupa yang sesuai dengan anda.
+56|Kelajuan dan daya G
+57|Pecutan, brek dan selekoh
+58|Amaran kamera trafik berdekatan
+59|Kelajuan
+60|Daya G
+61|Pecut
+62|Brek
+63|Belok
+64|Rajah ciri
+65|Kelajuan, daya G dan peristiwa
+66|Jalan yang dilalui.
+67|Lihat sekali lagi.
+68|Laluan, kelajuan, altitud dan peristiwa.
+69|Ikuti garis masa untuk meninjau perjalanan.
+70|Main semula laluan dengan penjejakan kedudukan
+71|Kelajuan, altitud dan statistik
+72|Leret garis masa perjalanan
+73|Laluan dan garis masa main balik
+74|Fokus pada pemanduan.
+75|Serahkan butiran kepada Gorilla.
+76|Lihat lebih dekat.
+77|Bantuan ciri dan tetapan
+78|Lihat kamera kelajuan dan lampu merah pada peta serta terima amaran apabila menghampiri. Laraskan bunyi, panduan suara dan paparan dalam Tetapan.
+79|Ramalan destinasi
+80|Gorilla mencadangkan destinasi berdasarkan tempat yang kerap dilawati dan corak perjalanan. Cari, pilih dan urus destinasi serta lihat laluan, jarak dan anggaran masa memandu.
+81|Cari meter parkir Hong Kong mengikut kekosongan dan jenis kenderaan, kemudian navigasi ke sana. Kekosongan bergantung pada data yang diterima dan keadaan sebenar di lokasi.
+82|Panduan turun penumpang lapangan terbang
+83|Masukkan nombor penerbangan untuk panduan umum terminal dan kawasan turun mengikut kod syarikat penerbangan, berserta jarak laluan. Lokasi adalah anggaran, bukan maklumat penerbangan langsung. Ikuti arahan lapangan terbang dan syarikat penerbangan pada hari tersebut.
+84|Imbas atau masukkan plat, sahkan dan hantar peringatan parkir. Pautkan plat sendiri dan lihat perbualan. Ciri bersambung memerlukan perkhidmatan komuniti yang dikonfigurasi.
+85|Aktiviti Langsung dan Dynamic Island
+86|Lihat maklumat penting dalam Aktiviti Langsung dan Dynamic Island pada iPhone yang disokong. Butiran parkir, pemanduan dan destinasi mengikut keadaan semasa.
+87|Sambungkan telemetri Assetto Corsa pada Windows dan lihat maklumat pemanduan dalam Gorilla. Tetapan rangkaian dan permainan tersedia dalam Bantuan.
+88|Rupa dan bunyi
+89|Pilih rupa, warna, kesan cahaya dan gaya nombor. Rupa boleh mengikut matahari terbit dan terbenam. Bunyi amaran dan haptik boleh dilaraskan.
+90|Rekod, sandaran dan diagnostik
+91|Urus lokasi, tempat parkir dan lawatan tersimpan. Eksport dan pulihkan sandaran aplikasi dengan tetapan, foto dan perjalanan. Pemeriksaan prestasi boleh merekod bateri, keadaan suhu, CPU dan memori.
+92|Pasang. Kemudian bertolak.
+93|Sertai TestFlight
+94|Melalui Apple TestFlight,
+95|pasang beta Gorilla untuk iOS.
+96|Pilih kebenaran anda
+97|Benarkan lokasi, foto dan pemberitahuan mengikut keperluan.
+98|Pilihan di tangan anda.
+99|Mulakan perjalanan
+100|Lihat maklumat pemanduan, simpan butiran parkir,
+101|dan main semula jalan yang dilalui.
+102|Sebelum bertolak.
+103|Bagaimana memasang Gorilla?
+104|Gorilla tersedia sebagai beta awam iOS melalui TestFlight. Pasang Apple TestFlight, kemudian buka pautan beta halaman ini. Kekosongan dan versi tersedia ditunjukkan dalam TestFlight.
+105|Apakah yang disimpan oleh ingatan parkir?
+106|Lokasi parkir, masa masuk, tingkat dan petak bersama foto dan pengecaman teks untuk membantu mencari kereta.
+107|Bagaimana menggunakan meter parkir?
+108|Lihat meter parkir Hong Kong berdekatan, pilih tempat dan navigasi ke sana. Patuhi peraturan papan tanda dan keadaan sebenar.
+109|Apakah yang ditunjukkan main semula perjalanan?
+110|Mainkan perjalanan direkod dengan laluan, kelajuan, altitud, statistik serta peristiwa pecutan, brek dan selekoh.
+111|Bolehkah menyambung simulator perlumbaan?
+112|Sambungkan telemetri Assetto Corsa pada Windows untuk melihat maklumat pemanduan dalam Gorilla. Arahan tersedia dalam Bantuan.
+113|Bolehkah saya memilih kebenaran?
+114|Ya. Anda menentukan setiap kebenaran dan ciri menggunakan akses yang diperlukan. Baca dasar privasi untuk memahami penggunaan data.
+115|Ada soalan lain?
+116|Hubungi kami
+117|Bawa Gorilla dalam perjalanan seterusnya.
+118|Tempat anda parkir. Jalan yang dilalui.
+119|Tempat untuk butiran setiap perjalanan.
+120|Beta TestFlight · Kekosongan dan versi mengikut ketersediaan dalam TestFlight
+121|Privasi
+122|Terma
+123|Semua karya
+124|Gorilla Leading · Kembali ke LucidTelos
+125|Navigasi utama
+126|Navigasi pengaki
+127|Terokai ciri Gorilla
+128|Gorilla menemani anda
+129|Ilustrasi parkir: kereta konsep BMW merah di petak A18, kawasan P1, tingkat B2. Tiang berlabel P1 dan B2; lantai bertulis B2-A18.

@@ -10,7 +10,12 @@ import java.util.concurrent.Executors;
 
 public class PushService extends FirebaseMessagingService {
     static void channel(Context context){NotificationManager manager=context.getSystemService(NotificationManager.class);manager.createNotificationChannel(new NotificationChannel("parking_reminders","泊車互助提醒",NotificationManager.IMPORTANCE_HIGH));}
-    static void cancelAll(Context context){context.getSystemService(NotificationManager.class).cancelAll();}
+    static void cancelAll(Context context){
+        NotificationManager manager=context.getSystemService(NotificationManager.class);
+        for(var active:manager.getActiveNotifications()){
+            if("parking_reminders".equals(active.getNotification().getChannelId()))manager.cancel(active.getTag(),active.getId());
+        }
+    }
     static void register(Context context){
         if(!BuildConfig.FIREBASE_CONFIGURED||new Session(context).token().isEmpty())return;
         if(context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return;
@@ -32,6 +37,6 @@ public class PushService extends FirebaseMessagingService {
         Notification notification=new Notification.Builder(this,"parking_reminders").setSmallIcon(com.gorilla.leading.R.drawable.ic_notification)
             .setContentTitle("泊車互助提醒").setContentText("你有新的提醒或回覆，撳此查看。")
             .setAutoCancel(true).setContentIntent(pending).setVisibility(Notification.VISIBILITY_PRIVATE).build();
-        getSystemService(NotificationManager.class).notify(thread.hashCode(),notification);
+        getSystemService(NotificationManager.class).notify("parking_reminders",thread.hashCode(),notification);
     }
 }

@@ -6,6 +6,20 @@ import Combine
 import CoreMotion
 import AVFoundation
 
+enum VisitPlaceName {
+    static func cleaned(_ name: String?) -> String? {
+        guard let value = name?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !value.isEmpty, !["unknown", "未知", "不明", "--"].contains(value.lowercased()) else { return nil }
+        return value
+    }
+
+    static func isBroad(_ name: String?, localities: [String?] = []) -> Bool {
+        guard let name = cleaned(name)?.lowercased() else { return true }
+        return ["香港", "hong kong", "hong kong sar", "中國香港", "中国香港", "hksar"].contains(name)
+            || localities.contains { cleaned($0)?.lowercased() == name }
+    }
+}
+
 /// Preserve native arrival/departure events even when protected preferences cannot be read.
 struct NativeVisitEvent: Codable, Equatable {
     let latitude: Double
@@ -24,6 +38,22 @@ struct NativeVisitEvent: Codable, Equatable {
     }
 
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
+
+    static func isObserved(_ date: Date, by now: Date) -> Bool {
+        date > .distantPast && date < .distantFuture && date <= now
+    }
+
+    func validated(at now: Date) -> Self? {
+        guard CLLocationCoordinate2DIsValid(coordinate),
+              arrival.map({ Self.isObserved($0, by: now) }) ?? true else { return nil }
+        let end = departure.flatMap { date in
+            Self.isObserved(date, by: now) && (arrival.map { date >= $0 } ?? true) ? date : nil
+        }
+        guard arrival != nil || end != nil else { return nil }
+        return Self(latitude: latitude, longitude: longitude,
+                    horizontalAccuracy: horizontalAccuracy.isFinite ? horizontalAccuracy : -1,
+                    arrival: arrival ?? .distantPast, departure: end ?? .distantFuture)
+    }
 }
 
 // MARK: - Kalman Filter for speed smoothing
@@ -118,6 +148,10 @@ class KalmanFilter {
 
 class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     static let shared = LocationManager()
+    static let backgroundRecordingKey = "gorillaBackgroundRecordingEnabled"
+    static var backgroundRecordingEnabled: Bool {
+        UserDefaults.standard.object(forKey: backgroundRecordingKey) as? Bool ?? true
+    }
     private(set) var manager = CLLocationManager()
     private let geocoder = CLGeocoder()
     private var recentQualities: [GPSQuality] = []
@@ -165,7 +199,7 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     struct VisitRecord: Identifiable, Codable {
         let id: UUID
-        let address: String
+        var address: String
         let latitude: Double
         let longitude: Double
         let arrivalDate: Date
@@ -217,6 +251,16 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
                 return Self.formatSpan(d.timeIntervalSince(arrivalDate))
             }
             return Self.formatSpan(Date().timeIntervalSince(arrivalDate))
+        }
+
+        func validated(at now: Date) -> Self? {
+            guard NativeVisitEvent.isObserved(arrivalDate, by: now) else { return nil }
+            var visit = self
+            if let departureDate,
+               !NativeVisitEvent.isObserved(departureDate, by: now) || departureDate < arrivalDate {
+                visit.departureDate = nil
+            }
+            return visit
         }
 
         static func matchesArrival(timeDifference: TimeInterval, distance: CLLocationDistance) -> Bool {
@@ -292,6 +336,9 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var authorizationStatus: CLAuthorizationStatus = .notDetermined
     @Published var gpsQuality: GPSQuality = .unknown
     @Published var currentAddress: String = ""
+    @Published private(set) var resolvedAddressLocation: CLLocation?
+    private var resolvedAddressDistrict: String?
+    var resolvedLocalities: [String?] { [resolvedAddressDistrict, currentLocality] }
     @Published var currentPOIName: String = ""  // POI／大廈名（用於輪播顯示）
     /// 街道名（街道＋門牌，冇街道就退地區名）——輪播另一邊。
     /// 同 `currentAddress` 分開：地址字串優先級係 POI名 > 地區名 > 街道名，
@@ -347,12 +394,81 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     // Each completed trip is learned once, including arrivals with no native departure yet.
     private var learnedDepartureVisits: Set<UUID> = []
+    private var backfilledPredictionTimes = false
     private let learnedTripsKey = "trip_learned_arrival_ids_v1"
     private var energyPolicy = LocationEnergyPolicy()
     private var restPolicy = BackgroundLocationRestPolicy()
     private var restDeadline: DispatchWorkItem?
     private var backgroundStationarySampling = false
     private var lifecycleObservers: [NSObjectProtocol] = []
+    private var backgroundRecordingPaused = false
+    private let recordingPauseKey = "backgroundTravelRecordingPausedAt"
+    private let recordingResumeKey = "backgroundTravelRecordingResumedAt"
+    private var recordingResumedAt: Date? {
+        UserDefaults.standard.object(forKey: recordingResumeKey) as? Date
+    }
+
+    var canRecordTravel: Bool {
+        !backgroundRecordingPaused &&
+            (Self.backgroundRecordingEnabled || UIApplication.shared.applicationState != .background)
+    }
+
+    func applyBackgroundRecordingPreference(requestPermission: Bool = false) {
+        let enabled = Self.backgroundRecordingEnabled
+        if manager.allowsBackgroundLocationUpdates != enabled {
+            manager.allowsBackgroundLocationUpdates = enabled
+        }
+        let defaults = UserDefaults.standard
+        if !enabled && UIApplication.shared.applicationState == .background {
+            guard !backgroundRecordingPaused else { return }
+            backgroundRecordingPaused = true
+            let now = Date()
+            if defaults.object(forKey: recordingPauseKey) == nil {
+                defaults.set(now, forKey: recordingPauseKey)
+            }
+            manager.stopUpdatingLocation()
+            manager.stopMonitoringVisits()
+            motionActivityManager.stopActivityUpdates()
+            resetMotionHistoryRecovery()
+            if let last = motionSegments.last, last.end == nil {
+                motionSegments[motionSegments.count - 1].end = max(last.start, now)
+                trimAndSaveMotionSegments()
+            }
+            currentMotionActivity = nil
+            motionObservedAt = nil
+            lastAutomotiveTime = nil
+            lastWalkingTime = nil
+            lastRunningTime = nil
+            lastCyclingTime = nil
+            recentFixBuffer.removeAll()
+            lastHighSpeedTime = nil
+            geocoder.cancelGeocode()
+            visitGeocodingID = nil
+            visitGeocoder.cancelGeocode()
+            restoreNavigationAccuracy()
+            if historyPrepared { ParkingFloorStore.shared.barometer.pauseTravelRecording() }
+            return
+        }
+
+        if defaults.object(forKey: recordingPauseKey) != nil {
+            // A process restart must not backfill the time spent with recording paused.
+            defaults.set(Date(), forKey: recordingResumeKey)
+            defaults.removeObject(forKey: recordingPauseKey)
+            resetMotionHistoryRecovery()
+        }
+        let wasPaused = backgroundRecordingPaused
+        backgroundRecordingPaused = false
+        if historyPrepared, locationServicesStarted || manager.authorizationStatus == .authorizedAlways {
+            manager.startMonitoringVisits()
+        }
+        if wasPaused, locationServicesStarted {
+            manager.startUpdatingLocation()
+            startMotionActivityMonitoring()
+        }
+        if requestPermission && enabled && manager.authorizationStatus == .authorizedWhenInUse {
+            manager.requestAlwaysAuthorization()
+        }
+    }
 
     func restoreNavigationAccuracy() {
         restDeadline?.cancel()
@@ -408,18 +524,22 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
         manager.distanceFilter = kCLDistanceFilterNone
         manager.activityType = .automotiveNavigation
         manager.pausesLocationUpdatesAutomatically = false
-        manager.allowsBackgroundLocationUpdates = true
+        manager.allowsBackgroundLocationUpdates = Self.backgroundRecordingEnabled
         lifecycleObservers = [
             NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification,
                 object: nil, queue: .main) { [weak self] _ in
                 guard let self else { return }
                 self.manager.stopUpdatingHeading()
+                self.applyBackgroundRecordingPreference()
+                guard self.canRecordTravel else { return }
                 self.updateRestEvidence(self.currentMotionActivity)
                 if let location = self.lastLocation { self.updateLocationAccuracy(location) }
             },
             NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification,
                 object: nil, queue: .main) { [weak self] _ in
-                guard let self, self.locationServicesStarted else { return }
+                guard let self else { return }
+                self.applyBackgroundRecordingPreference()
+                guard self.locationServicesStarted else { return }
                 self.restoreNavigationAccuracy()
                 if CLLocationManager.headingAvailable() {
                     self.manager.headingOrientation = Self.currentDeviceOrientation()
@@ -444,6 +564,7 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     func prepare() {
         guard UIApplication.shared.isProtectedDataAvailable else { return }
+        if !historyPrepared { applyBackgroundRecordingPreference() }
         if historyPrepared {
             loadPendingVisitEvents()
             drainPendingVisitEvents()
@@ -458,7 +579,7 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
         loadPendingVisitEvents()
         drainPendingVisitEvents()
         startCarAudioRouteMonitor()
-        if manager.authorizationStatus == .authorizedAlways { manager.startMonitoringVisits() }
+        if canRecordTravel, manager.authorizationStatus == .authorizedAlways { manager.startMonitoringVisits() }
         backfillMotionSegments()
     }
 
@@ -468,15 +589,19 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
         carExitEvents = []
         seenBluetoothDevices = []
         myCarBluetooth = nil
+        resetMotionHistoryRecovery()
+        loadVisits()
+        loadMotionSegments()
+        loadCarExitEvents()
+        loadCarBluetoothState()
+    }
+
+    private func resetMotionHistoryRecovery() {
         motionHistoryThrough = nil
         motionHistoryFrom = nil
         motionHistoryGeneration = UUID()
         motionHistoryInFlight = false
         motionHistoryAttemptAt = nil
-        loadVisits()
-        loadMotionSegments()
-        loadCarExitEvents()
-        loadCarBluetoothState()
     }
 
     private func loadPendingVisitEvents() {
@@ -503,16 +628,18 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
 
     private func drainPendingVisitEvents() {
-        guard historyPrepared, UIApplication.shared.isProtectedDataAvailable else { return }
+        guard canRecordTravel, historyPrepared, UIApplication.shared.isProtectedDataAvailable else { return }
         // Arrivals establish the records that a delayed departure-only event needs to match.
-        let ordered = pendingVisitEvents.sorted { ($0.arrival != nil) && ($1.arrival == nil) }
+        let now = Date()
+        let ordered = pendingVisitEvents.compactMap { $0.validated(at: now) }
+            .sorted { ($0.arrival != nil) && ($1.arrival == nil) }
         pendingVisitEvents = ordered.filter { !applyVisitEvent($0) }
         persistPendingVisitEvents()
     }
 
     func startLocationServicesIfNeeded() {
         prepare()
-        guard historyPrepared, !locationServicesStarted else { return }
+        guard canRecordTravel, historyPrepared, !locationServicesStarted else { return }
         locationServicesStarted = true
         manager.requestWhenInUseAuthorization()
         manager.startUpdatingLocation()
@@ -528,33 +655,33 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     // MARK: - CMMotionActivity 監測
 
     private func startMotionActivityMonitoring() {
-        guard CMMotionActivityManager.isActivityAvailable() else { return }
+        guard canRecordTravel, CMMotionActivityManager.isActivityAvailable() else { return }
         motionActivityManager.startActivityUpdates(to: .main) { [weak self] activity in
-            guard let activity else { return }
-            self?.currentMotionActivity = activity
-            self?.motionObservedAt = Date()
+            guard let self, self.canRecordTravel, let activity else { return }
+            self.currentMotionActivity = activity
+            self.motionObservedAt = Date()
             if activity.walking || activity.running || activity.cycling || (activity.automotive && !activity.stationary) {
-                self?.restoreNavigationAccuracy()
+                self.restoreNavigationAccuracy()
             }
-            self?.updateRestEvidence(activity)
+            self.updateRestEvidence(activity)
             ParkingFloorStore.shared.barometer.updateMotion(activity)
             let now = Date()
             if activity.automotive {
-                self?.lastAutomotiveTime = now
+                self.lastAutomotiveTime = now
             }
             if activity.walking {
-                self?.lastWalkingTime = now
+                self.lastWalkingTime = now
             }
             if activity.running {
-                self?.lastRunningTime = now
+                self.lastRunningTime = now
             }
             if activity.cycling {
-                self?.lastCyclingTime = now
+                self.lastCyclingTime = now
             }
             // 持續記錄交通模式分段（行程分段顯示＋開車到達判定用）
-            self?.recordMotionActivity(activity)
+            self.recordMotionActivity(activity)
             // The first permission prompt may have prevented the startup query.
-            self?.backfillMotionSegments()
+            self.backfillMotionSegments()
         }
         // 回填 App 死咗嗰陣嘅歷史分段
         backfillMotionSegments()
@@ -580,16 +707,17 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     private func recordMotionActivity(_ activity: CMMotionActivity) {
         let mode = Self.modeString(activity)
+        let start = max(activity.startDate, recordingResumedAt ?? .distantPast)
         if var last = motionSegments.last, last.end == nil {
             if last.mode == mode { return } // 同一段延續，唔使理
-            if activity.startDate > last.start {
-                last.end = activity.startDate
+            if start > last.start {
+                last.end = start
                 motionSegments[motionSegments.count - 1] = last
             } else {
                 return // 亂序更新，唔好打亂時間軸
             }
         }
-        appendSegment(mode: mode, start: activity.startDate, end: nil)
+        appendSegment(mode: mode, start: start, end: nil)
         trimAndSaveMotionSegments()
     }
 
@@ -656,7 +784,7 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     /// queryActivityStarting 回傳嘅係「轉換點」平面陣列：第 n 段由 startDate 開始，
     /// 到下一段 startDate 為止（CMMotionActivity 冇 endDate）
     private func backfillMotionSegments() {
-        guard UIApplication.shared.isProtectedDataAvailable,
+        guard canRecordTravel, UIApplication.shared.isProtectedDataAvailable,
               CMMotionActivityManager.isActivityAvailable(),
               CMMotionActivityManager.authorizationStatus() == .authorized, !motionHistoryInFlight else { return }
         let to = Date()
@@ -665,7 +793,8 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
         // CoreMotion 只保留最近 7 日數據，窗口控制喺 2.5 日內
         let earliest = to.addingTimeInterval(-2.5 * 24 * 3600)
         // First query repairs older visits too, not just the newest five minutes.
-        let from = max(motionHistoryThrough?.addingTimeInterval(-300) ?? earliest, earliest)
+        let from = max(motionHistoryThrough?.addingTimeInterval(-300) ?? earliest,
+                       earliest, recordingResumedAt ?? .distantPast)
         guard to.timeIntervalSince(from) > 60 else { return }
         motionHistoryInFlight = true
         motionHistoryAttemptAt = to
@@ -673,7 +802,7 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
         motionActivityManager.queryActivityStarting(from: from, to: to, to: .main) { [weak self] activities, error in
             guard let self, self.motionHistoryGeneration == generation else { return }
             self.motionHistoryInFlight = false
-            guard let activities, error == nil else { return }
+            guard self.canRecordTravel, let activities, error == nil else { return }
             let ordered = activities.sorted { $0.startDate < $1.startDate }
             guard !ordered.isEmpty else { return }
             // Live updates received while the history query was in flight must survive.
@@ -886,6 +1015,7 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let location = locations.last else { return }
         DispatchQueue.main.async {
+            guard self.canRecordTravel, location.timestamp >= (self.recordingResumedAt ?? .distantPast) else { return }
             self.lastLocation = location
             Task { @MainActor in
                 TrafficCameraStore.shared.update(location,
@@ -961,7 +1091,7 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
         NotificationCenter.default.addObserver(
             forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
         ) { [weak self] note in
-            guard let self else { return }
+            guard let self, self.canRecordTravel else { return }
             guard let previous = note.userInfo?[AVAudioSessionRouteChangePreviousRouteKey] as? AVAudioSessionRouteDescription else { return }
             // 任何路由變化都順手記低見過嘅藍牙裝置（新舊兩邊都睇，填滿「我嘅車藍牙」列表）
             self.recordBluetoothDevices(in: previous)
@@ -1150,10 +1280,11 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
 
     func locationManager(_ manager: CLLocationManager, didVisit visit: CLVisit) {
-        let event = NativeVisitEvent(latitude: visit.coordinate.latitude, longitude: visit.coordinate.longitude,
-                                     horizontalAccuracy: visit.horizontalAccuracy,
-                                     arrival: visit.arrivalDate, departure: visit.departureDate)
-        guard event.arrival != nil || event.departure != nil else { return }
+        guard canRecordTravel,
+              let event = NativeVisitEvent(latitude: visit.coordinate.latitude, longitude: visit.coordinate.longitude,
+                                          horizontalAccuracy: visit.horizontalAccuracy,
+                                          arrival: visit.arrivalDate, departure: visit.departureDate)
+            .validated(at: .now), canRecordVisit(event) else { return }
         // CLLocationManager was created on the main thread; save before geocoding or hopping queues.
         loadPendingVisitEvents()
         if !pendingVisitEvents.contains(event) { pendingVisitEvents.append(event) }
@@ -1164,43 +1295,75 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     @discardableResult
     private func applyVisitEvent(_ event: NativeVisitEvent) -> Bool {
+        guard canRecordVisit(event) else { return true }
         let matched = VisitRecord.matchingEvent(event, in: visits)
         guard let arrival = event.arrival ?? matched.map({ visits[$0].arrivalDate }) else { return false }
-        guard event.departure == nil || event.departure! >= arrival else { return true }
         let existing = matched.map { visits[$0] }
+        let recordedArrival = existing?.arrivalDate ?? arrival
+        guard event.departure.map({ $0 >= recordedArrival }) ?? true else { return true }
         let previous = visits.first { $0.arrivalDate < arrival && ($0.departureDate ?? .distantFuture) <= arrival }
         let tripStart = previous?.departureDate
         let classification = classifyTrip(tripStart: tripStart, arrival: arrival)
         let transport = existing?.transportType ?? classification.transportType
         let record = VisitRecord(id: existing?.id ?? UUID(), address: existing?.address ?? "",
             latitude: existing?.latitude ?? event.latitude, longitude: existing?.longitude ?? event.longitude,
-            arrivalDate: existing?.arrivalDate ?? arrival, departureDate: event.departure,
+            arrivalDate: recordedArrival, departureDate: event.departure,
             transportType: transport, isAutomotive: existing?.isAutomotive ?? classification.isAutomotive,
             horizontalAccuracy: existing?.horizontalAccuracy ?? event.horizontalAccuracy,
             transportManuallySet: existing?.transportManuallySet ?? false)
         upsertVisitRecord(record)
-        if record.address.isEmpty || record.address == "Unknown" { geocodeVisit(record) }
+        if VisitPlaceName.cleaned(record.address) == nil { geocodeVisit(record) }
         return true
     }
 
+    private func canRecordVisit(_ event: NativeVisitEvent) -> Bool {
+        guard let resumedAt = recordingResumedAt else { return true }
+        if let arrival = event.arrival, arrival >= resumedAt { return true }
+        // An observed departure can close a previously recorded visit, but a delayed
+        // arrival from a paused interval must not create a parking place or timer.
+        guard let departure = event.departure, departure >= resumedAt else { return false }
+        return event.arrival == nil || VisitRecord.matchingEvent(event, in: visits) != nil
+    }
+
+    private let visitGeocoder = CLGeocoder()
+    private var visitGeocodingID: UUID?
+
+    func retryRecentVisitNames() {
+        let recent = visits.prefix(8)
+        for visit in recent where !VisitPlaceName.isBroad(visit.address) {
+            ParkingFloorStore.shared.updateVisitPlaceName(visit, name: visit.address)
+        }
+        guard canRecordTravel, visitGeocodingID == nil else { return }
+        if let visit = recent.first(where: { VisitPlaceName.cleaned($0.address) == nil })
+            ?? recent.first(where: { VisitPlaceName.isBroad($0.address) }) {
+            geocodeVisit(visit)
+        }
+    }
+
     private func geocodeVisit(_ record: VisitRecord) {
+        guard visitGeocodingID == nil else { return }
+        visitGeocodingID = record.id
         let location = CLLocation(latitude: record.latitude, longitude: record.longitude)
-        // A separate geocoder prevents live address requests from cancelling visit enrichment.
-        let visitGeocoder = CLGeocoder()
         visitGeocoder.reverseGeocodeLocation(location,
-            preferredLocale: LanguageManager.locale) { [weak self, visitGeocoder] placemarks, _ in
-            _ = visitGeocoder
-            guard let self, let placemark = placemarks?.first else { return }
-            MapRegionJudge.record(placemark: placemark, at: location.coordinate)
-            let address = Self.preferredPlaceName(from: placemark)
+            preferredLocale: LanguageManager.locale) { [weak self] placemarks, _ in
             DispatchQueue.main.async {
-                // Do not resurrect a visit deleted while geocoding was in flight.
-                guard let existing = self.visits.first(where: { $0.id == record.id }) else { return }
-                self.upsertVisitRecord(VisitRecord(id: existing.id, address: address,
-                    latitude: existing.latitude, longitude: existing.longitude, arrivalDate: existing.arrivalDate,
-                    departureDate: existing.departureDate, transportType: existing.transportType,
-                    isAutomotive: existing.isAutomotive, horizontalAccuracy: existing.horizontalAccuracy,
-                    transportManuallySet: existing.transportManuallySet))
+                guard let self, self.canRecordTravel, self.visitGeocodingID == record.id else { return }
+                self.visitGeocodingID = nil
+                guard let placemark = placemarks?.first,
+                      let address = VisitPlaceName.cleaned(Self.preferredPlaceName(from: placemark)),
+                      var visit = self.visits.first(where: { $0.id == record.id }) else { return }
+                MapRegionJudge.record(placemark: placemark, at: location.coordinate)
+                visit.address = address
+                self.upsertVisitRecord(visit)
+                if let saved = self.visits.first(where: { $0.id == visit.id }) {
+                    ParkingFloorStore.shared.updateVisitPlaceName(saved, name: saved.address,
+                        locality: placemark.subLocality ?? placemark.locality)
+                }
+                // Visit callbacks can arrive in a batch. Prioritize an unresolved newer arrival.
+                if let next = self.visits.first, next.arrivalDate > record.arrivalDate,
+                   VisitPlaceName.cleaned(next.address) == nil {
+                    self.geocodeVisit(next)
+                }
             }
         }
     }
@@ -1212,10 +1375,11 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
             location,
             preferredLocale: LanguageManager.locale
         ) { [weak self] placemarks, error in
-            guard let placemark = placemarks?.first, error == nil else { return }
+            guard let self, self.canRecordTravel, let placemark = placemarks?.first, error == nil else { return }
             // 順手做區域權威判定（isoCountryCode：HK/MO vs CN，同 Apple/高德切換同一條邊界）
             MapRegionJudge.record(placemark: placemark, at: location.coordinate)
-            DispatchQueue.main.async {
+            DispatchQueue.main.async { [weak self] in
+                guard self?.canRecordTravel == true else { return }
                 // POI／大廈名（輪播一邊）
                 let poiName = Self.preferredPOIName(from: placemark)
 
@@ -1250,33 +1414,43 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
                     }
                 }
 
+                // A response for a previous neighbourhood must not label the current fix.
+                if let fix = self?.lastLocation, fix.distance(from: location) > 100 { return }
                 self?.currentAddress = preferredName
                 self?.currentPOIName = poiName
                 self?.currentStreetName = streetParts.joined(separator: " ")
                 self?.currentLocality = placemark.locality ?? ""
+                self?.resolvedAddressDistrict = placemark.subLocality
+                self?.resolvedAddressLocation = location
             }
         }
     }
 
     private static func preferredPOIName(from placemark: CLPlacemark) -> String {
-        if let area = placemark.areasOfInterest?
-            .map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) })
-            .first(where: { !$0.isEmpty }) {
-            return area
-        }
-        let name = placemark.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let street = placemark.thoroughfare?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return !name.isEmpty && name != street ? name : ""
+        let regions = [placemark.country, placemark.administrativeArea, placemark.subAdministrativeArea,
+                       placemark.locality, placemark.subLocality, placemark.thoroughfare]
+        return ((placemark.areasOfInterest ?? []).map(Optional.some) + [placemark.name])
+            .compactMap(VisitPlaceName.cleaned)
+            .first { !VisitPlaceName.isBroad($0, localities: regions) } ?? ""
     }
 
     private static func preferredPlaceName(from placemark: CLPlacemark) -> String {
         let poi = preferredPOIName(from: placemark)
         if !poi.isEmpty { return poi }
+        if let street = VisitPlaceName.cleaned(placemark.thoroughfare) {
+            return [street, VisitPlaceName.cleaned(placemark.subThoroughfare)].compactMap { $0 }.joined(separator: " ")
+        }
         for region in [placemark.subLocality, placemark.locality, placemark.administrativeArea] {
             let value = region?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             if !value.isEmpty { return value }
         }
         return ""
+    }
+
+    func resolvedName(near coordinate: CLLocationCoordinate2D) -> String? {
+        guard let resolvedAddressLocation,
+              resolvedAddressLocation.distance(from: CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)) <= 70 else { return nil }
+        return VisitPlaceName.cleaned(currentAddress)
     }
 
     private func matchVisitIndex(arrivalDate: Date, coordinate: CLLocationCoordinate2D) -> Int? {
@@ -1294,6 +1468,7 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
     
     private func upsertVisitRecord(_ record: VisitRecord) {
+        guard let record = record.validated(at: .now) else { return }
         let matchedIdx = visits.firstIndex { $0.id == record.id }
             ?? matchVisitIndex(arrivalDate: record.arrivalDate, coordinate: CLLocationCoordinate2D(latitude: record.latitude, longitude: record.longitude))
         if let idx = matchedIdx {
@@ -1307,18 +1482,10 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
                 }
             }
 
-            if !record.address.isEmpty, cur.address.isEmpty || cur.address == "Unknown" {
-                cur = VisitRecord(
-                    id: cur.id,
-                    address: record.address,
-                    latitude: cur.latitude,
-                    longitude: cur.longitude,
-                    arrivalDate: cur.arrivalDate,
-                    departureDate: cur.departureDate,
-                    transportType: cur.transportType,
-                    isAutomotive: cur.isAutomotive, horizontalAccuracy: cur.horizontalAccuracy,
-                    transportManuallySet: cur.transportManuallySet
-                )
+            if let address = VisitPlaceName.cleaned(record.address),
+               VisitPlaceName.cleaned(cur.address) == nil
+                || (cur.id == record.id && VisitPlaceName.isBroad(cur.address) && !VisitPlaceName.isBroad(address)) {
+                cur.address = address
             }
 
             visits[idx] = cur
@@ -1341,25 +1508,54 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     @MainActor
     private func learnAvailableTrips() {
-        guard UIApplication.shared.isProtectedDataAvailable else { return }
+        guard canRecordTravel, UIApplication.shared.isProtectedDataAvailable else { return }
         let ordered = visits.sorted { $0.arrivalDate < $1.arrivalDate }
-        var changed = false
+        let predictor = TripPredictor.shared
+        let backfillFrom = !backfilledPredictionTimes ? max(1, ordered.count - 300) : ordered.count
+        backfilledPredictionTimes = true
+        var learned = false
+        var timingsChanged = false
         // Recheck adjacent visits: a delayed departure/address can complete an older trip.
-        for (fv, latest) in zip(ordered, ordered.dropFirst()) {
+        for index in ordered.indices.dropFirst() {
+            let fv = ordered[index - 1]
+            let latest = ordered[index]
+            let timingOnly = learnedDepartureVisits.contains(latest.id)
+            guard !timingOnly || index >= backfillFrom else { continue }
             guard latest.isAutomotive, !latest.address.isEmpty, latest.address != "Unknown",
                   !fv.address.isEmpty, fv.address != "Unknown",
-                  !learnedDepartureVisits.contains(latest.id),
-                  let departure = fv.departureDate ?? TripPredictor.shared.observedDrivingDeparture(for: fv, before: latest.arrivalDate),
+                  let departure = fv.departureDate ?? predictor.observedDrivingDeparture(for: fv, before: latest.arrivalDate),
                   departure >= fv.arrivalDate, departure < latest.arrivalDate else { continue }
             let toPlace = ParkingFloorStore.shared.resolvePlace(coordinate: CLLocationCoordinate2D(
                 latitude: latest.latitude, longitude: latest.longitude), address: latest.address)
             let fromPlace = ParkingFloorStore.shared.resolvePlace(coordinate: CLLocationCoordinate2D(
                 latitude: fv.latitude, longitude: fv.longitude), address: fv.address)
-            TripPredictor.shared.recordLearning(fromPlace: fromPlace, toPlace: toPlace, atDate: departure)
-            learnedDepartureVisits.insert(latest.id)
-            changed = true
+            var previousPlace: PlaceInfo?
+            var earlierDeparture: Date?
+            if index >= 2, fv.isAutomotive {
+                let previous = ordered[index - 2]
+                if !previous.address.isEmpty, previous.address != "Unknown" {
+                    previousPlace = ParkingFloorStore.shared.resolvePlace(coordinate: CLLocationCoordinate2D(
+                        latitude: previous.latitude, longitude: previous.longitude), address: previous.address)
+                    if let earlier = previous.departureDate ?? predictor.observedDrivingDeparture(for: previous, before: fv.arrivalDate),
+                       earlier >= previous.arrivalDate, earlier < fv.arrivalDate,
+                       departure.timeIntervalSince(fv.arrivalDate) <= 90 * 60,
+                       departure.timeIntervalSince(earlier) <= 4 * 3600 {
+                        earlierDeparture = earlier
+                    }
+                }
+            }
+            if predictor.recordLearning(fromPlace: fromPlace, toPlace: toPlace, atDate: departure,
+                    arrivalID: latest.id, previousPlace: previousPlace, earlierDeparture: earlierDeparture,
+                    timingOnly: timingOnly) {
+                timingsChanged = true
+            }
+            if !timingOnly {
+                learnedDepartureVisits.insert(latest.id)
+                learned = true
+            }
         }
-        if changed {
+        if timingsChanged { predictor.persistLearnedTrips() }
+        if learned {
             UserDefaults.standard.set(learnedDepartureVisits.map(\.uuidString), forKey: learnedTripsKey)
         }
     }
@@ -1372,7 +1568,7 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
             // 時速數字無端端變半透明＋凍結。而家淨係喺狀態真係改變時先重設。
             let statusChanged = self.authorizationStatus != status
             self.authorizationStatus = status
-            if status == .authorizedWhenInUse {
+            if status == .authorizedWhenInUse, Self.backgroundRecordingEnabled, self.canRecordTravel {
                 manager.requestAlwaysAuthorization()
             }
             guard statusChanged else { return }
@@ -1409,9 +1605,19 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
 
     private func loadVisits() {
+        backfilledPredictionTimes = false
         guard let data = UserDefaults.standard.data(forKey: visitsKey),
               let decoded = try? JSONDecoder().decode([VisitRecord].self, from: data) else { return }
-        visits = repairVisitDuplicates(decoded.sorted { $0.arrivalDate > $1.arrivalDate })
+        let now = Date()
+        let valid = decoded.compactMap { $0.validated(at: now) }
+        let repairedTimes = valid.count != decoded.count
+            || zip(valid, decoded).contains { $0.departureDate != $1.departureDate }
+        if repairedTimes {
+            let key = "visit_records_before_timestamp_repair_v1"
+            if UserDefaults.standard.data(forKey: key) == nil { UserDefaults.standard.set(data, forKey: key) }
+        }
+        visits = repairVisitDuplicates(valid.sorted { $0.arrivalDate > $1.arrivalDate })
+        if repairedTimes { saveVisits() }
         learnedDepartureVisits = Set((UserDefaults.standard.stringArray(forKey: learnedTripsKey) ?? []).compactMap(UUID.init(uuidString:)))
         for v in visits {
             if v.departureDate != nil {
@@ -1512,7 +1718,6 @@ enum VisitTimeline {
     private struct Place {
         var id: UUID
         var coordinate: CLLocationCoordinate2D
-        var name: String
         var lastVisit: Date
     }
     private struct Group {
@@ -1526,7 +1731,7 @@ enum VisitTimeline {
 
     static func make(_ records: [LocationManager.VisitRecord], rules: VisitTimelineRules,
                      now: Date = .now) -> [Entry] {
-        let ordered = records.sorted { $0.arrivalDate < $1.arrivalDate }
+        let ordered = records.compactMap { $0.validated(at: now) }.sorted { $0.arrivalDate < $1.arrivalDate }
         var places: [Place] = []
         var groups: [Group] = []
         for (index, record) in ordered.enumerated() {
@@ -1541,7 +1746,7 @@ enum VisitTimeline {
             }
             let match = matches.min { distance(coordinate, places[$0].coordinate) < distance(coordinate, places[$1].coordinate) }
             let placeID = match.map { places[$0].id }
-            let name = match.map { places[$0].name } ?? record.address
+            let name = VisitPlaceName.cleaned(record.address) ?? ""
             let group = Group(first: record, last: record, sourceIDs: [record.id], placeID: placeID,
                               name: name, active: match != nil)
             if rules.mergeConsecutive, var previous = groups.last,
@@ -1552,16 +1757,16 @@ enum VisitTimeline {
                     || (previous.placeID == nil && placeID == nil && distance(coordinate,
                         CLLocationCoordinate2D(latitude: previous.first.latitude, longitude: previous.first.longitude)) <= rules.radiusMeters) {
                 previous.last = record
+                if previous.name.isEmpty { previous.name = name }
                 previous.sourceIDs.append(record.id)
                 previous.active = previous.active || group.active
                 groups[groups.count - 1] = previous
             } else { groups.append(group) }
             if let match {
                 places[match].lastVisit = record.departureDate ?? (index == ordered.count - 1 ? now : record.arrivalDate)
-                if places[match].name.isEmpty || places[match].name == "Unknown" { places[match].name = record.address }
             } else if (record.departureDate != nil || index == ordered.count - 1),
                       duration >= Double(rules.activateMinutes) * 60 {
-                places.append(Place(id: record.id, coordinate: coordinate, name: record.address, lastVisit: upperBound))
+                places.append(Place(id: record.id, coordinate: coordinate, lastVisit: upperBound))
                 // The first qualifying stay creates an active anchor without
                 // moving that anchor when later GPS samples drift.
                 groups[groups.count - 1].placeID = record.id
@@ -2197,6 +2402,21 @@ struct ParkingLotRecord: Identifiable, Codable, Hashable {
     var floorScopeIndex: Int? = nil
     var boundaryVertices: [ParkingBoundaryVertex]? = nil
     var groupAnchors: [String: ParkingGroupAnchor]? = nil
+    var nameSetByUser: Bool? = nil
+
+    var hasParkingRecords: Bool { points.contains(where: \.isAutomotive) }
+
+    var usesAutomaticGrouping: Bool {
+        floorScopeIndex == nil && boundaryVertices == nil
+            && nameSetByUser != true && !points.contains { $0.lotAssignedByUser == true }
+    }
+
+    func isNearbyDuplicate(of other: ParkingLotRecord) -> Bool {
+        guard usesAutomaticGrouping, other.usesAutomaticGrouping,
+              let name = VisitPlaceName.cleaned(name), !VisitPlaceName.isBroad(name, localities: [locality, other.locality]),
+              name.caseInsensitiveCompare(VisitPlaceName.cleaned(other.name) ?? "") == .orderedSame else { return false }
+        return centerDistance(to: other.centerCoordinate) <= 60
+    }
 
     var centerCoordinate: CLLocationCoordinate2D {
         CLLocationCoordinate2D(latitude: centerLatitude, longitude: centerLongitude)
@@ -2212,12 +2432,28 @@ struct ParkingLotRecord: Identifiable, Codable, Hashable {
     }
 
     func displayName(for point: ParkingPointRecord, mode: ParkingFloorMode) -> String? {
+        let base: String?
+        if nameSetByUser == true || point.lotAssignedByUser == true || point.isManualEntry == true
+            || boundaryVertices != nil || floorScopeIndex != nil || isNearConfirmedPoint(point) {
+            base = preferredDisplayName ?? VisitPlaceName.cleaned(point.address)
+        } else {
+            base = VisitPlaceName.cleaned(point.address)
+        }
         if mode == .perVisit, let floor = point.effectiveFloorIndex,
            let name = floorNames?[String(floor)], !name.isEmpty {
-            let base = preferredDisplayName ?? point.address
-            return base.isEmpty || base == name ? name : "\(base) \(name)"
+            guard let facility = preferredDisplayName ?? base, facility != name else { return name }
+            return "\(facility) \(name)"
         }
-        return preferredDisplayName
+        return base
+    }
+
+    private func isNearConfirmedPoint(_ point: ParkingPointRecord) -> Bool {
+        guard !VisitPlaceName.isBroad(name, localities: [locality]) else { return false }
+        let location = CLLocation(latitude: point.latitude, longitude: point.longitude)
+        return points.contains { confirmed in
+            confirmed.lotAssignedByUser == true && confirmed.isAutomotive == point.isAutomotive
+                && location.distance(from: CLLocation(latitude: confirmed.latitude, longitude: confirmed.longitude)) <= 35
+        }
     }
 
     func centerDistance(to coordinate: CLLocationCoordinate2D) -> Double {
@@ -2306,7 +2542,7 @@ final class ParkingFloorStore: ObservableObject {
     private var reviewedCaptureIDs: Set<UUID> = []
 
     /// 最近一次低速/停留時的 GPS 位置（用於修正泊車位置，避免使用 visit 到達位置）
-    var lastStationaryCoordinate: CLLocationCoordinate2D?
+    var lastStationaryFix: CLLocation?
 
     private let storeKey = "parking_floor_store_v1"
     private let defaults: UserDefaults
@@ -2426,7 +2662,7 @@ final class ParkingFloorStore: ObservableObject {
     }
 
     func session(forArrival arrival: Date) -> ParkingSessionSnapshot? {
-        guard let point = currentPoint, abs(point.createdAt.timeIntervalSince(arrival)) <= 600 else { return nil }
+        guard let point = currentPoint, abs(point.createdAt.timeIntervalSince(arrival)) < 1 else { return nil }
         return currentSession
     }
 
@@ -2475,7 +2711,7 @@ final class ParkingFloorStore: ObservableObject {
         activeLotID = nil
         floorReview = nil
         reviewedCaptureIDs = []
-        lastStationaryCoordinate = nil
+        lastStationaryFix = nil
         prepare()
     }
 
@@ -2542,21 +2778,19 @@ final class ParkingFloorStore: ObservableObject {
     func displayName(for visit: LocationManager.VisitRecord) -> String {
         let location = CLLocation(latitude: visit.latitude, longitude: visit.longitude)
         let matches = lots.flatMap { lot in
-            lot.points.compactMap { point -> (name: String, time: TimeInterval, distance: Double)? in
-                let time = abs(point.createdAt.timeIntervalSince(visit.arrivalDate))
+            lot.points.compactMap { point -> String? in
                 let distance = location.distance(from: CLLocation(latitude: point.latitude, longitude: point.longitude))
-                guard time <= 600, distance <= max(150, lot.radiusMeters) || (time <= 30 && distance < 500) else {
+                guard point.isManualEntry != true, abs(point.createdAt.timeIntervalSince(visit.arrivalDate)) < 1,
+                      distance <= 200 else {
                     return nil
                 }
-                let name = lot.displayName(for: point, mode: floorMode) ?? point.address
-                guard !name.isEmpty else { return nil }
-                return (name, time, distance)
+                if lot.nameSetByUser == true || point.lotAssignedByUser == true {
+                    return lot.displayName(for: point, mode: floorMode)
+                }
+                return nil
             }
         }
-        return matches.min {
-            if $0.time != $1.time { return $0.time < $1.time }
-            return $0.distance < $1.distance
-        }?.name ?? visit.address
+        return matches.count == 1 ? matches[0] : visit.address
     }
     
     func clearAll() {
@@ -2609,6 +2843,7 @@ final class ParkingFloorStore: ObservableObject {
         preferredCoordinate: CLLocationCoordinate2D? = nil,
         meter: ParkingPointMeterAnnotation? = nil
     ) {
+        guard visit.validated(at: Date()) != nil else { return }
         // 坐標優先級：咪錶確認吸附 > 車藍牙斷聯位置 > 停留時 GPS 位置 > visit 位置
         let visitCoord = CLLocationCoordinate2D(latitude: visit.latitude, longitude: visit.longitude)
         let visitLoc = CLLocation(latitude: visitCoord.latitude, longitude: visitCoord.longitude)
@@ -2622,14 +2857,10 @@ final class ParkingFloorStore: ObservableObject {
             } else {
                 coordinate = visitCoord
             }
-        } else if let statCoord = lastStationaryCoordinate {
-            let statLoc = CLLocation(latitude: statCoord.latitude, longitude: statCoord.longitude)
-            // 如果停留位置距離 visit 位置 < 200m，使用停留位置（更準確）
-            if statLoc.distance(from: visitLoc) < 200 {
-                coordinate = statCoord
-            } else {
-                coordinate = visitCoord
-            }
+        } else if let fix = lastStationaryFix,
+                  abs(fix.timestamp.timeIntervalSince(visit.arrivalDate)) <= 60,
+                  fix.distance(from: visitLoc) < 100 {
+            coordinate = fix.coordinate
         } else {
             coordinate = visitCoord
         }
@@ -2790,6 +3021,7 @@ final class ParkingFloorStore: ObservableObject {
         isManualEntry: Bool = false
     ) {
         let now = Date()
+        guard NativeVisitEvent.isObserved(createdAt, by: now) else { return }
         let inserting = ParkingPointRecord(
             id: UUID(),
             address: address,
@@ -2813,8 +3045,27 @@ final class ParkingFloorStore: ObservableObject {
             isManualEntry: isManualEntry ? true : nil
         )
         
-        if let idx = findLotIndex(near: coordinate, radiusMeters: Self.defaultRadiusMeters,
-                                  floorIndex: manualFloorIndex ?? predictedFloorIndex) {
+        let visitName = VisitPlaceName.cleaned(defaultLotName)
+        let match = findLotIndex(near: coordinate, radiusMeters: Self.defaultRadiusMeters,
+                                 floorIndex: manualFloorIndex ?? predictedFloorIndex) { lot in
+            guard !isManualEntry, lot.usesAutomaticGrouping else { return true }
+            let distance = lot.centerDistance(to: coordinate)
+            if !VisitPlaceName.isBroad(visitName, localities: [lot.locality]),
+               !VisitPlaceName.isBroad(lot.name, localities: [lot.locality]) {
+                return Self.normalizedLotName(visitName) == Self.normalizedLotName(lot.name)
+            }
+            return distance <= 35
+        }
+            ?? VisitPlaceName.cleaned(defaultLotName).flatMap { name in
+            lots.indices.filter {
+                let lot = lots[$0]
+                return lot.usesAutomaticGrouping && lot.hasParkingRecords == isAutomotive
+                    && !VisitPlaceName.isBroad(name, localities: [lot.locality])
+                    && name.caseInsensitiveCompare(VisitPlaceName.cleaned(lot.name) ?? "") == .orderedSame
+                    && lot.centerDistance(to: coordinate) <= 60
+            }.min { lots[$0].centerDistance(to: coordinate) < lots[$1].centerDistance(to: coordinate) }
+        }
+        if let idx = match {
             var lot = lots[idx]
             let dup = lot.points.first { p in
                 abs(p.createdAt.timeIntervalSince(createdAt)) < 30 &&
@@ -3067,10 +3318,24 @@ final class ParkingFloorStore: ObservableObject {
         return ParkingFloorCalibration.profiles(nearby.flatMap { calibrationHistory(for: $0) }, referenceFloor: referenceFloor)
     }
 
+    private func reassignmentLotID(at coordinate: CLLocationCoordinate2D) -> UUID? {
+        findLotIndex(near: coordinate, radiusMeters: .greatestFiniteMagnitude, respectFloorScope: false)
+            .map { lots[$0].id }
+    }
+
+    /// Only highlight a group that will actually receive the point when dropped.
+    func mergeTarget(for point: ParkingPointRecord, from sourceLotID: UUID,
+                     at coordinate: CLLocationCoordinate2D) -> ParkingRecordGroup.ID? {
+        guard CLLocationCoordinate2DIsValid(coordinate), let lotID = reassignmentLotID(at: coordinate),
+              lotID != sourceLotID else { return nil }
+        let floor = floorMode == .perVisit && point.isAutomotive ? point.effectiveFloorIndex : nil
+        let group = ParkingRecordGroup.ID(lotID: lotID, floor: floor, isAutomotive: point.isAutomotive)
+        return recordGroups.contains(where: { $0.id == group }) ? group : nil
+    }
+
     func setPointCoordinate(pointID: UUID, coordinate: CLLocationCoordinate2D) {
         guard CLLocationCoordinate2DIsValid(coordinate) else { return }
-        let destinationID = findLotIndex(near: coordinate, radiusMeters: .greatestFiniteMagnitude, respectFloorScope: false)
-            .map { lots[$0].id }
+        let destinationID = reassignmentLotID(at: coordinate)
         for i in lots.indices {
             if let pIndex = lots[i].points.firstIndex(where: { $0.id == pointID }) {
                 let point = lots[i].points[pIndex]
@@ -3239,7 +3504,8 @@ final class ParkingFloorStore: ObservableObject {
             learnedOffsetMeters: nil,
             learnedConfidence: nil,
             floorLearningHistory: nil,
-            floorScopeIndex: floorMode == .perVisit ? point.manualFloorIndex : nil
+            floorScopeIndex: floorMode == .perVisit ? point.manualFloorIndex : nil,
+            nameSetByUser: true
         ))
         guard movePoint(pointID, toLotID: newID) else {
             lots.removeAll { $0.id == newID }
@@ -3253,6 +3519,7 @@ final class ParkingFloorStore: ObservableObject {
         let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines)
         let newName = trimmed?.isEmpty == true ? nil : trimmed
         lots[idx].name = newName
+        lots[idx].nameSetByUser = newName == nil ? nil : true
         lots[idx].updatedAt = Date()
         persist()
         let lot = lots[idx]
@@ -3278,26 +3545,42 @@ final class ParkingFloorStore: ObservableObject {
         persist()
     }
 
-    /// 為所有冇城市信息嘅停車場批量更新
-    func updateMissingLocalities(currentLocality: String) {
-        guard !currentLocality.isEmpty else { return }
-        var changed = false
-        for i in 0..<lots.count {
-            if lots[i].locality == nil || lots[i].locality?.isEmpty == true {
-                lots[i].locality = currentLocality
-                changed = true
-            }
-        }
-        if changed { persist() }
-    }
-
     /// 同步停車場名稱：搵到同一位置嘅 lot 並更新名稱（由地址叢集改名觸發）
     func syncLotName(near coordinate: CLLocationCoordinate2D, newName: String) {
         if let idx = findLotIndex(near: coordinate, radiusMeters: 180) {
             lots[idx].name = newName
+            lots[idx].nameSetByUser = true
             lots[idx].updatedAt = Date()
             persist()
         }
+    }
+
+    /// Enrich the same recorded arrival when Core Location's name arrives later.
+    func updateVisitPlaceName(_ visit: LocationManager.VisitRecord, name: String, locality: String? = nil) {
+        guard let value = VisitPlaceName.cleaned(name) else { return }
+        let coordinate = CLLocation(latitude: visit.latitude, longitude: visit.longitude)
+        let matches = lots.indices.flatMap { i in
+            lots[i].points.indices.compactMap { j -> (Int, Int)? in
+                let point = lots[i].points[j]
+                guard point.isManualEntry != true, point.lotAssignedByUser != true,
+                      abs(point.createdAt.timeIntervalSince(visit.arrivalDate)) < 1,
+                      coordinate.distance(from: CLLocation(latitude: point.latitude, longitude: point.longitude)) <= 200 else { return nil }
+                return (i, j)
+            }
+        }
+        guard matches.count == 1, let (i, j) = matches.first else { return }
+        var lot = lots[i]
+        if let locality = VisitPlaceName.cleaned(locality), VisitPlaceName.cleaned(lot.locality) == nil {
+            lot.locality = locality
+        }
+        lot.points[j].address = value
+        if lot.nameSetByUser != true && VisitPlaceName.isBroad(lot.name, localities: [lot.locality])
+            && !VisitPlaceName.isBroad(value, localities: [lot.locality]) {
+            lot.name = value
+        }
+        guard lot != lots[i] else { return }
+        lots[i] = lot
+        persist()
     }
 
     /// 刪除指定停車點（soft delete：搬入「最近刪除」，7 日內可還原）
@@ -3479,9 +3762,11 @@ final class ParkingFloorStore: ObservableObject {
     }
     
     func findLotIndex(near coordinate: CLLocationCoordinate2D, radiusMeters: Double, floorIndex: Int? = nil,
-                      respectFloorScope: Bool = true) -> Int? {
+                      respectFloorScope: Bool = true,
+                      accepting: (ParkingLotRecord) -> Bool = { _ in true }) -> Int? {
         let loc = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
         let candidates = lots.enumerated().compactMap { idx, lot -> (index: Int, distance: Double, floorMatch: Bool, customBoundary: Bool)? in
+            guard accepting(lot) else { return nil }
             let c = CLLocation(latitude: lot.centerLatitude, longitude: lot.centerLongitude)
             let distance = c.distance(from: loc)
             let hasCustomBoundary = lot.boundaryVertices.map(ParkingBoundaryGeometry.isValid) ?? false
@@ -3580,14 +3865,35 @@ final class ParkingFloorStore: ObservableObject {
             return
         }
         print("[ParkingFloorStore] loaded \(decoded.count) lots from \(source)")
-        lots = decoded.sorted { $0.updatedAt > $1.updatedAt }
+        let now = Date()
+        let valid = decoded.compactMap { source -> ParkingLotRecord? in
+            var lot = source
+            lot.points = source.points.filter { NativeVisitEvent.isObserved($0.createdAt, by: now) }
+            guard !lot.points.isEmpty || source.points.isEmpty else { return nil }
+            if lot.points.count != source.points.count { lot.groupAnchors = nil }
+            return lot
+        }
+        let repairedTimes = valid != decoded
+        if repairedTimes {
+            let key = "parking_floor_store_before_timestamp_repair_v1"
+            if defaults.data(forKey: key) == nil { defaults.set(data, forKey: key) }
+        }
+        lots = valid.sorted { $0.updatedAt > $1.updatedAt }
+        if repairedTimes {
+            for index in lots.indices {
+                if lots[index].points.count != decoded.first(where: { $0.id == lots[index].id })?.points.count {
+                    recomputeLotGeometry(at: index)
+                }
+            }
+            persist()
+        }
         seedGroupAnchors()
         let loadedLots = lots
         DispatchQueue.main.async {
             TripPredictor.shared.reconcilePlaceNames(with: loadedLots)
         }
         // 如果是從備份恢復的，同步回 UserDefaults
-        if source == "file backup" {
+        if source == "file backup", !repairedTimes {
             defaults.set(data, forKey: storeKey)
             defaults.synchronize()
         }
@@ -4159,6 +4465,16 @@ final class BarometerSessionManager: NSObject, ObservableObject {
         capturePointID = nil
         captureArrivalDate = nil
         candidateCapture = nil
+    }
+
+    func pauseTravelRecording() {
+        cancelCapture()
+        clearSamples()
+        lastDrivingTime = nil
+        lastCoordinate = nil
+        currentSpeedKmh = -1
+        motionStationary = false
+        motionAutomotive = false
     }
 
     func suspendCapture() {

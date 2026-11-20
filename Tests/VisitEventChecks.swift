@@ -60,6 +60,35 @@ struct VisitEventChecks {
         UIApplication.shared.isProtectedDataAvailable = true
         resumed.prepare()
         precondition(resumed.visits.count == 3 && resumed.visits.last?.departureDate != nil)
-        print("PASS: locked relaunch/restart queue, hydrate before merge, original IDs, departure-before-arrival, re-lock and 15-day stays")
+
+        let future = Date().addingTimeInterval(3600)
+        resumed.pendingVisitEvents = [
+            NativeVisitEvent(latitude: 22.7, longitude: 114.17, horizontalAccuracy: 20,
+                arrival: future, departure: .distantFuture),
+            NativeVisitEvent(latitude: 22.7, longitude: 114.17, horizontalAccuracy: 20,
+                arrival: arrival.addingTimeInterval(5000), departure: future)
+        ]
+        resumed.persistPendingVisitEvents()
+        let restarted = LocationManager(root: root)
+        restarted.prepare()
+        precondition(restarted.pendingVisitEvents.isEmpty && restarted.visits.count == 4)
+        precondition(restarted.visits.last?.arrivalDate == arrival.addingTimeInterval(5000))
+        precondition(restarted.visits.last?.departureDate == nil)
+
+        let resumeTime = arrival.addingTimeInterval(6_000)
+        let pausedArrival = NativeVisitEvent(latitude: 22.8, longitude: 114.17, horizontalAccuracy: 20,
+            arrival: resumeTime.addingTimeInterval(-60), departure: resumeTime.addingTimeInterval(60))
+        let foregroundArrival = NativeVisitEvent(latitude: 22.9, longitude: 114.17, horizontalAccuracy: 20,
+            arrival: resumeTime.addingTimeInterval(120), departure: .distantFuture)
+        restarted.pendingVisitEvents = [pausedArrival, foregroundArrival]
+        restarted.canRecordTravel = false
+        restarted.drainPendingVisitEvents()
+        precondition(restarted.visits.count == 4)
+        restarted.canRecordTravel = true
+        restarted.recordingResumedAt = resumeTime
+        restarted.drainPendingVisitEvents()
+        precondition(restarted.pendingVisitEvents.isEmpty && restarted.visits.count == 5)
+        precondition(restarted.visits.last?.arrivalDate == foregroundArrival.arrival)
+        print("PASS: locked relaunch, delayed departures, future timestamps and excluded paused arrivals")
     }
 }

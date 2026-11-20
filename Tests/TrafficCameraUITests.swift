@@ -36,23 +36,22 @@ final class TrafficCameraUITests: XCTestCase {
         capture(app, "Voice download guide without misleading Settings shortcut")
     }
 
-    func testGPSCarouselUsesDifferentTapCounts() {
+    func testMapDetailsOpensMenuFromAirport() {
         let app = XCUIApplication()
         app.launchArguments = ["--gps-carousel", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
-        let gps = app.staticTexts["GPS"].firstMatch
+        let gps = app.buttons["gpsMarkerOverview"].firstMatch
         XCTAssertTrue(gps.waitForExistence(timeout: 5))
         gps.tap()
         XCTAssertFalse(app.staticTexts["Map browsing"].exists)
-        Thread.sleep(forTimeInterval: 0.7) // End the single-tap recognition window before a separate double tap.
-        gps.doubleTap()
+        gps.tap()
         XCTAssertTrue(app.staticTexts["Map browsing"].waitForExistence(timeout: 5))
-        app.buttons["Red-light and speed cameras"].tap()
-        let details = app.staticTexts["Map Details"].firstMatch
-        XCTAssertTrue(details.waitForExistence(timeout: 15))
-        details.tap()
+        app.buttons["Airport drop-off guide"].tap()
+        XCTAssertTrue(gps.label.contains("Map Details"), gps.label)
+        gps.tap()
         XCTAssertTrue(app.staticTexts["Map browsing"].waitForExistence(timeout: 5))
-        capture(app, "Map Details single tap anchored menu")
+        XCTAssertTrue(app.buttons["LPG filling stations"].exists)
+        capture(app, "Map Details menu from airport")
     }
 
     func testRedLightCameraHidesSpeedReference() {

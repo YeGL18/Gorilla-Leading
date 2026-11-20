@@ -1,23 +1,28 @@
 import XCTest
 
 final class ColorGroupUITests: XCTestCase {
-    func testOriginalLaunchToggleRemainsWithoutTheRemovedDotStyle() {
+    func testLaunchStyleAndOffTogglePersistIndependently() {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-launchAnimationStyle", "1"]
+        app.launchArguments = ["-resetLaunchStyle", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         let toggle = app.switches["launchAnimationEnabled"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
         if toggle.value as? String == "0" {
             toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
         }
-        XCTAssertFalse(app.buttons["launchAnimationStyle"].exists)
-        XCTAssertFalse(app.buttons["previewLaunchAnimation"].exists)
+        let style = app.buttons["launchAnimationVariant"]
+        XCTAssertTrue(style.exists)
+        XCTAssertTrue(style.label.contains("Particle Light") || style.value as? String == "Particle Light")
+        style.tap()
+        XCTAssertTrue(app.buttons["Expand"].exists)
+        app.buttons["Classic Reveal"].tap()
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
         app.terminate()
+        app.launchArguments.removeAll { $0 == "-resetLaunchStyle" }
         app.launch()
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
         XCTAssertEqual(toggle.value as? String, "0")
-        XCTAssertFalse(app.buttons["launchAnimationStyle"].exists)
+        XCTAssertTrue(style.label.contains("Classic Reveal") || style.value as? String == "Classic Reveal")
     }
 
     func testTimelineIsAFirstClassVisualTheme() {

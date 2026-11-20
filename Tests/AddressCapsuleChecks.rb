@@ -25,11 +25,32 @@ File.write("#{root}/Checks.swift", "import Foundation\n" + geometry + <<~SWIFT)
       #{next_slot}
       #{advance}
   }
-  for offset in 0...200 {
-      precondition(AddressCapsuleDragGeometry.height(expanded: true, direction: -1, offset: CGFloat(offset)) >= 182)
-      precondition(AddressCapsuleDragGeometry.height(expanded: false, direction: -1, offset: CGFloat(offset)) <= 182)
+  let distances: [CGFloat] = [0, 35, 90, 35, 0, 138]
+  let collapseHeights = distances.map { AddressCapsuleDragGeometry.height(fromExpanded: true, upwardDrag: -$0) }
+  let expansionHeights = distances.map { AddressCapsuleDragGeometry.height(fromExpanded: false, upwardDrag: $0) }
+  precondition(collapseHeights == [182, 147, 92, 147, 182, 44])
+  precondition(expansionHeights == [44, 79, 134, 79, 44, 182])
+  let compressed = AddressCapsuleDragGeometry.height(fromExpanded: true, upwardDrag: -180)
+  let stretched = AddressCapsuleDragGeometry.height(fromExpanded: false, upwardDrag: 180)
+  precondition(compressed == AddressCapsuleDragGeometry.height(fromExpanded: false, upwardDrag: -42))
+  precondition(stretched == AddressCapsuleDragGeometry.height(fromExpanded: true, upwardDrag: 42))
+  precondition(compressed < 44 && compressed > 44 * 5 / 6)
+  precondition(stretched > 182 && stretched < 197)
+  precondition(AddressCapsuleDragGeometry.layoutHeight(for: compressed) == 44)
+  precondition(AddressCapsuleDragGeometry.layoutHeight(for: stretched) == 182)
+  for expanded in [false, true] {
+      let edge: CGFloat = expanded ? 182 : 44
+      let sign: CGFloat = expanded ? 1 : -1
+      let early = abs(AddressCapsuleDragGeometry.height(fromExpanded: expanded, upwardDrag: 20 * sign) - edge)
+      let later = abs(AddressCapsuleDragGeometry.height(fromExpanded: expanded, upwardDrag: 40 * sign) - edge)
+      precondition(early > 0 && later > early && later - early < early)
   }
-  precondition(AddressCapsuleDragGeometry.height(expanded: true, direction: 1, offset: 138) == 44)
+  precondition(AddressCapsuleDragGeometry.expansion(at: 113) == 0.5)
+  precondition(AddressCapsuleDragGeometry.commitsSwipe(distance: 60, projected: 60))
+  precondition(AddressCapsuleDragGeometry.commitsSwipe(distance: 20, projected: 100))
+  precondition(!AddressCapsuleDragGeometry.commitsSwipe(distance: 20, projected: 20))
+  precondition(!AddressCapsuleDragGeometry.commitsSwipe(distance: 28, projected: 89))
+  precondition(!AddressCapsuleDragGeometry.commitsSwipe(distance: 60, projected: 8))
   let carousel = Carousel()
   carousel.advanceCompactSlot(manually: true)
   precondition(carousel.compactSlot == .address && carousel.addressRestarts == 1 && carousel.scheduled == 1)
@@ -46,7 +67,7 @@ File.write("#{root}/Checks.swift", "import Foundation\n" + geometry + <<~SWIFT)
   carousel.isParkingMemoryExpanded = true
   carousel.advanceCompactSlot()
   precondition(carousel.compactSlot == .speed && carousel.scheduled == 3)
-  print("PASS: expanded upward rubber-band geometry; manual/automatic carousel cycle, timer rescheduling and expanded-state guards")
+  print("PASS: reversible drag geometry, swipe projection, and manual/automatic carousel")
 SWIFT
 abort 'Compile failed' unless system('swiftc', '-module-cache-path', '/private/tmp/gorilla-swift-test-cache', "#{root}/Checks.swift", '-o', "#{root}/checks")
 abort 'Checks failed' unless system("#{root}/checks")

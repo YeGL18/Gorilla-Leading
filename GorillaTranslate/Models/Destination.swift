@@ -98,6 +98,7 @@ class DestinationManager: ObservableObject {
         let calculatedAt: Date
     }
     private var routeRequest: MKDirections?
+    var isCalculatingRoute: Bool { routeRequest != nil }
     private var routeToken: UUID?
     private var routeTarget: CLLocationCoordinate2D?
     private var routeAttemptAt: Date?
@@ -150,14 +151,6 @@ class DestinationManager: ObservableObject {
         )
         addDestination(d)
         return d
-    }
-
-    @discardableResult
-    @MainActor
-    func applyAutoPrediction(_ prediction: PendingTripPrediction) -> Destination {
-        let dest = findOrCreateDestination(for: prediction.predicted)
-        selectDestination(dest)
-        return dest
     }
 
     func addDestination(_ destination: Destination) {

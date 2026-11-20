@@ -1,9 +1,10 @@
 import SwiftUI
 import CoreLocation
 import Combine
+import QuartzCore
 
 enum GorillaColorGroup: Int, CaseIterable {
-    case normal = 0, darkKnight = 1, m3Concept = 2, timeBased = 3
+    case normal = 0, darkKnight = 1, m3Concept = 2, timeBased = 3, fMode = 4
 
     static func resolve(raw: Int, legacyDarkKnight: Bool, legacyTimeBased: Bool = false) -> Self {
         let group = Self(rawValue: raw) ?? (legacyDarkKnight ? .darkKnight : .normal)
@@ -22,10 +23,11 @@ enum GorillaColorGroup: Int, CaseIterable {
         case .darkKnight: return "黑武士模式"
         case .m3Concept: return "M3 Concept"
         case .timeBased: return "時程"
+        case .fMode: return "F Mode"
         }
     }
 
-    var showsOrbControls: Bool { self != .darkKnight }
+    var showsOrbControls: Bool { self != .darkKnight && self != .fMode }
     var usesSpecialMap: Bool { self == .darkKnight }
 
     func orbsEnabled(master: Bool, surface: Bool) -> Bool {
@@ -35,6 +37,7 @@ enum GorillaColorGroup: Int, CaseIterable {
     func dotColorHex(speed: Double, preset: Int) -> String {
         let speed = speed.isFinite ? max(0, speed) : 0
         if self == .m3Concept { return "#" + M3ConceptPalette.orange }
+        if self == .fMode { return "#" + FModePalette.orangeHex }
         if self == .darkKnight {
             let amount = min(1, max(0, (speed - 100) / 100))
             return String(format: "#%02X%02X%02X", 255,
@@ -51,6 +54,16 @@ enum GorillaColorGroup: Int, CaseIterable {
         default: return "#ffd700"
         }
     }
+}
+
+enum FModePalette {
+    static let blackHex = "000000"
+    static let panelHex = "0B0F15"
+    static let orangeHex = "F47B42"
+    static let amberHex = "FFC879"
+    static let needleHex = "FF394B"
+    static let inkHex = "F1EEE8"
+    static let readyHex = "72E5AE"
 }
 
 enum M3ConceptPalette {
@@ -174,6 +187,8 @@ enum TimePhase: Int, CaseIterable {
 }
 
 struct TimePhaseSchedule: Equatable {
+    private static let paletteHolds = [0.85, 0.80, 0.60, 0.70, 0.65, 0.60, 0.0]
+
     struct Segment: Equatable {
         let phase: TimePhase
         let start: Double
@@ -216,7 +231,6 @@ struct TimePhaseSchedule: Equatable {
     func state(at hour: Double) -> (phase: TimePhase, next: TimePhase, progress: Double) {
         let normalized = Self.hourInDay(hour)
         let phases = TimePhase.allCases
-        let holds = [0.85, 0.80, 0.60, 0.70, 0.65, 0.60, 0.0]
         for index in phases.indices {
             let nextIndex = (index + 1) % phases.count
             let start = startHours[index]
@@ -224,10 +238,26 @@ struct TimePhaseSchedule: Equatable {
             let time = index == 0 && normalized < start ? normalized + 24 : normalized
             guard time >= start, time < end else { continue }
             let raw = (time - start) / (end - start)
-            let progress = min(1, max(0, (raw - holds[index]) / (1 - holds[index])))
+            let hold = Self.paletteHolds[index]
+            let progress = min(1, max(0, (raw - hold) / (1 - hold)))
             return (phases[index], phases[nextIndex], progress)
         }
         return (.deepNight, .preDawn, 0)
+    }
+
+    fileprivate func paletteChanges(from start: Double, to end: Double) -> [ClosedRange<Double>] {
+        [-24.0, 0.0].flatMap { day in
+            TimePhase.allCases.compactMap { phase in
+                let index = phase.rawValue
+                let next = (index + 1) % startHours.count
+                let phaseStart = startHours[index] + day
+                let phaseEnd = startHours[next] + (phase == .deepNight ? day + 24 : day)
+                let blendStart = phaseStart + (phaseEnd - phaseStart) * Self.paletteHolds[index]
+                let lower = max(start, blendStart)
+                let upper = min(end, phaseEnd)
+                return upper - lower > 0.000_000_01 ? lower...upper : nil
+            }
+        }.sorted { $0.lowerBound < $1.lowerBound }
     }
 
     static func hourInDay(_ hour: Double) -> Double {
@@ -360,6 +390,7 @@ struct TimePhaseEntrance {
     private var sourceSchedule: TimePhaseSchedule
     private(set) var targetSchedule: TimePhaseSchedule
     private var scheduleChangeProgress = 0.0
+    private let paletteChanges: [ClosedRange<Double>]
 
     init(targetHour: Double, schedule: TimePhaseSchedule) {
         let target = TimePhaseSchedule.hourInDay(targetHour)
@@ -367,9 +398,39 @@ struct TimePhaseEntrance {
         let phase = schedule.state(at: target).phase
         let previousIndex = (phase.rawValue - 1 + TimePhase.allCases.count) % TimePhase.allCases.count
         let previousStart = schedule.startHours[previousIndex]
-        startHour = previousStart > target ? previousStart - 24 : previousStart
+        // Night should start in its own palette, even when sunset was yesterday.
+        startHour = phase == .deepNight ? target : (previousStart > target ? previousStart - 24 : previousStart)
         sourceSchedule = schedule
         targetSchedule = schedule
+        paletteChanges = schedule.paletteChanges(from: startHour, to: target)
+    }
+
+    /// Reserve part of the entrance for visible palette blends. Otherwise a long
+    /// steady phase can hide most of the motion and compress the color changes.
+    func playbackProgress(at elapsedFraction: Double) -> Double {
+        let t = min(1, max(0, elapsedFraction))
+        guard t > 0, t < 1 else { return t }
+        let eased = t * t * (3 - 2 * t)
+        let hours = initialTargetHour - startHour
+        guard hours > 0, !paletteChanges.isEmpty else { return eased }
+
+        let clockWeight = 0.48 / hours
+        let changeWeight = 0.52 / Double(paletteChanges.count)
+        var position = startHour
+        var budget = eased
+        for change in paletteChanges {
+            let holdWeight = (change.lowerBound - position) * clockWeight
+            if budget < holdWeight { return (position + budget / clockWeight - startHour) / hours }
+            budget -= holdWeight
+            let changeHours = change.upperBound - change.lowerBound
+            let weight = changeHours * clockWeight + changeWeight
+            if budget < weight {
+                return (change.lowerBound + changeHours * budget / weight - startHour) / hours
+            }
+            budget -= weight
+            position = change.upperBound
+        }
+        return min(1, (position + budget / clockWeight - startHour) / hours)
     }
 
     mutating func updateSchedule(_ schedule: TimePhaseSchedule, at progress: Double) {
@@ -398,13 +459,16 @@ struct TimePhaseEntrance {
 // MARK: - Time Phase Manager
 
 class TimePhaseManager: ObservableObject {
-    @Published var currentPhase: TimePhase = .deepNight
-    @Published var phaseTransitionProgress: Double = 0
-    @Published var blendedColors: BlendedPhaseColors
-    @Published var sunPosition: SunPosition = SunPosition(x: 0.5, y: 0.5, visible: false, scale: 0.5, blur: 80)
-    @Published private(set) var currentHour: Double = 0
+    @Published private(set) var visualState: TimePhaseVisualState
+    var currentPhase: TimePhase { visualState.phase }
+    var phaseTransitionProgress: Double { visualState.progress }
+    var blendedColors: BlendedPhaseColors { visualState.colors }
+    var sunPosition: SunPosition { visualState.sun }
+    var currentHour: Double { visualState.hour }
     
     private var updateTimer: Timer?
+    private var hasStartedEntrance = false
+    private var entranceDisplayLink: CADisplayLink?
     private var previewHour: Double? = nil  // 预览模式
     private let weatherService: WeatherService
     private var sunTimesSubscription: AnyCancellable?
@@ -416,17 +480,10 @@ class TimePhaseManager: ObservableObject {
     init(weatherService: WeatherService = .shared) {
         self.weatherService = weatherService
         let times = weatherService.getCurrentSunTimes()
-        schedule = TimePhaseSchedule(civilDawn: times.civilDawnHour,
-                                     sunrise: times.sunriseHour, sunset: times.sunsetHour)
-        let phase = TimePhase.deepNight
-        self.blendedColors = BlendedPhaseColors(
-            background1: phase.colors.background1,
-            background2: phase.colors.background2,
-            background3: phase.colors.background3,
-            sunColor: phase.colors.sunColor,
-            sunOpacity: 0,
-            sunIndex: phase.colors.sunIndex
-        )
+        let initialSchedule = TimePhaseSchedule(civilDawn: times.civilDawnHour,
+                                                sunrise: times.sunriseHour, sunset: times.sunsetHour)
+        schedule = initialSchedule
+        visualState = TimePhaseVisualState(hour: Self.localHour, schedule: initialSchedule)
         
         // 监听预览时间变化通知
         NotificationCenter.default.addObserver(
@@ -448,6 +505,12 @@ class TimePhaseManager: ObservableObject {
         }
         update()
     }
+
+    var initialEntranceState: TimePhaseVisualState {
+        guard !hasStartedEntrance, updateTimer == nil, !isEntranceAnimating else { return visualState }
+        let entrance = TimePhaseEntrance(targetHour: currentHour, schedule: schedule)
+        return entrance.frame(progress: 0, targetHour: currentHour)
+    }
     
     @objc private func handlePreviewChanged(_ notification: Notification) {
         if let hour = notification.userInfo?["hour"] as? Double {
@@ -455,8 +518,12 @@ class TimePhaseManager: ObservableObject {
         }
     }
     
-    func start() {
+    func start(animateEntranceOnFirstAppearance: Bool = false) {
         guard updateTimer == nil, !isEntranceAnimating else { return }
+        if animateEntranceOnFirstAppearance && !hasStartedEntrance {
+            startWithEntranceAnimation()
+            return
+        }
         updateDynamicTimes()
         update()
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.update() }
@@ -468,42 +535,58 @@ class TimePhaseManager: ObservableObject {
     /// Advance a virtual clock along the normal palette and sun trajectory.
     func startWithEntranceAnimation(duration: TimeInterval = 5) {
         stop()
+        hasStartedEntrance = true
         updateDynamicTimes()
         guard duration.isFinite, duration > 0 else { start(); return }
-        var entrance = TimePhaseEntrance(targetHour: targetHour, schedule: schedule)
+        let hour = TimePhaseSchedule.hourInDay(targetHour)
+        var entrance = TimePhaseEntrance(targetHour: hour, schedule: schedule)
+        guard entrance.startHour < hour else { start(); return }
         isEntranceAnimating = true
-        apply(entrance.frame(progress: 0, targetHour: targetHour))
-        var segmentStartTime = ProcessInfo.processInfo.systemUptime
-        var segmentDuration = duration
-        var segmentStartProgress = 0.0
+        apply(entrance.frame(progress: 0, targetHour: hour))
+        var lastFrameTime = CACurrentMediaTime()
+        var elapsed = 0.0
+        var settleElapsed = 0.0
+        var settleDuration = duration
+        var settleStartProgress: Double?
         var previousProgress = 0.0
-        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] timer in
-            guard let self else { timer.invalidate(); return }
-            let now = ProcessInfo.processInfo.systemUptime
+        let target = EntranceFrameTarget { [weak self] link in
+            guard let self else { link.invalidate(); return }
+            let now = link.targetTimestamp
+            // A busy launch may miss a frame. Limit catch-up so the palette stays continuous.
+            let step = min(1.0 / 24, max(0, now - lastFrameTime))
+            lastFrameTime = now
             if entrance.targetSchedule != self.schedule {
                 entrance.updateSchedule(self.schedule, at: previousProgress)
                 // Even a response in the final frame gets a short, visible fade.
-                segmentDuration = max(0.4, segmentDuration - (now - segmentStartTime))
-                segmentStartTime = now
-                segmentStartProgress = previousProgress
+                let remaining = settleStartProgress == nil ? duration - elapsed : settleDuration - settleElapsed
+                settleDuration = max(0.4, remaining)
+                settleElapsed = 0
+                settleStartProgress = previousProgress
             }
-            let rawT = min((now - segmentStartTime) / segmentDuration, 1.0)
-            let t = rawT == 1 ? 1 : segmentStartProgress
-                + (1 - segmentStartProgress) * (1.0 - pow(1.0 - rawT, 3.0))
+            let t: Double
+            if let start = settleStartProgress {
+                settleElapsed += step
+                let fraction = min(settleElapsed / settleDuration, 1)
+                t = start + (1 - start) * fraction
+            } else {
+                elapsed += step
+                t = entrance.playbackProgress(at: elapsed / duration)
+            }
             self.apply(entrance.frame(progress: t, targetHour: self.targetHour))
             previousProgress = t
-            if rawT >= 1.0 {
-                timer.invalidate()
-                self.entranceTimer = nil
+            if t >= 1 {
+                link.invalidate()
+                self.entranceDisplayLink = nil
                 self.isEntranceAnimating = false
                 self.start()
             }
         }
-        entranceTimer = timer
-        RunLoop.main.add(timer, forMode: .common)
+        let link = CADisplayLink(target: target, selector: #selector(EntranceFrameTarget.tick(_:)))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        entranceDisplayLink = link
+        link.add(to: .main, forMode: .common)
     }
 
-    private var entranceTimer: Timer?
     private var isEntranceAnimating = false
     
     func fetchSunTimes(for location: CLLocationCoordinate2D) {
@@ -516,8 +599,8 @@ class TimePhaseManager: ObservableObject {
     func stop() {
         updateTimer?.invalidate()
         updateTimer = nil
-        entranceTimer?.invalidate()
-        entranceTimer = nil
+        entranceDisplayLink?.invalidate()
+        entranceDisplayLink = nil
         isEntranceAnimating = false
     }
     
@@ -538,9 +621,10 @@ class TimePhaseManager: ObservableObject {
     }
 
     private var targetHour: Double {
-        if let preview = previewHour {
-            return preview
-        }
+        previewHour ?? Self.localHour
+    }
+
+    private static var localHour: Double {
         let calendar = Calendar.current
         let components = calendar.dateComponents([.hour, .minute, .second, .nanosecond], from: Date())
         return Double(components.hour ?? 0) + Double(components.minute ?? 0) / 60
@@ -562,10 +646,14 @@ class TimePhaseManager: ObservableObject {
     }
 
     private func apply(_ state: TimePhaseVisualState) {
-        if blendedColors != state.colors { blendedColors = state.colors }
-        if sunPosition != state.sun { sunPosition = state.sun }
-        if currentPhase != state.phase { currentPhase = state.phase }
-        if phaseTransitionProgress != state.progress { phaseTransitionProgress = state.progress }
-        if currentHour != state.hour { currentHour = state.hour }
+        if visualState != state { visualState = state }
     }
+}
+
+private final class EntranceFrameTarget: NSObject {
+    let onFrame: (CADisplayLink) -> Void
+
+    init(_ onFrame: @escaping (CADisplayLink) -> Void) { self.onFrame = onFrame }
+
+    @objc func tick(_ link: CADisplayLink) { onFrame(link) }
 }

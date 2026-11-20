@@ -1,0 +1,119 @@
+{
+  "description": "Measured screenshot canvas and component frames, in source pixels; no perspective or reflow. Location and session values are new test demonstration data.",
+  "frames": {
+    "home": {
+      "canvas": [
+        1206,
+        2622
+      ],
+      "summary": [
+        48,
+        1768,
+        1110,
+        543
+      ],
+      "tabs": [
+        191,
+        2374,
+        824,
+        184
+      ]
+    },
+    "parking": {
+      "canvas": [
+        1206,
+        2622
+      ],
+      "panel": [
+        48,
+        831,
+        1110,
+        1480
+      ],
+      "photo": [
+        96,
+        1228,
+        1010,
+        712
+      ],
+      "camera": [
+        880,
+        1336,
+        195,
+        490
+      ],
+      "leave": [
+        96,
+        1991,
+        484,
+        262
+      ],
+      "spot": [
+        621,
+        1991,
+        484,
+        262
+      ]
+    },
+    "replay": {
+      "canvas": [
+        1206,
+        2622
+      ],
+      "sheet": [
+        0,
+        216,
+        1206,
+        2700
+      ],
+      "selected": [
+        60,
+        644,
+        1086,
+        317
+      ],
+      "metrics": [
+        60,
+        1028,
+        1086,
+        540
+      ],
+      "altitude": [
+        60,
+        1636,
+        1086,
+        810
+      ],
+      "timeline": [
+        236,
+        2388,
+        572,
+        164
+      ]
+    },
+    "drive": {
+      "canvas": [
+        2853,
+        2007
+      ],
+      "summary": [
+        47,
+        24,
+        710,
+        228
+      ],
+      "action": [
+        787,
+        24,
+        1028,
+        534
+      ],
+      "gforce": [
+        1841,
+        24,
+        710,
+        685
+      ]
+    }
+  }
+}

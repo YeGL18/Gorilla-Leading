@@ -55,7 +55,16 @@ struct ParkingLevelChecks {
         precondition(stay.displayFloor == nil && stay.effectiveFloorIndex == nil && !stay.isFloorConfirmed)
         precondition(stay.floorStatusLabel.isEmpty)
         let stayLot = lot([stay])
-        precondition(stayLot.displayName(for: stay, mode: .perVisit) == "Residence")
+        precondition(stayLot.displayName(for: stay, mode: .perVisit) == stay.address)
+        precondition(!stayLot.hasParkingRecords)
+        var duplicate = stayLot
+        duplicate.id = UUID()
+        duplicate.centerLatitude += 0.0003
+        precondition(duplicate.isNearbyDuplicate(of: stayLot))
+        duplicate.floorScopeIndex = -2
+        precondition(!duplicate.isNearbyDuplicate(of: stayLot))
+        precondition(VisitPlaceName.isBroad("馬鞍山", localities: ["馬鞍山", "香港"]))
+        precondition(!VisitPlaceName.isBroad("銀湖·天峰", localities: ["馬鞍山", "香港"]))
         stay.isAutomotive = true
         precondition(stay.displayFloor != nil && stay.effectiveFloorIndex == 5)
 
@@ -100,6 +109,24 @@ struct ParkingLevelChecks {
         let reload = ParkingFloorStore()
         reload.prepare()
         precondition(reload.floorMode == .perVisit && reload.lots == store.lots)
+
+        var wrongName = lot([ground])
+        wrongName.name = "Previous garage"
+        let invalidTime = point(nil, date: 3600)
+        wrongName.points.append(invalidTime)
+        let unrepaired = try JSONEncoder().encode([wrongName])
+        defaults.set(unrepaired, forKey: "parking_floor_store_v1")
+        let repaired = ParkingFloorStore()
+        repaired.prepare()
+        precondition(repaired.currentPoint?.id == ground.id && !repaired.mapPoints.contains { $0.id == invalidTime.id })
+        precondition(defaults.data(forKey: "parking_floor_store_before_timestamp_repair_v1") == unrepaired)
+        let visit = LocationManager.VisitRecord(id: UUID(), address: "Actual garage",
+            latitude: ground.latitude, longitude: ground.longitude, arrivalDate: ground.createdAt,
+            transportType: "Driving")
+        repaired.updateVisitPlaceName(visit, name: visit.address)
+        precondition(repaired.lotNameByPointID[ground.id] == "Actual garage")
+        repaired.setLotName(lotID: wrongName.id, name: "My garage")
+        precondition(repaired.lotNameByPointID[ground.id] == "My garage")
 
         var oldJSON = try JSONSerialization.jsonObject(with: JSONEncoder().encode(original)) as! [String: Any]
         oldJSON.removeValue(forKey: "fixedFloorIndex")
@@ -200,9 +227,33 @@ struct ParkingLevelChecks {
         try checkStableGroupAnchor(defaults: defaults)
         try checkRecordGroups(defaults: defaults)
         try checkBoundariesAndMerge(defaults: defaults)
+        try checkSessionNameAfterMerge(defaults: defaults)
         try checkPodiumCalibration(defaults: defaults)
         try checkManualCorrections(defaults: defaults)
         print("PASS: reversible modes, per-visit floors, shared calibration, named levels, scoped facilities, legacy storage and unshifted positions")
+    }
+
+    static func checkSessionNameAfterMerge(defaults: UserDefaults) throws {
+        var destination = lot([point(nil, date: -300)])
+        destination.name = "銀湖·天峰"
+        var arrival = point(nil, date: -120)
+        arrival.address = "沙安街"
+        var source = lot([arrival])
+        source.name = arrival.address
+        defaults.set(try JSONEncoder().encode([destination, source]), forKey: "parking_floor_store_v1")
+        let store = ParkingFloorStore()
+        store.prepare()
+
+        precondition(store.session(forArrival: arrival.createdAt)?.locationName == "沙安街")
+        precondition(store.mergeLot(source.id, into: destination.id))
+        precondition(store.session(forArrival: arrival.createdAt)?.locationName == "銀湖·天峰")
+        precondition(store.currentPoint?.address == "沙安街", "The original geocoded address should survive a merge")
+
+        let nextArrival = TestClock.now.addingTimeInterval(-40)
+        store.recordParkingPoint(coordinate: coordinate, address: "沙安街", createdAt: nextArrival,
+            predictedFloorIndex: nil, manualFloorIndex: nil, confidence: nil, defaultLotName: "沙安街")
+        precondition(store.session(forArrival: nextArrival)?.locationName == "銀湖·天峰",
+            "A new arrival at the confirmed parking location should use the facility name")
     }
 
     static func checkManualCorrections(defaults: UserDefaults) throws {
@@ -237,6 +288,13 @@ struct ParkingLevelChecks {
         store.separatePointFromGroup(older.id)
         precondition(store.recordGroup(containing: older.id)?.records.count == 1)
         precondition(store.mapPoints.contains { $0.id == older.id })
+        precondition(store.mergeTarget(for: older, from: a.id, at: target) == nil,
+                     "Moving to a different floor must not advertise a merge")
+        var compatible = older
+        compatible.manualFloorIndex = -3
+        precondition(store.mergeTarget(for: compatible, from: a.id, at: target) == store.recordGroup(containing: bPoint.id)?.id)
+        precondition(store.mergeTarget(for: compatible, from: a.id, at: coordinate(70, 0)) == nil,
+                     "A group must not highlight outside its parking area")
         store.setPointCoordinate(pointID: older.id, coordinate: target)
         precondition(store.lot(containing: older.id)?.id == b.id, "Dragging into B must move this record to B despite its old floor")
         precondition(store.allPoints.first { $0.id == newer.id }?.coordinate.latitude == newer.latitude)
@@ -261,7 +319,8 @@ struct ParkingLevelChecks {
         precondition(reopened.currentPoint?.isManualEntry == true)
         precondition(reopened.currentPoint?.effectiveFloorIndex == nil, "A manual session must not invent a detected floor")
         let firstManualID = reopened.currentPoint!.id
-        reopened.recordParkingPoint(coordinate: target, address: "Manual", createdAt: TestClock.now.addingTimeInterval(2),
+        TestClock.now += 2
+        reopened.recordParkingPoint(coordinate: target, address: "Manual", createdAt: TestClock.now,
             predictedFloorIndex: nil, manualFloorIndex: nil, confidence: nil, isManualEntry: true)
         precondition(reopened.currentPoint?.id != firstManualID, "Restarting manual parking must create a distinct record")
         let persisted = ParkingFloorStore()

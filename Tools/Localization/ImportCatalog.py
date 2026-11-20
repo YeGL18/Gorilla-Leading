@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Import on-device translations only after placeholder and coverage checks pass."""
+"""Import reviewed copy. On-device output is a draft, not proof of linguistic quality."""
 import argparse, collections, json, re, subprocess
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,8 +44,14 @@ def main():
         data.update(existing)
         out={}
         for key,original in {**source,**info}.items():
-            value=manual.get(lang,{}).get(key,data.get(key))
-            if original in terms.get(lang,{}): value=terms[lang][original]
+            # A key-specific review carries more context than a shared English term:
+            # e.g. Done as a button and Done as a completed action need not match.
+            if key in manual.get(lang,{}): value=manual[lang][key]
+            elif original in terms.get(lang,{}): value=terms[lang][original]
+            elif key in existing: value=existing[key]
+            else:
+                issues.setdefault(lang,[]).append({'key':key,'reason':'requires contextual review','draft':data.get(key)})
+                continue
             if value is None:
                 issues.setdefault(lang,[]).append({'key':key,'reason':'missing'});continue
             value=repair(original,value)
@@ -77,10 +83,10 @@ def main():
                         line=quoted+' = '+json.dumps(v,ensure_ascii=False)+';'
                         content=pattern.sub(lambda m:line,content)
                     if additions:
-                        content+='\n/* Additional interface translations, generated and checked locally. */\n'
+                        content+='\n/* Additional reviewed interface translations. */\n'
                         content+=''.join(json.dumps(k,ensure_ascii=False)+' = '+json.dumps(v,ensure_ascii=False)+';\n' for k,v in additions.items())
                     if overrides or additions:path.write_text(content)
                 else:
-                    path.write_text('/* Gorilla Leading localization, generated and checked locally. */\n'+''.join(json.dumps(k,ensure_ascii=False)+' = '+json.dumps(values[k],ensure_ascii=False)+';\n' for k in table))
+                    path.write_text('/* Gorilla Leading localization. */\n'+''.join(json.dumps(k,ensure_ascii=False)+' = '+json.dumps(values[k],ensure_ascii=False)+';\n' for k in table))
         print('Imported complete catalogs for all 20 languages.')
 if __name__=='__main__': main()

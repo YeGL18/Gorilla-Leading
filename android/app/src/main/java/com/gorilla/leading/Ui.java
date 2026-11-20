@@ -159,13 +159,14 @@ final class Ui {
 
     static void pressFeedback(android.view.View view) {
         view.setOnTouchListener((v, event) -> {
-            if (!v.isEnabled()) return false;
+            if (!v.isEnabled() || !android.animation.ValueAnimator.areAnimatorsEnabled()) return false;
             switch (event.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_DOWN:
-                    v.animate().scaleX(.96f).scaleY(.96f).setDuration(110).start(); break;
+                    v.animate().scaleX(.975f).scaleY(.975f).setDuration(100)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start(); break;
                 case android.view.MotionEvent.ACTION_UP:
                 case android.view.MotionEvent.ACTION_CANCEL:
-                    v.animate().scaleX(1).scaleY(1).setDuration(210)
+                    v.animate().scaleX(1).scaleY(1).setDuration(155)
                         .setInterpolator(new android.view.animation.DecelerateInterpolator()).start(); break;
             }
             return false;

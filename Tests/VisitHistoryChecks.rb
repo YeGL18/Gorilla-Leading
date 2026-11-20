@@ -9,6 +9,7 @@ end
 
 record = section(source, '    struct VisitRecord:', '    @Published var speed:')
 native_event = section(source, 'struct NativeVisitEvent:', '// MARK: - Kalman')
+place_name = section(source, 'enum VisitPlaceName {', '/// Preserve native arrival')
 dedupe = section(source, '    private func dedupeVisits(', '    func clearVisits(').sub('private func', 'func')
 later = section(source, '    private static func laterDate(', '    private func trimAndSaveMotionSegments(')
 append = section(source, '    private func appendSegment(', '    private static func laterDate(').sub('private func', 'func')
@@ -30,11 +31,13 @@ fixtures = <<~SWIFT
     var id = UUID(); var isAutomotive = true; var llmFloorText: String?; var displayFloor: String?
     var manualFloorIndex: Int?; var predictedFloorIndex: Int?
     var llmSpotNumber: String?; var llmAreaCode: String?
+    var isManualEntry: Bool?; var lotAssignedByUser: Bool?
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
   }
   typealias ParkingPointRecord = PointFixture
   struct LotFixture {
     var preferredDisplayName: String?; var radiusMeters: Double; var points: [PointFixture]; var id = UUID()
+    var nameSetByUser: Bool?
     var name: String? { preferredDisplayName }
     func displayName(for point: PointFixture, mode: Int) -> String? { preferredDisplayName }
   }
@@ -69,7 +72,7 @@ preferences = <<~SWIFT
     func set(_ data: Data, forKey key: String) { values[key] = data }
   }
 SWIFT
-generated = "import Foundation\nimport CoreLocation\n#{preferences}\n#{native_event}\nclass LocationManager {\n#{record}\nvar motionSegments: [MotionSegment] = []\nvar visits: [VisitRecord] = []\nvar motionHistoryFrom: Date?\nvar motionHistoryThrough: Date?\nlet motionPreferences = MotionPreferencesFixture()\nlet motionSegmentsKey = \"motion_segments\"\nfunc saveVisits() {}\n@MainActor func learnAvailableTrips() {}\n#{motion_persistence}\n#{dedupe}\n#{later}\n#{append}\n#{timeline}\n#{moving}\n#{classification}\n}\n#{policy}\n#{segment}\n#{fixtures}"
+generated = "import Foundation\nimport CoreLocation\n#{preferences}\n#{place_name}\n#{native_event}\nclass LocationManager {\n#{record}\nvar motionSegments: [MotionSegment] = []\nvar visits: [VisitRecord] = []\nvar motionHistoryFrom: Date?\nvar motionHistoryThrough: Date?\nlet motionPreferences = MotionPreferencesFixture()\nlet motionSegmentsKey = \"motion_segments\"\nfunc saveVisits() {}\n@MainActor func learnAvailableTrips() {}\n#{motion_persistence}\n#{dedupe}\n#{later}\n#{append}\n#{timeline}\n#{moving}\n#{classification}\n}\n#{policy}\n#{segment}\n#{fixtures}"
 directory = '/private/tmp/gorilla-visit-history-tests'
 FileUtils.mkdir_p(directory)
 File.write("#{directory}/Models.swift", generated)

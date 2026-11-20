@@ -1,6 +1,6 @@
 /* Gorilla Leading localization, generated and checked locally. */
 "繼續探測" = "Nog steeds detecteren";
-"已完成" = "Gereed";
+"已完成" = "Voltooid";
 "手動停車點" = "Handmatig parkeerpunt";
 "左" = "Links";
 "地址膠囊 BorderBeam" = "Adres Capsule BorderBeam";
@@ -10,11 +10,11 @@
 "Parking Lots" = "Parkeerplaatsen";
 "提升縮放" = "Lift & Zoom";
 "自動聲線" = "Automatische stem";
-"連結後可用 Apple 登入目前帳戶，保留已綁定車牌及對話。" = "Gebruik na het koppelen Apple om u aan te melden bij dit account terwijl u uw gekoppelde platen en gesprekken behoudt.";
+"連結後可用 Apple 登入目前帳戶，保留已綁定車牌及對話。" = "Na het koppelen kun je met Apple bij dit account inloggen. Je kentekens en gesprekken blijven behouden.";
 "Data & Diagnostics" = "Gegevens & Diagnostiek";
 "開啟後地圖視角更新更流暢，但會增加耗電。關閉後更新頻率降低，延長電池壽命。" = "Indien ingeschakeld, zijn updates van de kaartweergave soepeler, maar verhogen ze het batterijgebruik. Wanneer uitgeschakeld, wordt de updatefrequentie verlaagd om de levensduur van de batterij te verlengen.";
 "輸入航班編號，查看航司的客運大樓、值機櫃位及建議落客區。" = "Voer een vluchtnummer in om de terminal van de luchtvaartmaatschappij, de incheckgangen en de voorgestelde afleverzone te vinden.";
-"修正樓層" = "Juiste vloer";
+"修正樓層" = "Verdieping corrigeren";
 "排程規劃" = "Planning";
 "將「%@」的 %d 次記錄合併到「%@」？相同樓層的名稱以所選停車場為準。" = "%2$d bezoeken van \"%1$@\" samenvoegen in \"%3$@\"? Bestaande vloernamen in het geselecteerde gebied hebben voorrang.";
 "拍照後自動使用 LLM 識別" = "Herken met LLM na het maken van een foto";
@@ -25,7 +25,7 @@
 "The backup could not be read. No data was changed." = "De back-up kon niet worden gelezen. Er zijn geen gegevens gewijzigd.";
 "卡爾曼濾波對比測試" = "Kalman Filter Vergelijking";
 "最後見到：%@" = "Laatst gezien: %@";
-"Gorilla 記憶" = "Gorilla Geheugen";
+"Gorilla 記憶" = "Gorilla-notities";
 "Could Not Create Card" = "Kon Geen Kaart Maken";
 "未納入校準" = "Uitgesloten van kalibratie";
 "示範行程" = "Demo reis";
@@ -52,14 +52,14 @@
 "咪錶" = "Parkeermeter";
 "Height" = "Hoogte";
 "此 Apple 帳戶或目前帳戶已連結其他身分，不能自動合併。" = "Dit Apple-account of uw huidige account is al gekoppeld aan een andere identiteit en kan niet automatisch worden samengevoegd.";
-"全港咪錶位" = "Alle Hong Kong parkeermeters";
+"全港咪錶位" = "Alle parkeermeters in Hongkong";
 "Event" = "Evenement";
 "每個地點固定樓層" = "Eén verdieping per plaats";
 "識別方式：Apple Intelligence (Cloud)" = "Methode: Apple Intelligence (Cloud)";
 "Expanded" = "Uitgebreid";
 "開始使用" = "Aan de slag";
 "起點樓層" = "Startvloer";
-"上圈" = "Laatste ronde";
+"上圈" = "Vorige ronde";
 "淺水灣 · 示範位置" = "Repulse Bay · Demolocatie";
 "已綁定" = "Gekoppeld";
 "Settings" = "Instellingen";
@@ -79,7 +79,7 @@
 "暫未能直接開啟入錶易。已安裝的話，請開啟入錶易繳費；未安裝可前往 App Store。" = "Kon HKeMeter niet openen. Indien geïnstalleerd, open het om te betalen; anders haal het uit de App Store.";
 "只顯示合適範圍內的泊位，狀態、車型與路線都留在地圖上。" = "Bekijk relevante ruimtes, beschikbaarheid, voertuigtypen en routes direct op de kaart.";
 "確定要刪除此停車點嗎？刪除後會放入「最近刪除」，7 日內可以還原。" = "Dit parkeerpunt verwijderen? U kunt het binnen 7 dagen herstellen van Recent verwijderd.";
-"Match Radius" = "Wedstrijdradius";
+"Match Radius" = "Straal voor dezelfde plek";
 "膠囊" = "Capsule";
 "日出後" = "Ochtend";
 "樣本不足" = "Niet genoeg Monsters";
@@ -99,16 +99,16 @@
 "當前狀態：" = "Huidige status:";
 "附近咪錶位，未到埗先看見" = "Bekijk meters in de buurt voordat je aankomt";
 "—" = "—";
-"此車牌目前沒有可接收提醒的用戶。" = "Geen enkele gebruiker kan momenteel herinneringen ontvangen voor deze plaat.";
+"此車牌目前沒有可接收提醒的用戶。" = "Geen enkele gebruiker kan momenteel herinneringen ontvangen voor dit kenteken.";
 "快捷指令設定步驟：" = "Sneltoetsen instellen:";
-"撳車牌結果確認；即時結果會保留約 4 秒。" = "Tik op een plaatresultaat om te bevestigen. Live resultaten blijven ongeveer 4 seconden bestaan.";
+"撳車牌結果確認；即時結果會保留約 4 秒。" = "Tik op een kentekenresultaat om te bevestigen. Live resultaten blijven ongeveer 4 seconden bestaan.";
 "高度曲線" = "Hoogtecurve";
-"LLM 識別中..." = "LLM erkent...";
+"LLM 識別中..." = "Herkennen met LLM...";
 "Liquid Glass + Rotate" = "Vloeibaar glas + Draaien";
 "啟動動畫" = "Animatie starten";
 "最終高度" = "Definitieve Hoogte";
 "Now" = "Nu";
-"LLM 識別結果" = "LLM-resultaat";
+"LLM 識別結果" = "LLM-herkenningsresultaat";
 "照片中偵測到樓層資訊" = "Vloerinformatie gedetecteerd in foto";
 "四" = "Do";
 "Peak G" = "Piek-G";
@@ -132,10 +132,10 @@
 "支援狀態" = "Ondersteuningsstatus";
 " 次（該候選嘅 penalty 已生效）" = " Keer (straf toegepast op deze kandidaat)";
 "更新歷史" = "Geschiedenis bijwerken";
-"相機未開啟或此裝置不支援即時辨識，仍可手動輸入。" = "De camera is uitgeschakeld of live herkenning is niet beschikbaar op dit apparaat. U kunt een plaat nog steeds handmatig invoeren.";
+"相機未開啟或此裝置不支援即時辨識，仍可手動輸入。" = "De camera is uitgeschakeld of live herkenning is niet beschikbaar op dit apparaat. U kunt een kenteken nog steeds handmatig invoeren.";
 "地址文字" = "Adrestekst";
 "空格" = "Ruimte";
-"相機權限未開啟，可在設定啟用或手動輸入車牌。" = "Cameratoegang is uitgeschakeld. Schakel het in Instellingen of voer de plaat handmatig in.";
+"相機權限未開啟，可在設定啟用或手動輸入車牌。" = "Cameratoegang is uitgeschakeld. Sta dit toe in Instellingen of voer het kenteken handmatig in.";
 "第 %lld 頁，共 %lld 頁" = "Pagina %lld van %lld";
 "系統模型尚未準備好，請稍後再試或使用快捷指令。" = "Het systeemmodel is nog niet klaar. Probeer het later opnieuw of gebruik Snelkoppelingen.";
 "適用車型未知" = "Voertuig geschiktheid onbekend";
@@ -165,7 +165,7 @@
 "右轉中" = "Rechtsaan";
 "%lld min" = "%lld min";
 "巴士／旅遊巴" = "Bus/bus";
-"泊車記憶、樓層探測與 Live Activity，讓重要狀態一直留在手邊。" = "Parkeergeheugen, vloerdetectie en Live Activiteiten houden belangrijke details bij de hand.";
+"泊車記憶、樓層探測與 Live Activity，讓重要狀態一直留在手邊。" = "Parkeergeheugen, verdiepingsdetectie en Live Activiteiten houden belangrijke details bij de hand.";
 "位置資料由你掌控" = "Uw locatie blijft onder uw controle";
 "%lld 條" = "%lld items";
 "樓層確認彈窗" = "Vloerbevestiging Pop-up";
@@ -185,7 +185,7 @@
 "背景效果" = "Achtergrondeffect";
 "氣壓" = "Barometrische druk";
 "#%lld" = "#%lld";
-"未能讀到完整車牌，請拉近重拍或手動輸入。" = "Kon geen volledige plaat lezen. Maak een foto van dichterbij of voer deze handmatig in.";
+"未能讀到完整車牌，請拉近重拍或手動輸入。" = "Het kenteken is niet volledig herkend. Maak van dichterbij een nieuwe foto of voer het handmatig in.";
 "手動" = "Handleiding";
 "入場時間" = "Aankomsttijd";
 "預設使用固定連線服務，毋須輸入網址。此處只供自訂服務；更換服務後需要重新登入。" = "De vaste service wordt standaard gebruikt, zonder URL vereist. Deze optie is voor een aangepaste service. Het wijzigen van diensten vereist opnieuw inloggen.";
@@ -204,7 +204,7 @@
 "Next Event" = "Volgende evenement";
 "Trip Details" = "Reisdetails";
 "Restore could not start. No data was changed." = "Herstel kon niet starten. Er zijn geen gegevens gewijzigd.";
-"對準完整車牌。" = "Richt op de volledige plaat.";
+"對準完整車牌。" = "Breng het volledige kenteken in beeld.";
 "主頁 compact 44h·270w" = "Thuis compact 44u·270w";
 "登入查看提醒" = "Log in om herinneringen te bekijken";
 "推送通知" = "Pushmeldingen";
@@ -226,7 +226,7 @@
 "暫無地址叢集。" = "Geen adresclusters.";
 "黎明前" = "Voor Zonsopgang";
 "最近一次預測" = "Laatste voorspelling";
-"儲存車牌草稿" = "Bewaar bordtocht";
+"儲存車牌草稿" = "Kenteken als concept bewaren";
 "最新" = "Laatste";
 "服務不支援此操作，請先更新 Windows 後端。" = "Deze bewerking wordt niet ondersteund door de service. Werk eerst de Windows-backend bij.";
 "本次行程 · 即時" = "Huidige reis · Live";
@@ -240,7 +240,7 @@
 "開車到達" = "Aangekomen met de auto";
 "3B 模型分析偵測到樓層資訊" = "3B Model gedetecteerde vloerinformatie";
 "是，切換到「" = "Ja, schakel over naar \"";
-"A new place becomes active after a qualifying stay. Future visits match the nearest active place within its radius; inactive places do not match." = "Een nieuwe plaats wordt actief na een in aanmerking komend verblijf. Toekomstige bezoeken komen overeen met de dichtstbijzijnde actieve plaats binnen de straal; inactieve plaatsen komen niet overeen.";
+"A new place becomes active after a qualifying stay. Future visits match the nearest active place within its radius; inactive places do not match." = "Eén verblijf van de gekozen duur op een niet-herkende plek zorgt dat de app die plek onthoudt. Bij een volgend bezoek geldt de dichtstbijzijnde onthouden plek binnen de straal. Met ‘Nooit’ verloopt herkenning niet.";
 "Name" = "Naam";
 "氣壓樣本" = "Barometrische monsters";
 "選擇女聲並按下載圖標，可下載增強或優質版本。無需開啟 VoiceOver。" = "Kies een vrouwelijke stem en tik op het downloadpictogram voor verbeterde of Premium-kwaliteit. U hoeft VoiceOver niet in te schakelen.";
@@ -256,10 +256,10 @@
 "空置 · 不適用所選車型" = "Beschikbaar · Ongeschikt voertuig";
 "正在連接電腦" = "Verbinden met pc";
 "Time" = "Tijd";
-"樓層探測觸發" = "Vloerdetectie Trigger";
+"樓層探測觸發" = "Verdiepingsdetectie Trigger";
 "未見到任何車載藍牙裝置。手機同架車藍牙連住之後，呢度會自動出現。" = "Nog geen Bluetooth-apparaten in de auto gezien. Ze verschijnen hier zodra je telefoon verbinding maakt met de Bluetooth van je auto.";
 "24:00" = "24:00";
-"咪錶狀態" = "Meterstatus";
+"咪錶狀態" = "Bezetting parkeerplek";
 "查看提醒對話" = "Herinneringsgesprekken bekijken";
 "泊車辨識測試 (LLM)" = "Parkeerherkenningstest (LLM)";
 "• 默認：GPS 每秒更新，數字直接跳到新值" = "• Standaard: GPS-updates eenmaal per seconde; getallen springen naar de nieuwe waarde";
@@ -276,7 +276,7 @@
 "日" = "Zon";
 "正在登記手機推送…" = "Pushmeldingen registreren...";
 "主 APP 氣壓計狀態" = "Hoofdapp Hoogtemeter Status";
-"對準完整車牌，辨識結果會顯示喺下方。" = "Richt op de volledige plaat. Erkenningsresultaten verschijnen hieronder.";
+"對準完整車牌，辨識結果會顯示喺下方。" = "Breng het volledige kenteken in beeld. De resultaten verschijnen hieronder.";
 "Gorilla Leading 應用程式圖示，配合定位、咪錶和時速功能" = "Gorilla Leading icoon met locatie, parkeermeters en snelheid";
 "下載後返回 App，再按「試聽相機提醒」。若沒有適用女聲，只會播放兩聲提示音。" = "Ga na het downloaden terug naar de app en bekijk de camerawaarschuwing. Zonder een compatibele vrouwenstem speelt alleen de tweekleurige waarschuwing.";
 "自由輸入文字" = "Schrijf je eigen bericht";
@@ -310,24 +310,24 @@
 "帳號" = "Rekening";
 "停車記錄" = "Parkeergeschiedenis";
 "預測: %@" = "Voorspelling: %@";
-"對準完整車牌；可拉近鏡頭，或按「拍照辨識」。" = "Richt op de volledige plaat. Ga dichterbij of gebruik Herken van foto.";
+"對準完整車牌；可拉近鏡頭，或按「拍照辨識」。" = "Breng het volledige kenteken in beeld. Zoom in of gebruik herkenning via een foto.";
 "默認+滾動" = "Standaard + Rol";
 "Trip Date" = "Reisdatum";
-"Short completed stops are excluded from the timeline. Parking memory and its arrival timer remain immediate." = "Korte voltooide stops zijn uitgesloten van de tijdlijn. Parkeergeheugen en de aankomsttimer blijven onmiddellijk.";
+"Short completed stops are excluded from the timeline. Parking memory and its arrival timer remain immediate." = "Na vertrek blijven verblijven vanaf de ingestelde duur in de geschiedenis staan. Een lopend verblijf kan voorlopig verschijnen. Als het lang genoeg duurt, blijft de oorspronkelijke aankomsttijd gelden. De parkeertijd loopt apart vanaf aankomst.";
 "最多 8 個字元，空格亦計算在內。不提供 I、O、Q。" = "Maximaal 8 tekens, inclusief spaties. I, O en Q zijn niet beschikbaar.";
 "此對話已過期，或你已無法存取。" = "Dit gesprek is verlopen of niet meer toegankelijk.";
 "刪除帳號與資料" = "Account en gegevens verwijderen";
 "詳情" = "Details";
 "→ %@" = "→ %@";
-"樓層指數：%lld" = "Vloerindex: %lld";
+"樓層指數：%lld" = "Verdiepingsindex: %lld";
 "從你確認過的行程模式提供目的地提示。" = "Ontvang bestemmingssuggesties van reispatronen die u bevestigt.";
-"自訂車牌請手動輸入。辨識後仍需確認車牌。" = "Voer gepersonaliseerde platen handmatig in. U moet de plaat nog steeds bevestigen na herkenning.";
+"自訂車牌請手動輸入。辨識後仍需確認車牌。" = "Voer gepersonaliseerde kentekens handmatig in. U moet het kenteken nog steeds bevestigen na herkenning.";
 "%@咪錶" = "%@ · Parkeermeter";
 "光球效果" = "Orb-effecten";
 "連線失敗，請檢查區域網絡及防火牆" = "Verbinding mislukt. Controleer lokaal netwerk en firewall.";
 "對方：" = "Andere: ";
 "未能取得路線" = "Route niet beschikbaar";
-"Nearby consecutive visits can be joined across a short gap. Raw events remain available and changing these rules does not delete records or photos." = "Nabijvolgende bezoeken in de buurt kunnen worden samengevoegd over een korte kloof. Onbewerkte gebeurtenissen blijven beschikbaar en het wijzigen van deze regels verwijdert geen records of foto's.";
+"Nearby consecutive visits can be joined across a short gap. Raw events remain available and changing these rules does not delete records or photos." = "Vertrek je om 14:00 en keer je om 14:10 terug naar dezelfde plek, dan is de tussenpauze 10 minuten. Binnen de limiet kan de tijdlijn één bezoek tonen. Beide originele registraties blijven beschikbaar.";
 "資料來源與使用條款" = "Gegevensbronnen en voorwaarden";
 "等待行車" = "Wachten op rijden";
 "相對高度" = "Relatieve hoogte";
@@ -345,7 +345,7 @@
 "泊車計時" = "Parkeertimer";
 "橫向" = "Zijdelings";
 "拍照後自動識別車位號、樓層、區域代碼" = "Automatisch parkeernummer, verdieping en netnummer herkennen na foto";
-"光球" = "Bol";
+"光球" = "Lichtbollen";
 "識別方式：OCR (On-Device)" = "Methode: OCR (op apparaat)";
 "參考高度" = "Referentiehoogte";
 "隱藏時速數字" = "Verberg snelheidsnummer";
@@ -360,7 +360,7 @@
 "緊湊膠囊" = "Compacte capsule";
 "參數" = "Parameters";
 "%lld 個" = "%lld items";
-"即時辨識暫時不可用，請拍照辨識或手動輸入。" = "Live herkenning is tijdelijk niet beschikbaar. Maak een foto of voer de plaat handmatig in.";
+"即時辨識暫時不可用，請拍照辨識或手動輸入。" = "Live herkenning is tijdelijk niet beschikbaar. Maak een foto of voer het kenteken handmatig in.";
 "Speed" = "Snelheid";
 "Replay Read Failed" = "Kon de reisgeschiedenis niet lezen. Originele gegevens worden bewaard en de opname wordt gepauzeerd.";
 "在地圖上顯示" = "Toon op kaart";
@@ -374,7 +374,7 @@
 "Candidate Visit" = "Kandidaat Bezoek";
 "Recording Paused" = "Opname gepauzeerd";
 "電腦遙測已連線" = "PC-telemetrie aangesloten";
-"相機辨識未能啟動，請使用拍照辨識或手動輸入。" = "Live cameraherkenning kon niet starten. Gebruik fotoherkenning of voer de plaat handmatig in.";
+"相機辨識未能啟動，請使用拍照辨識或手動輸入。" = "Live cameraherkenning kon niet starten. Gebruik fotoherkenning of voer het kenteken handmatig in.";
 "原表未涵蓋此櫃位的落客區配對。" = "De meegeleverde tabel bevat geen ondubbelzinnige drop-off match voor deze gangpaden.";
 "ASSETTO CORSA · 電腦遙測" = "ASSETTO CORSA · PC-TELEMETRIE";
 "Trip End" = "Einde van de reis";
@@ -402,7 +402,7 @@
 "開始路線模擬" = "Start routesimulatie";
 "Replace Current Data" = "Huidige gegevens vervangen";
 "相機提醒" = "Camerawaarschuwingen";
-"自動切換（Toast）" = "Automatische schakelaar (Toast)";
+"自動切換（Toast）" = "Automatisch wisselen (melding)";
 "Share Car Card" = "Autokaart delen";
 "純速度" = "Alleen snelheid";
 "實時感測" = "Live detectie";
@@ -416,7 +416,7 @@
 "已學習！" = "Geleerd!";
 "搜尋半徑" = "Zoekradius";
 "附近停車場" = "Nabijgelegen Parkeerplaatsen";
-"樓層探測" = "Vloerdetectie";
+"樓層探測" = "Verdiepingsdetectie";
 "提醒服務尚未設定，請稍後再試。" = "De herinneringsservice is niet geconfigureerd. Probeer het later opnieuw.";
 "連接電腦" = "Verbinding maken met pc";
 "未識別樓層" = "Vloer niet geïdentificeerd";
@@ -427,7 +427,7 @@
 "圖片已複製到剪貼簿。\n請按動作按鈕執行「%@」快捷指令。" = "Afbeelding gekopieerd naar klembord.\nDruk op de actieknop om de snelkoppeling \"%@\" uit te voeren.";
 "可直接識別圖片" = "Beeldherkenning beschikbaar";
 "嗶嗶 + 限速及單位" = "Piepen + limiet en eenheid";
-"波段" = "Uitrusting";
+"波段" = "Versnelling";
 "≥ 85% 信心度" = "≥ 85% vertrouwen";
 "Journey" = "Reis";
 "車型及泊車限制以現場標誌為準" = "Controleer ter plaatse borden voor voertuig- en parkeerbeperkingen";
@@ -436,7 +436,7 @@
 "氣壓計只能量度高度變化。起點預設為地面；若已在停車場內開始探測，請選擇實際起點樓層。" = "De barometer meet hoogteveranderingen, niet absolute vloeren. De startvloer is standaard op grondniveau. Als de detectie op een parkeerplaats is gestart, selecteert u de daadwerkelijke startvloer.";
 "%lf, %lf" = "%lf, %lf";
 "合併保留每次停車的位置、時間及樓層，並沿用所選停車場的名稱與自訂範圍。" = "Samenvoegen behoudt de locatie, tijd en verdieping van elk bezoek. De naam van de geselecteerde parkeerplaats en de aangepaste grens blijven behouden.";
-"暫無動作" = "Geen huidige actie";
+"暫無動作" = "Geen actie gedetecteerd";
 "Performance Check" = "Prestatiecontrole";
 "加速" = "Versnellen";
 "停止模擬" = "Stop Simulatie";
@@ -453,7 +453,7 @@
 "平滑滾動" = "Gladde rol";
 "0" = "0";
 "選擇車位照片" = "Kies parkeerfoto";
-"只顯示附近且狀態有效的空置咪錶" = "Toont nabijgelegen lege meters met alleen huidige status";
+"只顯示附近且狀態有效的空置咪錶" = "Toont alleen vrije parkeerplekken met parkeermeter in de buurt met actuele bezettingsgegevens.";
 "已泊好" = "Geparkeerd";
 "記錄停車位置、樓層、時間、相片與停車場。" = "Onthoud waar je geparkeerd hebt, inclusief de vloer, tijd, foto's en parkeerplaats.";
 "未有任何停車點記錄" = "Geen parkeerpuntrecords";
@@ -463,8 +463,8 @@
 "6" = "6";
 "否，不是這裡" = "Nee, niet hier";
 "左右滑動切換照片，圖片抽離、層級處理、ease-in/out 動畫" = "Veeg naar links/rechts om van foto te wisselen; kaartextractie, gelaagdheid, gemakkelijk in-/uit-animatie";
-"泊車記憶按鈕" = "Park";
-"已開車（未離場）" = "Rijden (Niet vertrokken)";
+"泊車記憶按鈕" = "Parkeren";
+"已開車（未離場）" = "Aan het rijden (nog niet uitgereden)";
 "4. Liquid Glass + Pulse Only" = "4. Vloeibaar glas + alleen puls";
 "海拔變化" = "Hoogteverloop";
 "命名停車場" = "Naam parkeerplaats";
@@ -479,14 +479,14 @@
 "4. 「拷貝至剪貼簿」→ 選「圖像描述」結果" = "4. Kopieer de afbeeldingsbeschrijving naar het klembord";
 "Replace Current Data?" = "Huidige gegevens vervangen?";
 "歸納樓層" = "Faciliteit Vloeren";
-"Minimum Visit Length" = "Minimale bezoekduur";
-"時程" = "Tijdlijn";
+"Minimum Visit Length" = "Minimale duur voor een bezoek";
+"時程" = "Dagverloop";
 "一般車輛" = "Algemene voertuigen";
 "已保存" = "Opgeslagen";
 "LiveActivity.minute.short" = "Minuut";
 "Replay Storage Limits" = "Er worden hooguit 100 reizen en 60.000 monsters bewaard. Oudere voltooide reizen worden eerst verwijderd wanneer de opslaglimiet is bereikt.";
 "A" = "A";
-"先設定自己駕駛的車牌，亦可略過，直接幫其他車主發提醒。相同車牌可以多人綁定，所有綁定者共用提醒對話。" = "Stel de plaat in die u rijdt, of sla dit over om herinneringen naar andere bestuurders te sturen. Meerdere mensen kunnen hetzelfde bord koppelen en de herinneringsgesprekken delen.";
+"先設定自己駕駛的車牌，亦可略過，直接幫其他車主發提醒。相同車牌可以多人綁定，所有綁定者共用提醒對話。" = "Voeg het kenteken toe van het voertuig dat je bestuurt of sla dit over om anderen een melding te sturen. Personen met hetzelfde gekoppelde kenteken delen de meldingsgesprekken.";
 "Windows 電腦" = "Windows-pc";
 "香港慣例" = "Hong Kong Vloerstijl";
 "原有音效" = "Origineel";
@@ -502,14 +502,14 @@
 "純黑背景 + 金色點綴，時速超過 100 km/h 時金色變為橙紅色" = "Zwarte achtergrond met gouden accenten, verschuivend naar oranjerood boven 100 km/u.";
 "G" = "G";
 "根據過往習慣判斷" = "Gebaseerd op gewoonten uit het verleden";
-"相片辨識未完成，請重拍或手動輸入。" = "Fotoherkenning was onvolledig. Maak nog een foto of voer de plaat handmatig in.";
+"相片辨識未完成，請重拍或手動輸入。" = "Het kenteken is niet volledig herkend. Maak van dichterbij een nieuwe foto of voer het handmatig in.";
 "這次停另一樓層" = "Andere Verdieping Deze Keer";
 "Trip Replay" = "Ritten terugkijken";
-"Activate After" = "Activeren Na";
+"Activate After" = "Onthoud na één verblijf van";
 "嗶嗶 + 80" = "Piepjes + 80";
 "速度低於 20 km/h 時自動展開膠囊，不管有冇海拔變化。" = "Breid uit tot onder de 20 km/u, ongeacht de hoogte.";
 "完成" = "Gereed";
-"識別中..." = "Herkennen...";
+"識別中..." = "Bezig met herkennen...";
 "非開車到達" = "Aangekomen zonder te rijden";
 "Include Exact Location" = "Exacte locatie opnemen";
 "Record Foreground Trips" = "Record Voorgrond Trips";
@@ -518,7 +518,7 @@
 "離公司距離" = "Aan het werk";
 "重新載入" = "Opnieuw laden";
 "「我幫你墊錢入咗咪錶」只代表發送者的陳述，並非平台核實付款。所有咪錶操作由用戶在 App 外獨立完成。" = "\"Ik heb de meter voor u betaald\" is de verklaring van de afzender, geen betaling die is geverifieerd door het platform. Alle meterbewerkingen worden onafhankelijk buiten de app uitgevoerd.";
-"已有電郵帳戶？請先用電郵登入，再在設定連結 Apple，便可保留原有車牌與對話。" = "Heb je al een e-mailaccount? Meld u eerst aan met e-mail en koppel Apple vervolgens in Instellingen om uw borden en gesprekken te behouden.";
+"已有電郵帳戶？請先用電郵登入，再在設定連結 Apple，便可保留原有車牌與對話。" = "Heb je al een account met je e-mailadres? Meld je eerst daarmee aan en koppel daarna je Apple Account in Instellingen. Zo blijven je kentekens en gesprekken behouden.";
 "逗留與開車音效會成組切換。泊車時間提醒使用獨立通知音效。" = "Blijf en rijd geluiden wisselen als een paar. Parkeertijdherinneringen gebruiken een apart meldingsgeluid.";
 "移除頂點" = "Vertex verwijderen";
 "日落" = "Zonsondergang";
@@ -546,7 +546,7 @@
 "權限" = "Toestemming";
 "解除綁定" = "Ontkoppelen";
 "Stop Recording" = "Stoppen met opnemen";
-"未讀到完整車牌，請選下方候選結果，或拍照／手動輸入。" = "Er werd geen complete plaat gelezen. Kies hieronder een kandidaat, maak een foto of voer deze handmatig in.";
+"未讀到完整車牌，請選下方候選結果，或拍照／手動輸入。" = "Het kenteken is niet volledig herkend. Kies hieronder een resultaat, maak een foto of voer het handmatig in.";
 "舉報不當訊息" = "Ongepast bericht melden";
 "離場時間未記錄" = "Vertrektijd niet geregistreerd";
 "方案 B：窗口計算" = "Methode B: Vensterberekening";
@@ -557,13 +557,13 @@
 "收費時段暫無資料（%@）" = "Oplaaduren niet beschikbaar (%@)";
 "卡爾曼跳動" = "Kalman Jitter";
 "暫用預設時間，等待定位或日出日落資料" = "Standaard tijden; wachten op locatie of zon gegevens";
-"0 – 30,000 RPM" = "0 – 30.000 RPM";
+"0 – 30,000 RPM" = "0 – 30,000 RPM";
 "恢復自動圓形範圍" = "Automatische cirkel herstellen";
 "No saved destinations yet" = "Nog geen opgeslagen bestemmingen";
 "• 默認+滾動：GPS 每秒更新，數字平滑滾動過去" = "• Standaard + Roll: GPS-updates één keer per seconde; nummers rollen soepel";
-"每個帳號最多綁定 20 個車牌，請先解除不再使用的車牌。" = "Elk account kan tot 20 platen koppelen. Ontkoppel platen die je niet meer eerst gebruikt.";
+"每個帳號最多綁定 20 個車牌，請先解除不再使用的車牌。" = "Je kunt maximaal 20 kentekens per account koppelen. Ontkoppel eerst kentekens die je niet meer gebruikt.";
 "啟動音效 2" = "Lanceer Geluid 2";
-"樓層識別" = "Vloerdetectie";
+"樓層識別" = "Verdiepingsdetectie";
 "移至座標" = "Ga naar Coördinaten";
 "m" = "m";
 "專注模式" = "Focusmodus";
@@ -602,7 +602,7 @@
 "Long press on the map to select a location" = "Druk lang op de kaart om een locatie te selecteren";
 "關閉" = "Sluiten";
 "狀態更新 %@" = "Status bijgewerkt %@";
-"識別中" = "Herkennen";
+"識別中" = "Bezig met herkennen";
 "Close" = "Sluiten";
 "每次最長可購買 %d 分鐘" = "Tot %d min per betaling";
 "Color" = "Kleur";
@@ -659,9 +659,9 @@
 "最優路線按鈕" = "Route";
 "OCR 文字識別" = "OCR-tekstherkenning";
 "GPS · 等待電腦遙測" = "GPS · Wachten op pc-telemetrie";
-"掃描車牌" = "Scanplaat";
+"掃描車牌" = "Kenteken scannen";
 "資料署名" = "Gegevenstoeschrijving";
-"已找到候選車牌，撳下方按鈕確認。" = "Plaatkandidaten gevonden. Tik op een resultaat hieronder om te bevestigen.";
+"已找到候選車牌，撳下方按鈕確認。" = "Er zijn kentekens herkend. Tik hieronder op een resultaat om te bevestigen.";
 "%lld 樣本" = "%lld monsters";
 "Replay Save Failed" = "Kon de reis niet redden. Controleer de beschikbare opslag van het apparaat.";
 "識別出樓層時彈出確認視窗" = "Toon bevestigingspop-up wanneer vloer wordt gedetecteerd";
@@ -673,7 +673,7 @@
 "Visual Theme" = "Visueel thema";
 " 向下拉可重新整理；顯示最近 100 條未過期對話，建立後 7 日刪除。" = " Trek naar beneden om te vernieuwen. Toont de laatste 100 actieve gesprekken, verwijderd 7 dagen na creatie.";
 "只切走地圖渲染，靈動島同所有功能照常運作" = "Schakel alleen kaartweergave uit; Dynamic Island en alle functies werken normaal";
-"行車後降至 30 km/h 以下開始樓層探測；停穩 10 秒後詢問是否已泊好，未確認就繼續採樣，每隔 10 秒再問。只在前景採樣，離開時保留穩定停車估算。" = "Vloerdetectie begint onder de 30 km/u na het rijden. Na een stabiele stop van tien seconden vraagt het of je hebt geparkeerd; het bemonsteren gaat door en vraagt elke tien seconden opnieuw totdat het antwoord is. De bemonstering staat op de voorgrond en een stabiele parkeerschatting wordt opgeslagen wanneer u vertrekt.";
+"行車後降至 30 km/h 以下開始樓層探測；停穩 10 秒後詢問是否已泊好，未確認就繼續採樣，每隔 10 秒再問。只在前景採樣，離開時保留穩定停車估算。" = "Verdiepingsdetectie begint onder de 30 km/u na het rijden. Na een stabiele stop van tien seconden vraagt het of je hebt geparkeerd; het bemonsteren gaat door en vraagt elke tien seconden opnieuw totdat het antwoord is. De bemonstering staat op de voorgrond en een stabiele parkeerschatting wordt opgeslagen wanneer u vertrekt.";
 "Finish Trip" = "Reis afmaken";
 "切換地圖模式" = "Kaartmodus wisselen";
 "累積 2 點以上先會顯示曲線" = "Curve wordt weergegeven na 2+ gegevenspunten";
@@ -692,7 +692,7 @@
 "新音效" = "Nieuw";
 "%lld %@" = "%lld %@";
 "測速相機資料" = "Snelheidscameragegevens";
-"Maximum Gap" = "Maximale opening";
+"Maximum Gap" = "Maximale tijd tussen bezoeken";
 "黃色" = "Geel";
 "Apple 身分驗證未通過，請重新登入。" = "Apple identiteitsverificatie mislukt. Gelieve opnieuw in te loggen.";
 "G-force" = "G-force";
@@ -700,7 +700,7 @@
 "清除全部停車點數據" = "Alle parkeerpuntgegevens wissen";
 "請先登入，或重新登入。" = "Meld u aan of meld u opnieuw aan.";
 "所有綁定者共用此對話" = "Gedeeld door iedereen die aan dit bord is gekoppeld";
-"附近空置咪錶" = "Nabijgelegen lege meters";
+"附近空置咪錶" = "Vrije parkeerplekken in de buurt";
 "App Version" = "App-versie";
 "開啟提醒權限" = "Meldingsmachtiging inschakelen";
 "私隱" = "Privacy";
@@ -708,7 +708,7 @@
 "個空置咪錶位" = "Beschikbare meters";
 "確認修正" = "Correctie bevestigen";
 "GPS Waiting" = "GPS Wachten";
-"黑武士模式" = "Donkere Ridder";
+"黑武士模式" = "Zwarte ridder";
 "支援與條款" = "Ondersteuning & Voorwaarden";
 "使用條款" = "Gebruiksvoorwaarden";
 "跟隨系統語言" = "Systeemtaal";
@@ -747,7 +747,7 @@
 "掃牌、一撳，提醒車主" = "Scan, tik en herinner de bestuurder eraan";
 "預測目的地測試" = "Bestemming Voorspellingstest";
 "資料暫時不可用" = "Gegevens tijdelijk niet beschikbaar";
-"輸入內容不符合格式，請檢查車牌或訊息長度。" = "Het invoerformaat is ongeldig. Controleer de lengte van de plaat of het bericht.";
+"輸入內容不符合格式，請檢查車牌或訊息長度。" = "Het invoerformaat is ongeldig. Controleer de lengte van het kenteken of het bericht.";
 "Lot:" = "Kavel:";
 "暫未出發" = "Nog Niet Weg";
 "當日沒有到訪記錄" = "Geen bezoeken die dag";
@@ -766,7 +766,7 @@
 "觸發條件" = "Triggervoorwaarden";
 "→ 漸變中 %d%%" = "→ Mengen %d%%";
 "去到..." = "Gaan naar...";
-"新增我的車牌" = "Voeg mijn bord toe";
+"新增我的車牌" = "Mijn kenteken toevoegen";
 "輕型貨車" = "Licht goederenvoertuig";
 "聲線與下載" = "Stemmen en downloads";
 "%lld×" = "%lld×";
@@ -808,8 +808,8 @@
 "Today" = "Vandaag";
 "等待停留 10s" = "Wacht 10s om te stoppen";
 "拍照辨識" = "Herken van foto";
-"泊車互助：掃描車牌" = "Parkeergemeenschap: Scanplaat";
-"逗留記憶" = "Bezoek Geheugen";
+"泊車互助：掃描車牌" = "Parkeergemeenschap: Scankenteken";
+"逗留記憶" = "Bezoeknotitie";
 "你：" = "Jij: ";
 "地址群組" = "Adresgroep";
 "km/h" = "km/h";
@@ -826,11 +826,11 @@
 "層" = " Vloeren";
 "請先開啟 Apple Intelligence，或使用快捷指令。" = "Schakel eerst Apple Intelligence in of gebruik Snelkoppelingen.";
 "樣本不足，無法預測" = "Niet genoeg monsters om te voorspellen";
-"車牌：%@" = "Plaat: %@";
+"車牌：%@" = "Kenteken: %@";
 "落客區按櫃位配對提供；地圖標點按落客道路及區域排列估算，代表大約位置。請以現場標誌為準。" = "Afleverzones zijn afgestemd op incheckpaden. Kaartpinnen zijn geschatte posities langs de vertrekwegen; volg de borden op de luchthaven.";
 "油門" = "Gas verminderen";
 "道路參考限速" = "Verkeerssnelheidsreferentie";
-"車牌與提醒" = "Borden en herinneringen";
+"車牌與提醒" = "Kentekens en meldingen";
 "用於行程、泊車記憶與附近咪錶位。" = "Gebruikt voor reizen, parkeergeheugen en nabijgelegen meters.";
 "停車點數" = "Parkeerpunten";
 "輸入航班" = "Voer vluchtnummer in";
@@ -844,7 +844,7 @@
 "航司對照表尚未匯入，暫時無法提供落客建議。" = "De luchtvaartgids is nog niet toegevoegd. Afleverbegeleiding is niet beschikbaar.";
 "同位置的上落客區與地下停車場可分別設定歸納樓層；跨樓層停車場選擇所有樓層。" = "Voor overlappende aflevergebieden en ondergrondse parkeergarages stelt u de vloer van elke faciliteit in. Kies Alle verdiepingen voor een parkeerplaats met meerdere verdiepingen.";
 "封鎖" = "Blok";
-"確認車牌" = "Plaat bevestigen";
+"確認車牌" = "Kenteken bevestigen";
 "No Recorded Events" = "Geen opgenomen evenementen";
 "需要 iOS 27" = "Vereist iOS 27";
 "顯示泊車入場時間與已計時時長" = "Toont wanneer het parkeren begon en de verstreken tijd";
@@ -852,7 +852,7 @@
 "導航" = "De route aangeven";
 "🦍 Gorilla" = "🦍 Gorilla";
 "開啟入錶易" = "Open HKeMeter";
-"我的車牌（本機草稿）" = "Mijn platen (lokale tocht)";
+"我的車牌（本機草稿）" = "Mijn kentekens (lokale concepten)";
 "模擬速度" = "Gesimuleerde snelheid";
 "通知預覽" = "Meldingsvoorbeeld";
 "已學習地點" = "Geleerde plaatsen";
@@ -872,7 +872,7 @@
 "重置照片" = "Foto's opnieuw instellen";
 "App 會把圖片放剪貼簿 → 快捷指令讀取 → 結果回傳剪貼簿" = "De app kopieert een afbeelding → Snelkoppeling leest deze → resultaat retourneert via klembord";
 "Score %lld (%lld次)" = "Score %lld (%lld keer)";
-"同一車牌可以多人綁定，共同接收提醒。解除綁定後不能再查看該車牌過往收到的對話。" = "Meerdere mensen kunnen dezelfde plaat koppelen om samen herinneringen te ontvangen. Ontkoppelen verwijdert uw toegang tot de eerder ontvangen gesprekken.";
+"同一車牌可以多人綁定，共同接收提醒。解除綁定後不能再查看該車牌過往收到的對話。" = "Meerdere personen kunnen hetzelfde kenteken koppelen om samen meldingen te ontvangen. Na ontkoppeling kun je eerdere ontvangen gesprekken voor dat kenteken niet meer bekijken.";
 "Find My Car" = "Vind Mijn Auto";
 "6:00" = "6:00";
 "正在檢查遠端推送設定…" = "De configuratie van pushmeldingen controleren...";
@@ -911,10 +911,10 @@
 "清除所有到訪記錄" = "Alle bezoekrecords wissen";
 "只嗶嗶兩聲" = "Slechts twee piepjes";
 "一" = "Maandag";
-"地點樓層判定" = "Parkeervloermodus";
+"地點樓層判定" = "Verdiepingsbepaling";
 "RPM" = "RPM";
 "更新" = "Bijgewerkt";
-"請核對實際車牌，避免提醒錯人。" = "Controleer de eigenlijke plaat om te voorkomen dat u de verkeerde persoon herinnert.";
+"請核對實際車牌，避免提醒錯人。" = "Controleer de eigenlijke kenteken om te voorkomen dat u de verkeerde persoon herinnert.";
 "停留中" = "Gestopt";
 "24" = "24";
 "%lld/3" = "%lld/3";
@@ -969,10 +969,10 @@
 "模糊光暈：時速數字底下嘅模糊發光層。\n陀螺儀動畫：傾斜手機或加速時數字會跟隨擺動。\n隱藏時速數字：連 km/h 單位一齊隱藏，其他顯示照舊。" = "Gloed: zacht licht achter de snelheid.\nBeweging: snelheidsverschuivingen met helling of versnelling.\nVerberg snelheid: verbergt ook km/u; andere informatie blijft zichtbaar.";
 "目的地：" = "Naar: ";
 "地點目錄" = "Plaatsen";
-"%lld km/h" = "%lld km/u";
+"%lld km/h" = "%lld km/h";
 "驗證電郵暫時無法寄出，請稍後再試。" = "De verificatie-e-mail kon niet worden verzonden. Probeer het later opnieuw.";
 "地面為 G 樓，上方為 1 樓、2 樓。" = "Grondniveau is G; niveaus erboven zijn 1, 2, en ga zo maar door.";
-"已綁定車牌" = "Gekoppelde platen";
+"已綁定車牌" = "Gekoppelde kentekens";
 "從你的慣常路線提供合時提示。" = "Tijdige suggesties op basis van uw bekende routes.";
 "私隱政策" = "Privacybeleid";
 "交通相機、道路限速及咪錶資料由香港特別行政區政府運輸署提供，經 DATA.GOV.HK 發布。相關資料的知識產權屬香港特別行政區政府及有關資料提供者所有。" = "Verkeerscamera, snelheidslimiet op de weg en parkeergegevens worden verstrekt door de Transportafdeling van de Hong Kong SAR-regering via DATA.GOV.HK. De intellectuele eigendomsrechten op de gegevens behoren toe aan de overheid en de relevante gegevensverstrekkers.";
@@ -988,7 +988,7 @@
 "泊得更從容" = "Parkeer met vertrouwen";
 "%@ · %@" = "%@ · %@";
 "樓層" = "Verdieping";
-"Merge Consecutive Visits" = "Opeenvolgende bezoeken samenvoegen";
+"Merge Consecutive Visits" = "Voeg snelle terugkeer samen";
 "Apple 登入服務暫未就緒，請更新 Windows 後端並設定 Apple 登入金鑰。" = "Apple aanmelding is nog niet klaar. Werk de Windows-backend bij en configureer de Apple-aanmeldingssleutel.";
 "VLM 車位識別" = "VLM Spotherkenning";
 "已持續" = "Lopend voor";
@@ -1026,14 +1026,14 @@
 "到訪記錄測試" = "Bezoek Records Test";
 "地圖" = "Kaart";
 "已關閉，請到系統設定開啟" = "Uitgeschakeld. Inschakelen in systeeminstellingen.";
-"向上拖動展開，繼續拖動切換到樓層探測" = "Veeg omhoog om uit te klappen; veeg opnieuw voor vloerdetectie";
-"行車後降至 20 km/h 以下開始樓層探測；停穩 10 秒後詢問是否已泊好，未確認就繼續採樣，每隔 10 秒再問。只在前景採樣。" = "Vloerdetectie begint wanneer het rijden onder de 20 km/u vertraagt. Na 10 seconden gestopt te zijn met een stabiele hoogte, wordt u gevraagd of u hebt geparkeerd. De bemonstering gaat door totdat u bevestigt, met elke 10 seconden een nieuwe prompt. Alleen op de voorgrond.";
+"向上拖動展開，繼續拖動切換到樓層探測" = "Veeg omhoog om uit te klappen; veeg opnieuw voor verdiepingsdetectie";
+"行車後降至 20 km/h 以下開始樓層探測；停穩 10 秒後詢問是否已泊好，未確認就繼續採樣，每隔 10 秒再問。只在前景採樣。" = "Verdiepingsdetectie begint wanneer het rijden onder de 20 km/u vertraagt. Na 10 seconden gestopt te zijn met een stabiele hoogte, wordt u gevraagd of u hebt geparkeerd. De bemonstering gaat door totdat u bevestigt, met elke 10 seconden een nieuwe prompt. Alleen op de voorgrond.";
 "%lld%%" = "%lld%%";
 "已鎖定樓層" = "Vloer vergrendeld";
 "預測修正" = "Voorspellingsaanpassing";
 "目標時速" = "Doelsnelheid";
 "暫時沒有訊息" = "Nog geen berichten";
-"Gorilla 泊車記憶" = "Gorilla Parkeergeheugen";
+"Gorilla 泊車記憶" = "Gorilla · Parkeerplek onthouden";
 "未命名停車場" = "Naamloze parkeerplaats";
 "等待開車" = "Wachten op rijden";
 "評分" = "Score";
@@ -1047,16 +1047,16 @@
 "App 開啟並偵測到開車時，約提前 8 秒車程提醒前方固定相機（距離約 30–300 米）。音效遵從 iPhone 靜音設定。" = "Terwijl de app is geopend en het rijden wordt gedetecteerd, worden vaste camera's verderop aangekondigd op ongeveer 8 seconden afstand (ongeveer 30-300 meter). Waarschuwingen respecteren de stille modus.";
 "更新於 %@" = "Bijgewerkt %@";
 "等待進入停留中（連續靜止 10 秒）" = "Wachten op stationaire status (nog 10 seconden)";
-"前往咪錶位" = "Ga naar meter";
+"前往咪錶位" = "Naar parkeerplek";
 "未泊車" = "Niet geparkeerd";
 "交通相機標點及接近提醒" = "Cameramarkeringen en naderingswaarschuwingen";
-"車牌與提醒設定" = "Plaat- en herinneringsinstellingen";
+"車牌與提醒設定" = "Instellingen voor kentekens en meldingen";
 "正在使用 Apple Intelligence 識別..." = "Herkennen met Apple Intelligence...";
 "例如 A12" = "Bijv. A12";
 "我駕駛的車型" = "Mijn voertuigtype";
 "重新驗證登入" = "Verifieer opnieuw inloggen";
 "範圍與速度模擬" = "Bereik- en snelheidssimulatie";
-"LLM 處理中..." = "LLM Verwerking...";
+"LLM 處理中..." = "Verwerken met LLM...";
 "電腦遊戲" = "PC-spel";
 "每日 07:00–19:00" = "Dagelijks 07:00–19:00";
 "短暫停頓" = "Korte stop";
@@ -1066,7 +1066,7 @@
 "rotate 關" = "Afdraaien";
 "我的位置" = "Mijn locatie";
 "地圖詳情" = "Kaartdetails";
-"Deactivate After" = "Deactiveer Na";
+"Deactivate After" = "Herkenning vervalt zonder bezoek na";
 "標準" = "Standaard";
 "照片溶解伴隨高斯模糊，化為煙霧散去" = "Foto lost op met Gaussiaanse vervaging, vervagend als rook";
 "地圖、時速與目的地預測會隨行程更新，重要資訊逐層浮現。" = "Uw kaart-, snelheids- en bestemmingsvoorspellingen worden bijgewerkt terwijl u reist, waardoor op het juiste moment wordt onthuld wat belangrijk is.";
@@ -1075,11 +1075,11 @@
 "在適當時機提示目的地、咪錶與泊車狀態。" = "Ontvang tijdige bestemmings-, meter- en parkeerstatuswaarschuwingen.";
 "泊車功能" = "Parkeerfuncties";
 "Apple 聲線下載說明" = "Apple Voice Download Gids";
-"Match Rule" = "Wedstrijdregel";
+"Match Rule" = "Plekken herkennen";
 "起點 %@" = "Start %@";
 "光球效果總開關" = "Master Orb Omschakelen";
 "咪錶狀態刷新時間" = "Meterstatus verversingsinterval";
-"登入後會先檢查此車牌是否有人接收提醒。" = "Na het inloggen zullen we eerst controleren of deze plaat herinneringen kan ontvangen.";
+"登入後會先檢查此車牌是否有人接收提醒。" = "Na het inloggen zullen we eerst controleren of dit kenteken herinneringen kan ontvangen.";
 "score" = "Score";
 "語言" = "Taal";
 "把地圖、時速、目的地和路線放在同一個駕駛畫面。" = "Bekijk uw kaart, snelheid, bestemming en route in één rijweergave.";
@@ -1094,7 +1094,7 @@
 "定位服務" = "Locatiediensten";
 "位置資料未能更新：%@" = "Kan locaties niet bijwerken: %@";
 "停車場已被刪除" = "Parkeerplaats verwijderd";
-"行車後降至 20 km/h 以下開始樓層探測；停穩 10 秒且高度穩定後停止採樣。只在前景採樣。" = "Vloerdetectie begint wanneer het rijden onder de 20 km/u vertraagt. De bemonstering eindigt na 10 seconden gestopt met stabiele hoogte. Alleen op de voorgrond.";
+"行車後降至 20 km/h 以下開始樓層探測；停穩 10 秒且高度穩定後停止採樣。只在前景採樣。" = "Verdiepingsdetectie begint wanneer het rijden onder de 20 km/u vertraagt. De bemonstering eindigt na 10 seconden gestopt met stabiele hoogte. Alleen op de voorgrond.";
 "時速模糊光暈" = "Snelheid Gloed";
 "最優路線" = "Optimale route";
 "玻璃樣式" = "Glas";
@@ -1114,7 +1114,7 @@
 "收費暫無資料" = "Kosten niet beschikbaar";
 "請選擇目的地" = "Selecteer Bestemming";
 "二" = "Dinsdag";
-"學習地點" = "Geleerde plaatsen";
+"學習地點" = "Geleerde locaties";
 "00:05:23" = "00:05:23";
 "按聲線旁的下載圖標取得增強或優質版本，無需開啟 VoiceOver。App 不會自動下載聲線。" = "Tik op het downloadpictogram naast een stem voor verbeterde of premium kwaliteit. U hoeft VoiceOver niet in te schakelen. De app downloadt niet automatisch stemmen.";
 "樓層指數：" = "Vloerindex: ";
@@ -1131,7 +1131,7 @@
 "五" = "Vrijdag";
 "地圖追蹤" = "Kaart volgen";
 "命中%lld 確認%lld 否認%lld" = "Komt overeen met %lld · Bevestigd %lld · Gedegeerd %lld";
-"Active Places" = "Actieve plaatsen";
+"Active Places" = "Herkende plek";
 "本 App 不提供咪錶付款或代繳。墊款、還錢與酬謝屬雙方自願私人安排，平台不介入金錢糾紛。" = "Deze app biedt geen meterbetalingen of betalingen namens u. Voorschotten, terugbetalingen en fooien zijn vrijwillige privéregelingen. Het platform behandelt geen financiële geschillen.";
 "Delete" = "Verwijderen";
 "步行中" = "Aan het lopen";
@@ -1140,7 +1140,7 @@
 "保留泊車偵測同靈動島狀態；切走地圖渲染、資訊彈出、ETA／路線網絡請求" = "Parkeerdetectie en Dynamic Island behouden; kaartweergave, info-pop-ups, ETA/routeverzoeken uitschakelen";
 "Delete All Trips?" = "Alle reizen verwijderen?";
 "重新檢查接收狀態" = "Controleer opnieuw de geschiktheid voor levering";
-"新增車牌" = "Plaat toevoegen";
+"新增車牌" = "Kenteken toevoegen";
 "傍晚" = "Avond";
 "未識別出可確認的車位資料" = "Geen bevestigde parkeergegevens herkend";
 "Recorded Journey" = "Opgenomen reis";
@@ -1156,7 +1156,7 @@
 "單站目的地" = "Enkele bestemming";
 "Save" = "Opslaan";
 "Export Diagnostics" = "Diagnostiek exporteren";
-"進行中" = "In uitvoering";
+"進行中" = "Bezig";
 "開啟 iPhone 設定" = "iPhone-instellingen openen";
 "修改交通方式" = "Reismodus wijzigen";
 "1 year" = "1 jaar";
@@ -1167,7 +1167,7 @@
 "G值" = "G-kracht";
 "最優路線顏色" = "Routekleur";
 "合併" = "Fuseren";
-"服務尚未設定：目前可掃牌及預覽訊息，未能查詢或發送提醒。" = "De service is niet geconfigureerd. U kunt platen scannen en berichten bekijken, maar u kunt de ontvangers nog niet opzoeken of herinneringen verzenden.";
+"服務尚未設定：目前可掃牌及預覽訊息，未能查詢或發送提醒。" = "De service is niet geconfigureerd. U kunt kentekens scannen en berichten bekijken, maar u kunt de ontvangers nog niet opzoeken of herinneringen verzenden.";
 "3. Liquid Glass + Rotate Only" = "3. Vloeibaar Glas + Alleen Draaien";
 "日出日落" = "Zonsopkomst en zonsondergang";
 "連線設定" = "Verbindingsinstellingen";
@@ -1197,7 +1197,7 @@
 "同街延伸上限" = "Verlengingslimiet voor dezelfde straat";
 "力度變化較急促" = "Abrupte veranderingen van kracht";
 "靜止 → 60" = "Gestopt → 60";
-"Floors" = "Vloeren";
+"Floors" = "Verdiepingen";
 "總覽" = "Overzicht";
 "揸車到達嘅記錄點會聚合成停車場。同一個地點如果你又揸車去過又行路去過，兩種記錄會歸入同一個停車場（顯示做「N 停車點 · M 逗留點」）。改名會同步到地圖標點、學習地點同搜尋選單。" = "Aankomsten met de auto zijn gegroepeerd in parkeerplaatsen. Rijden en wandelen bezoeken naar dezelfde plaats zijn gegroepeerd. Hernoemen werkt ook kaartpinnen, geleerde plaatsen en zoeken bij.";
 "重新寄出驗證碼" = "Verificatiecode opnieuw verzenden";
@@ -1208,7 +1208,7 @@
 "逗留中" = "Ter plaatse";
 "停車流程測試" = "Parkeerstroomtest";
 "相同地點不同樓層" = "Meerdere verdiepingen per plaats";
-"相片辨識完成，請揀選並核對車牌。" = "Fotoherkenning is voltooid. Kies en bevestig de plaat.";
+"相片辨識完成，請揀選並核對車牌。" = "Fotoherkenning is voltooid. Kies en bevestig het kenteken.";
 "Show Less" = "Laat minder zien";
 "嗶嗶 + Speed limit is 80 kilometers per hour" = "Piepjes + Snelheidslimiet is 80 kilometer per uur";
 "拖動模擬高度" = "Sleep om hoogte te simuleren";
@@ -1226,9 +1226,9 @@
 "騎車中" = "Aan het fietsen";
 "Tap Haptics" = "Touch Feedback";
 "記憶已退出" = "Geheugen beëindigd";
-"Normal Mode" = "Orbs";
+"Normal Mode" = "Lichtbollen";
 "Default" = "In gebreke blijven";
-"只為帳號驗證使用電郵。無需綁定車牌亦可發提醒。請勿與他人分享驗證碼。" = "Uw e-mailadres wordt alleen gebruikt voor accountverificatie. U kunt herinneringen verzenden zonder een plaat te koppelen. Deel nooit uw verificatiecode.";
+"只為帳號驗證使用電郵。無需綁定車牌亦可發提醒。請勿與他人分享驗證碼。" = "Uw e-mailadres wordt alleen gebruikt voor accountverificatie. U kunt herinneringen verzenden zonder een kenteken te koppelen. Deel nooit uw verificatiecode.";
 "回覆已發送。" = "Antwoord verzonden.";
 "每日 08:00–21:00" = "Dagelijks 08:00-21:00";
 "Driving Events" = "Rijevenementen";
@@ -1303,11 +1303,11 @@
 "已泊車秒數: %lld" = "Geparkeerde seconden: %lld";
 "泊位類型" = "Ruimtetype";
 "更改航班" = "Vlucht wijzigen";
-"刪除帳號、車牌綁定及訊息？此操作無法復原。" = "Uw account, gekoppelde platen en berichten verwijderen? Dit kan niet ongedaan worden gemaakt.";
+"刪除帳號、車牌綁定及訊息？此操作無法復原。" = "Uw account, gekoppelde kentekens en berichten verwijderen? Dit kan niet ongedaan worden gemaakt.";
 "登出" = "Uitmelden";
 "為保護帳戶，請先重新驗證電郵登入，再連結 Apple。" = "Om uw account te beschermen, moet u uw e-mailaanmelding opnieuw verifiëren voordat u Apple koppelt.";
 "傾斜" = "Kantelen";
-"New Places" = "Nieuwe plaatsen";
+"New Places" = "Niet-herkende plek";
 "星期一至六 08:00–24:00（公眾假期除外）" = "Ma-za 08:00–24:00 (behalve op feestdagen)";
 "Apple 帳戶" = "Apple-account";
 "未連線" = "Los";
@@ -1335,7 +1335,7 @@
 "30 → 0" = "30 → 0";
 "輕度" = "Licht";
 "星期一至五 17:30–24:00；星期六 08:00–24:00；星期日及公眾假期 10:00–24:00" = "Ma-vr 17:30–24:00; Za 08:00–24:00; Zo/vakanties 10:00–24:00";
-"車牌號碼" = "Voertuigregistratie";
+"車牌號碼" = "Kenteken";
 "對話於建立後 7 日到期，回覆不會延長期限；不在手機永久儲存對話。車牌只用於泊車提醒，不作出售用途。" = "Gesprekken vervallen 7 dagen na creatie; antwoorden verlengen deze periode niet. Gesprekken worden niet permanent op uw telefoon opgeslagen. Platen worden alleen gebruikt voor parkeerherinneringen en worden niet verkocht.";
 "我的位置地址" = "Mijn Adres";
 "Home" = "Start";
@@ -1380,7 +1380,58 @@
 "高度差" = "Hoogteverschil";
 "不適用所選車型" = "Ongeschikt voor geselecteerd voertuig";
 "最近到訪歷史（用於2-gram/3-gram連續站預測）" = "Recente bezoeken (gebruikt voor 2-gram/3-gram opeenvolgende stopvoorspellingen)";
-"模糊光暈：時速數字底下嘅模糊發光層。\n陀螺儀動畫：傾斜手機或加速時數字會跟隨擺動。\n隱藏時速數字：連單位一齊隱藏，其他顯示照舊。" = "Gloed: zacht licht achter de snelheid.\nBeweging: snelheidsverschuivingen met helling of versnelling.\nVerberg snelheid: verbergt ook het apparaat; andere informatie blijft zichtbaar.";
+"模糊光暈：時速數字底下嘅模糊發光層。\n隱藏時速數字：連單位一齊隱藏，其他顯示照舊。" = "Gloed: zacht licht achter de snelheid.\nVerberg snelheid: verbergt ook het apparaat; andere informatie blijft zichtbaar.";
 "識別方式：VLM (Cloud)" = "Methode: VLM (Cloud)";
-"最佳" = "Beste rode";
+"最佳" = "Beste ronde";
 "整體平順" = "Over het algemeen soepel";
+
+/* LPG filling station map */
+"石油氣加氣站" = "LPG-tankstations";
+"專用加氣站" = "Speciaal LPG-tankstation";
+"複製名稱" = "Naam kopiëren";
+"名稱已複製" = "Naam gekopieerd";
+"加氣站維修中" = "In onderhoud";
+"加氣站興建中" = "In aanbouw";
+"加氣站覆檢中" = "Herkeuring loopt";
+"只供機場禁區車輛使用" = "Alleen voertuigen in het beveiligde luchthavengebied";
+"機電工程署加氣站資料" = "LPG-stationsgegevens van EMSD";
+
+"F Mode" = "F Mode";
+
+"動畫樣式" = "Animatiestijl";
+"展開動畫" = "Uitvouwen";
+"漸開" = "Klassieke overgang";
+"粒子光" = "Deeltjeslicht";
+
+/* Travel recording settings */
+"Live Activities" = "Live activiteiten";
+"Show your current driving or parking status on the Lock Screen and Dynamic Island." = "Toont je rij- of parkeerstatus op het toegangsscherm en in het Dynamic Island.";
+"Background Recording" = "Registratie op de achtergrond";
+"Record location, visits, movement and parking floor changes while the app is in the background. When off, automatic recording resumes when you reopen the app." = "Registreert locatie, bezoeken, beweging en wisselingen van parkeerverdieping terwijl de app op de achtergrond actief is. Als dit uitstaat, gaat de automatische registratie verder wanneer je de app weer opent.";
+
+// Destination prediction settings
+"Trips by weekday" = "Ritten per weekdag";
+"Learned trips" = "Geleerde ritten";
+"All days" = "Alle dagen";
+"Frequent routes" = "Veelgereden routes";
+"Occasional routes" = "Incidentele routes";
+"No learned routes" = "Geen geleerde routes";
+"Routes appear here as the app learns from your drives." = "Hier verschijnen routes die de app leert van je ritten.";
+"There are no learned trips on this weekday." = "Er zijn geen geleerde ritten voor deze weekdag.";
+"How predictions work" = "Hoe voorspellingen werken";
+"Confidence compares destinations for the same origin, weekday and time period." = "De betrouwbaarheid vergelijkt bestemmingen bij dezelfde vertrekplaats, weekdag en tijdsperiode.";
+"Automatic destination selection" = "Automatische bestemmingskeuze";
+"其他目的地" = "Andere bestemmingen";
+"之後可能去：" = "Mogelijke volgende stop: ";
+"When several routes are likely, the app asks you to choose." = "Als meerdere routes waarschijnlijk zijn, vraagt de app je om te kiezen.";
+
+"香港天文台氣溫" = "Temperatuur van het Hong Kong Observatory";
+
+"F Mode 顯示香港天文台觀測站的氣溫，附 HKO 來源標記；資料過期或無法取得時顯示破折號。" = "F Mode toont de temperatuur van het meetstation van het Hong Kong Observatory, met de bronvermelding HKO. Bij ontbrekende of verouderde gegevens verschijnt een streepje.";
+
+// Manual trip recording
+"Trip Recording" = "Ritten opnemen";
+"Trip Recording Master Notice" = "Standaard uit. Schakel in om ritten op het beginscherm te tonen. Uitschakelen stopt de opname en bewaart opgeslagen ritten.";
+"Record This Session" = "Opname starten";
+"Waiting to Record Trip" = "Wachten op vertrek";
+"Replay Session Notice" = "Start handmatig telkens wanneer je de app opent. Op de achtergrond stopt de opname. Start opnieuw wanneer je terugkomt. Achtergrondregistratie van bezoeken stel je apart in.";

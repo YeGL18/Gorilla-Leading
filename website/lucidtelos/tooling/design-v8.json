@@ -1,0 +1,173 @@
+{
+  "version": "v17-balanced-wordmark-spacing",
+  "published": false,
+  "concept": "Black Gorilla product page, tinted frosted cards and varied feature-diagram palettes; user-approved photograph remains in parking detail.",
+  "stack": "Retain buildless HTML/CSS/vanilla JS; local GSAP 3.15.1. React Bits spotlight interaction adapted to the existing stack.",
+  "sources": [
+    {
+      "name": "Emil Design Engineering",
+      "url": "https://github.com/emilkowalski/skills/tree/main/skills/emil-design-eng",
+      "used": [
+        "Purposeful motion",
+        "Fast press feedback",
+        "Keyboard actions stay instant",
+        "Reduced motion"
+      ]
+    },
+    {
+      "name": "Landing Page Design",
+      "url": "https://github.com/elayadesign/ai-design-skills/tree/main/skills/landing-page-design",
+      "used": [
+        "One TestFlight conversion",
+        "Named type scale",
+        "Outcome-led feature presentation",
+        "FAQ and support links"
+      ]
+    },
+    {
+      "name": "GSAP skills",
+      "url": "https://github.com/greensock/gsap-skills/tree/aed9cfd3277740755f6bfc1155c7aa645403b760/skills",
+      "used": [
+        "matchMedia",
+        "ScrollTrigger",
+        "Transform/opacity only",
+        "quickTo spotlight"
+      ]
+    },
+    {
+      "name": "React Bits SpotlightCard",
+      "url": "https://github.com/DavidHDev/react-bits/tree/4dc7b5b7772e1217c8fb8d2a7aa074302180e5b4/src/content/Components/SpotlightCard",
+      "used": [
+        "Localized pointer spotlight concept",
+        "Coherent tactile surfaces"
+      ]
+    },
+    {
+      "name": "taste-skill",
+      "url": "https://github.com/Leonxlnx/taste-skill/blob/12af471f627f866411b4bd785b19646d3672784c/skills/taste-skill/SKILL.md",
+      "used": [
+        "Subject-owned brand image",
+        "One live product interaction",
+        "Distinct section compositions",
+        "Real-browser critique at multiple widths"
+      ]
+    }
+  ],
+  "precedence": [
+    "Apple direction and product material override taste-skill glass/shadow prohibitions.",
+    "No framework migration.",
+    "Browser checks use the available CUA browser rather than a separate CDP inspector.",
+    "No invented customer evidence, prices or testimonials.",
+    "Latest user request sets the product page background to pure black, retaining colourful diagrams and translucent frosted cards."
+  ],
+  "pageOutline": [
+    "Outcome + TestFlight",
+    "12 pictorial feature overview",
+    "Parking / driving / replay detail panels with approved parking photograph",
+    "Benefit statement",
+    "Expanded feature details",
+    "Installation steps, FAQ and closing TestFlight action"
+  ],
+  "heroCopy": {
+    "headline": "每一程，都記得。",
+    "subheadline": "泊車記憶、行車資訊、行程回看。一個 Gorilla，陪你由出發到泊低。",
+    "cta": "加入 iOS 測試",
+    "proof": "iOS · 透過 TestFlight 安裝"
+  },
+  "benefits": [
+    "記低泊車位置及細節",
+    "睇清即時行車資訊",
+    "回看已記錄嘅行程"
+  ],
+  "howItWorks": [
+    "加入 TestFlight",
+    "揀需要嘅授權",
+    "開始記低一程"
+  ],
+  "seo": {
+    "review": "local-only; not published",
+    "production": "index evergreen product page; keep standalone and compatibility canonicals"
+  },
+  "layout": "Centered hero, illustrated feature overview, interactive detail panels, feature chapters and practical FAQ.",
+  "demoData": {
+    "parking": "圓方停車場 / 12:40 / B2 / A18, labelled demonstration",
+    "replay": "中環 → 北角 / 4.29 km / 06:44, based on supplied demonstration UI"
+  },
+  "image": {
+    "tool": "built-in image_gen",
+    "source": "assets/gorilla-sculpture-v8.png",
+    "role": "Brand sculpture, not an app screen",
+    "prompt": "Use case: product-mockup. Asset type: a premium brand sculpture for Gorilla Leading, an iPhone driving and parking companion website. Create ONE polished full-body white gorilla sculpture, shown in a calm natural knuckle-walking pose, oriented slightly toward the viewer's right, complete silhouette and all four contact limbs visible. It must look like a beautiful physical object photographed for a refined hardware launch: pearl-white satin ceramic with delicate brushed-aluminium accents, soft sculpted planes, realistic studio reflections, very subtle mint-teal rim light from behind. The gorilla has a strong broad torso, long powerful arms, a small calm dark face, and anatomically plausible proportions; friendly, composed, never aggressive. Minimal and grown-up, not a toy or game character, not fluffy realistic fur. Eye-level product photography, 80mm lens, generous transparent padding all around, isolated with transparent background. A very soft contact shadow only. No UI, phone, screen, text, lettering, logo, map, card, perspective plane, pedestal, scenery, accessory or extra object. Wide landscape composition, gorilla occupies about 75% of image width. The sculpture is a standalone brand image, not an app screenshot.",
+    "status": "rejected; removed from active website and preview builds",
+    "active": false
+  },
+  "validation": {
+    "builds": "standalone and compatibility builds pass",
+    "routes": "eight canonical/OG pairs, support/asset links and contact email checked",
+    "interactive": "20 language changes passed DOM integration checks; actual GSAP engine verified driving 0→64→0, replay endpoints, interruption reset, reduced motion and visibility-gated word sheen.",
+    "responsive": "Current CSS stacks panels below 760px. Previous desktop parking capture retained; no new responsive browser render performed.",
+    "preservation": "v7 default CSS/home card and current publication roots retained; Pocket Printworks article byte-identical in staged studio",
+    "limits": "No new browser screenshots or downloads, per user instruction. Support/legal articles remain Traditional Chinese with explicit lang attributes.",
+    "publication": "v14 is local review only",
+    "wordmark_visual": "Local SVG spacing proof in preview/sheen-v16/spacing.png; all adjacent bundled-font glyph bounds have positive gaps. No new browser screenshot."
+  },
+  "style_samples": "preview/styles-v9/manifest.json",
+  "next_step": "Review the current full local v14 product preview; production outputs remain unchanged.",
+  "approved_parking_image": {
+    "source": "preview/styles-v9/B-r5.png",
+    "placement": "#scene-park .scene-visual",
+    "caption": "功能場景示意 · 入場 12:40 · P1 區 · B2 層 · A18 車位",
+    "variants": [
+      "assets/parking-memory-scene-v9-960.webp",
+      "assets/parking-memory-scene-v9-1536.webp"
+    ],
+    "layout": "Compact right column beside copy, shared by all three tabs."
+  },
+  "overview_revision": {
+    "source": [
+      "overview-art-v10.mjs",
+      "overview-v10.css"
+    ],
+    "notes": "tooling/overview-design-v10.md",
+    "diagrams": 12,
+    "copy_character_reduction_percent": 48,
+    "preview": "preview/gorilla-v14.html?lang=yue",
+    "asset_contact_sheet": "preview/overview-v10/diagrams.png",
+    "qa": "preview/scenes-v14-qa.json",
+    "car": "Narrower top-down car, raised 14 SVG units to clear the parking boundary."
+  },
+  "palette_revision": {
+    "page": "#000000",
+    "cards": "translucent with restrained individual tints",
+    "diagrams": "12 individual palettes from overview-art-v10.mjs",
+    "night_panel": "#101d35"
+  },
+  "languages": {
+    "count": 20,
+    "entries_per_locale": 130,
+    "reference": "https://lucidtelos.com/",
+    "verified": "2026-11-05",
+    "menu": "same order and native names",
+    "storage_key": "lt-lang",
+    "source": "locales-v14/"
+  },
+  "motion": {
+    "driving": "3.6 seconds, 0→64→0, power2.inOut",
+    "replay": "3.6 seconds, SVG route and timeline, power2.inOut",
+    "sheen": "Single full-word SVG mask, same inherited website font; one moving gradient with feathered transparent ends; peak composite opacity .266; 650ms opacity fades; existing 5-second sweep and pause cadence.",
+    "reduced_motion": true,
+    "offscreen_sheen_pause": true,
+    "wordmark_source": [
+      "assets/gorilla-wordmark-v15.svg",
+      "wordmark-v15.mjs",
+      "tooling/make-wordmark-v15.py"
+    ],
+    "wordmark_tracking": {
+      "old_em": 0.01,
+      "new_em": -0.02,
+      "font_size": "unchanged",
+      "minimum_glyph_gap_at_128px": 6.4,
+      "width_reduction_percent": 5.6
+    }
+  }
+}

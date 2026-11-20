@@ -7,7 +7,7 @@ meter_source = File.read("#{repo}/GorillaTranslate/Views/ParkingMeterViews.swift
 meter_layers = meter_source[meter_source.index('extension MeterDisplayState')...meter_source.index('struct MeterSettingsSection:')]
 content_source = File.read("#{repo}/GorillaTranslate/ContentView.swift")
 edit_control = content_source[content_source.index('struct ParkingPointEditControl:')...content_source.index('struct AddressCapsuleDragGeometry {')]
-gps_badge = content_source[content_source.index('    private var gpsStatusBadge:')...content_source.index('    private func enterMarkerOverview(')]
+gps_badge = content_source[content_source.index('    private var gpsStatusBadge:')...content_source.index('    private func startAirportDropOffRoute(')]
 File.write("#{root}/Fixture.swift", <<~SWIFT)
   import SwiftUI
   import MapKit
@@ -31,10 +31,12 @@ File.write("#{root}/Fixture.swift", <<~SWIFT)
   }
   final class GPSFixtureLocation: ObservableObject { @Published var gpsQuality = 0 }
   struct GPSCarouselFixture: View {
+    @Environment(\\.scenePhase) var scenePhase
     @StateObject var locationManager = GPSFixtureLocation()
     @ObservedObject var markerOverview = MapMarkerOverviewState.shared
     @State var gpsGlowPhase: CGFloat = 0
     @State var gpsShowsMapDetails = false
+    @State var gpsDetailsPinned = false
     @State var showingMarkerOverviewChoices = false
     var hkDetailMode: Bool { markerOverview.mode != .nearby }
     var gpsColor: Color { .green }
@@ -46,6 +48,7 @@ File.write("#{root}/Fixture.swift", <<~SWIFT)
       }
     }
     func enterMarkerOverview(_ mode: MapMarkerOverviewMode) { markerOverview.mode = mode }
+    func dismissLPGStation() { markerOverview.selectedLPGStation = nil }
     #{gps_badge}
   }
   struct PointEditFixture: View {
@@ -212,8 +215,8 @@ project = Xcodeproj::Project.new("#{root}/CameraChecks.xcodeproj")
 app = project.new_target(:application, 'CameraChecks', :ios, '26.0')
 tests = project.new_target(:ui_test_bundle, 'TrafficCameraUITests', :ios, '26.0')
 group = project.main_group
-["#{root}/Fixture.swift", "#{repo}/GorillaTranslate/Models/TrafficCamera.swift",
- "#{repo}/GorillaTranslate/Models/MeterData.swift"].each do |file|
+["#{root}/Fixture.swift", "#{repo}/GorillaTranslate/Models/TrafficCamera.swift", "#{repo}/GorillaTranslate/Models/LPGStation.swift",
+ "#{repo}/GorillaTranslate/Models/AirportDropOff.swift", "#{repo}/GorillaTranslate/Models/MeterData.swift"].each do |file|
   app.source_build_phase.add_file_reference(group.new_file(file))
 end
 %w[traffic_cameras.json camera_alert.wav].each do |file|

@@ -32,8 +32,12 @@ for lang in langs:
             if 'Gorilla Leading' in original:assert 'Gorilla Leading' in text,(lang,key,'translated product name')
     for name in ['Localizable','InfoPlist']:
         assert f'Localization/{lang}.lproj/{name}.strings' in project,(lang,name,'not bundled')
+        resource=base/f'{lang}.lproj/{name}.strings'
+        keys=[json.loads(m[1]) for m in re.finditer(r'^("(?:[^"\\]|\\.)*")\s*=',resource.read_text(),re.M)]
+        duplicates=[key for key,count in collections.Counter(keys).items() if count>1]
+        assert not duplicates,(lang,name,'duplicate keys hide translations',duplicates)
     for key,original in reference.items():
-        if original in terms.get(lang,{}):assert values[key]==terms[lang][original],(lang,key,'core term mismatch')
+        if key not in reviewed.get(lang,{}) and original in terms.get(lang,{}):assert values[key]==terms[lang][original],(lang,key,'core term mismatch')
     for key,text in reviewed.get(lang,{}).items():assert values[key]==text,(lang,key,'reviewed wording mismatch')
 print(f'PASS: {len(langs)} complete interface/permission catalogs; {len(reference)} interface keys; argument, paragraph and brand preservation')
 assert reference['語言']=='Language'

@@ -112,6 +112,32 @@ final class TripReplayUITests: XCTestCase {
         checkFixedDashboard(app)
     }
 
+    func testPanningReplayMapWhilePlayingReleasesFollowCamera() {
+        let app = XCUIApplication()
+        XCUIDevice.shared.orientation = .portrait
+        app.launchArguments = ["-AppleLanguages", "(en)"]
+        app.launch()
+        let row = app.buttons["replayTripRow"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        let follow = app.buttons["replayFollowPosition"]
+        XCTAssertTrue(follow.waitForExistence(timeout: 10))
+        follow.tap()
+        XCTAssertEqual(follow.value as? String, "Enable")
+        let play = app.buttons["replayPlayPause"]
+        play.tap()
+
+        let stopwatch = app.descendants(matching: .any)["replayScrubber"].firstMatch
+        let timeBeforePan = stopwatch.value as? String
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.44, dy: 0.28))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 65, dy: 24)))
+
+        XCTAssertEqual(follow.value as? String, "Close")
+        XCTAssertEqual(play.label, "Pause")
+        XCTAssertNotEqual(stopwatch.value as? String, timeBeforePan)
+        XCTAssertTrue(app.descendants(matching: .any)["replayPositionDot"].firstMatch.exists)
+    }
+
     func testFixedPhoneDashboardLayout() { checkFixedDashboard(XCUIApplication()) }
 
     private func checkFixedDashboard(_ app: XCUIApplication) {
@@ -374,6 +400,8 @@ final class TripReplayUITests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: name); try? FileManager.default.removeItem(at: url) }
         let store = TripReplayStore(defaults: defaults, storageURL: url)
         store.setContext(foreground: true, game: false)
+        store.setEnabled(true)
+        store.setRecording(true)
         let now = Date()
         func record(_ t: Double) {
             let time = now.addingTimeInterval(t)
@@ -622,6 +650,116 @@ final class TripReplayUITests: XCTestCase {
         XCTAssertFalse(app.buttons["replayTripRow"].firstMatch.exists)
     }
 
+    @MainActor func testRecordingDefaultsOffAndPreservesOldHistory() throws {
+        let name = "gorilla-recording-default-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name + ".json")
+        defer { defaults.removePersistentDomain(forName: name); try? FileManager.default.removeItem(at: url) }
+        defaults.set(true, forKey: "tripReplayEnabled") // An upgrade from automatic recording.
+        let point = TripReplayPoint(time: .now.addingTimeInterval(-100 * 86400), latitude: 22.3,
+                                    longitude: 114.1, accuracy: 5, speedKmh: 30)
+        let trip = TripReplay(id: UUID(), points: [point], finished: false)
+        let original = try JSONEncoder().encode(TripReplayArchive(trips: [trip], activeID: trip.id))
+        try original.write(to: url)
+        let store = TripReplayStore(defaults: defaults, storageURL: url)
+        XCTAssertFalse(store.enabled)
+        XCTAssertFalse(store.recordingRequested)
+        store.setContext(foreground: true, game: false)
+        store.setRecording(true)
+        XCTAssertFalse(store.captureEnabled)
+        XCTAssertNil(store.activeID)
+        XCTAssertEqual(store.trips.first?.points, [point])
+        XCTAssertEqual(try store.backupData(), original)
+        store.setEnabled(true)
+        XCTAssertFalse(store.captureEnabled)
+        store.setEnabled(false)
+        XCTAssertEqual(try store.backupData(), original)
+        XCTAssertEqual(store.trips.first?.id, trip.id)
+    }
+
+    @MainActor func testManualSessionStopsOnBackgroundAndNeverRestartsAutomatically() throws {
+        let name = "gorilla-recording-session-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name + ".json")
+        defer { defaults.removePersistentDomain(forName: name); try? FileManager.default.removeItem(at: url) }
+        let store = TripReplayStore(defaults: defaults, storageURL: url)
+        store.setEnabled(true)
+        store.setContext(foreground: true, game: false)
+        XCTAssertFalse(store.captureEnabled)
+        store.setRecording(true)
+        XCTAssertTrue(store.captureEnabled)
+        // A temporary interruption does not end a user-started session.
+        store.setContext(foreground: false, game: false, endSession: false)
+        XCTAssertTrue(store.recordingRequested)
+        XCTAssertFalse(store.captureEnabled)
+        store.setContext(foreground: true, game: false)
+        XCTAssertTrue(store.captureEnabled)
+        store.setContext(foreground: false, game: false)
+        store.setContext(foreground: true, game: false)
+        XCTAssertFalse(store.recordingRequested)
+        XCTAssertFalse(store.captureEnabled)
+        store.setRecording(true)
+        XCTAssertTrue(store.captureEnabled)
+        let relaunched = TripReplayStore(defaults: defaults, storageURL: url)
+        relaunched.setContext(foreground: true, game: false)
+        XCTAssertTrue(relaunched.enabled)
+        XCTAssertFalse(relaunched.recordingRequested)
+        XCTAssertFalse(relaunched.captureEnabled)
+        store.setEnabled(false)
+        XCTAssertFalse(store.captureEnabled)
+        XCTAssertFalse(store.recordingRequested)
+    }
+
+    func testManualRecordingSwitchResetsAfterRelaunch() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--empty", "-AppleLanguages", "(en)"]
+        app.launch()
+        let toggle = app.switches["replaySessionRecordingToggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertEqual(toggle.value as? String, "0")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertEqual(toggle.value as? String, "1")
+        app.terminate()
+        app.launchArguments = ["--preserve", "-AppleLanguages", "(en)"]
+        app.launch()
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertEqual(toggle.value as? String, "0")
+    }
+
+    @MainActor func testStationaryFixesOnlyRewriteHistoryWhenRetentionRemovesATrip() throws {
+        let name = "gorilla-replay-idle-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name + ".json")
+        defer { defaults.removePersistentDomain(forName: name); try? FileManager.default.removeItem(at: url) }
+        let now = Date()
+        let start = now.addingTimeInterval(-30 * 86400 + 60)
+        let trip = TripReplay(id: UUID(), points: [0.0, 10].map {
+            TripReplayPoint(time: start.addingTimeInterval($0), latitude: 22.3, longitude: 114.1,
+                            accuracy: 5, speedKmh: 36)
+        }, finished: true)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .prettyPrinted
+        let original = try encoder.encode(TripReplayArchive(trips: [trip]))
+        try original.write(to: url)
+        let store = TripReplayStore(defaults: defaults, storageURL: url)
+        store.setContext(foreground: true, game: false)
+        store.setEnabled(true)
+        store.setRecording(true)
+        func recordStop(_ seconds: Double) {
+            let time = now.addingTimeInterval(seconds)
+            let fix = CLLocation(coordinate: .init(latitude: 22.3, longitude: 114.1), altitude: 20,
+                                 horizontalAccuracy: 5, verticalAccuracy: 5, course: 0, speed: 0, timestamp: time)
+            store.record(fix, automotive: false, pedestrian: false, now: time)
+        }
+        for second in 0..<20 { recordStop(Double(second)) }
+        XCTAssertEqual(try store.backupData(), original)
+        XCTAssertEqual(store.trips.map(\.id), [trip.id])
+        recordStop(90)
+        let saved = try XCTUnwrap(store.backupData())
+        XCTAssertTrue(try JSONDecoder().decode(TripReplayArchive.self, from: saved).trips.isEmpty)
+        XCTAssertTrue(store.trips.isEmpty)
+    }
+
     @MainActor func testRealStoreForegroundGameGatingAndPersistence() throws {
         let name = "com.gorilla.replay-store-check-" + UUID().uuidString
         let defaults = UserDefaults(suiteName: name)!
@@ -639,6 +777,8 @@ final class TripReplayUITests: XCTestCase {
         for t in 0...3 { store.record(fix(Double(t)), automotive: true, pedestrian: false, now: now.addingTimeInterval(Double(t))) }
         XCTAssertTrue(store.trips.isEmpty)
         store.setContext(foreground: true, game: false)
+        store.setEnabled(true)
+        store.setRecording(true)
         for t in 0...5 { store.record(fix(Double(t)), automotive: true, pedestrian: false, now: now.addingTimeInterval(Double(t))) }
         XCTAssertEqual(store.trips.count, 1)
         let count = store.trips[0].points.count
@@ -646,12 +786,15 @@ final class TripReplayUITests: XCTestCase {
         store.record(fix(6), automotive: true, pedestrian: false, now: now.addingTimeInterval(6))
         XCTAssertEqual(store.trips[0].points.count, count)
         store.setContext(foreground: true, game: false)
+        XCTAssertFalse(store.recordingRequested)
+        store.setRecording(true)
         store.record(fix(40), automotive: true, pedestrian: false, now: now.addingTimeInterval(40))
-        XCTAssertTrue(store.trips[0].hasGaps)
+        XCTAssertEqual(store.trips.first?.points.count, count)
         XCTAssertTrue(store.flush())
         store.prepareForRestore()
         let reloaded = TripReplayStore(defaults: defaults, storageURL: url)
-        XCTAssertEqual(reloaded.trips[0].points.count, count + 1)
+        XCTAssertEqual(reloaded.trips[0].points.count, count)
+        XCTAssertFalse(reloaded.recordingRequested)
         reloaded.setEnabled(false)
         XCTAssertFalse(reloaded.enabled)
         XCTAssertFalse(TripReplayStore(defaults: defaults, storageURL: url).enabled)
@@ -663,6 +806,40 @@ final class TripReplayUITests: XCTestCase {
         XCTAssertNotNil(broken.storageError)
         XCTAssertFalse(broken.flush())
         XCTAssertEqual(try Data(contentsOf: url), Data("broken".utf8))
+    }
+
+    @MainActor func testTrailingEventRecoveryPreservesOriginalAndRestoresRecording() throws {
+        let name = "com.gorilla.replay-recovery-check-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { defaults.removePersistentDomain(forName: name); try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("history.json")
+        let start = Date.now.addingTimeInterval(-100)
+        let points = [0.0, 8, 10].map { elapsed in
+            TripReplayPoint(time: start.addingTimeInterval(elapsed), latitude: 22.3, longitude: 114.1,
+                            accuracy: 4, speedKmh: 30)
+        }
+        let event = TripReplayEvent(id: UUID(), start: start.addingTimeInterval(9),
+            end: start.addingTimeInterval(10.5), action: .braking, peakG: 0.2, score: 90)
+        let trip = TripReplay(id: UUID(), points: points, events: [event], finished: true)
+        let archive = TripReplayArchive(trips: [trip])
+        XCTAssertThrowsError(try archive.validated())
+        let original = try JSONEncoder().encode(archive)
+        try original.write(to: url)
+        defaults.set(false, forKey: "tripReplayEnabled")
+
+        let store = TripReplayStore(defaults: defaults, storageURL: url)
+        XCTAssertNil(store.storageError)
+        XCTAssertEqual(store.trips.first?.id, trip.id)
+        XCTAssertEqual(store.trips.first?.points, points)
+        XCTAssertEqual(store.trips.first?.events.first?.end, points.last?.time)
+        let saved = try XCTUnwrap(store.backupData())
+        XCTAssertNoThrow(try JSONDecoder().decode(TripReplayArchive.self, from: saved).validated())
+        XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent("history-before-event-repair.json")), original)
+        store.setEnabled(true)
+        XCTAssertTrue(store.enabled)
+        XCTAssertTrue(TripReplayStore(defaults: defaults, storageURL: url).enabled)
     }
 
     private func capture(_ app: XCUIApplication, _ name: String) {

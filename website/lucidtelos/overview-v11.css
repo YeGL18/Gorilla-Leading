@@ -1,0 +1,24 @@
+/* Black page, translucent material, and individual diagram palettes. */
+body:has(.hero){--bg:#000;--muted:#b9cdc2;background:#000;background-image:none}
+body:has(.hero) .nav{background:#0e3027c2;backdrop-filter:blur(20px) saturate(125%);-webkit-backdrop-filter:blur(20px) saturate(125%)}
+.feature-tile{--glass-tint:109 229 198;background:linear-gradient(145deg,rgb(var(--glass-tint)/.13),rgb(255 255 255/.025) 72%),rgb(3 24 18/.42);backdrop-filter:blur(20px) saturate(135%);-webkit-backdrop-filter:blur(20px) saturate(135%);box-shadow:inset 0 0 0 1px #e4fff019,inset 0 1px 0 #fff1,0 12px 28px #00190f1f}
+.feature-tile--park{--glass-tint:109 229 198}
+.feature-tile--cameras{--glass-tint:255 186 115}
+.feature-tile--prediction{--glass-tint:199 173 255}
+.feature-tile--meters{--glass-tint:164 230 167}
+.feature-tile--drive{--glass-tint:255 177 125}
+.feature-tile--replay{--glass-tint:139 199 255}
+.feature-tile--airport{--glass-tint:182 224 255}
+.feature-tile--community{--glass-tint:255 181 165}
+.feature-tile--live{--glass-tint:145 239 208}
+.feature-tile--telemetry{--glass-tint:227 210 255}
+.feature-tile--appearance{--glass-tint:255 219 151}
+.feature-tile--data{--glass-tint:169 233 211}
+.feature-tile .tile-copy h3{color:#f4f8f2}
+.feature-tile .tile-copy p{color:#c5d6ca}
+.feature-tile-arrow{color:#bfd3c7}
+.tile-light{background:radial-gradient(circle,rgb(var(--glass-tint)/.17),transparent 65%)}
+body:has(.hero) .scene-stage,body:has(.hero) .capability-list details,body:has(.hero) .faq-list details,body:has(.hero) .closing-inner{background:linear-gradient(145deg,#e2fff00a,#ffffff03),#06271e80;backdrop-filter:blur(16px) saturate(120%);-webkit-backdrop-filter:blur(16px) saturate(120%);box-shadow:inset 0 0 0 1px #d3f4e114}
+body:has(.hero) .scene-visual figcaption{background:#09281fd9}
+@media(hover:hover) and (pointer:fine){.feature-tile:hover{box-shadow:inset 0 0 0 1px #e6fff031,inset 0 1px 0 #fff2,0 16px 32px #00190f33}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.feature-tile{background:linear-gradient(145deg,rgb(var(--glass-tint)/.13),transparent 75%),#102e24}body:has(.hero) .scene-stage,body:has(.hero) .capability-list details,body:has(.hero) .faq-list details,body:has(.hero) .closing-inner{background:#123328}}

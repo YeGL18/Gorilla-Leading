@@ -79,6 +79,8 @@ fixture = <<~SWIFT
   #{read_only_map}
   final class SFXPlayer: ObservableObject { func playAccelerationBurst() {} }
   final class LocationManager: ObservableObject {
+    enum GPSQuality { case unknown, poor }
+    @Published var gpsQuality: GPSQuality = .unknown
     @Published var speed = 42.0
     @Published var smoothedSpeed = 42.0
     @Published var lastLocation: CLLocation? = CLLocation(latitude: 22.3, longitude: 114.1)
@@ -178,15 +180,14 @@ fixture = <<~SWIFT
     @State var mock = MockAC()
     @StateObject var location = LocationManager()
     @State var clock = AnimationClock()
-    @State var camera: MKMapCamera?
     @State var mapMode = 0
     @State var referenceVisible = ProcessInfo.processInfo.arguments.contains("--reference")
     @State var showUnits = false
     @AppStorage("acAutoConnectEnabled") var enabled = false
     var body: some View {
       SpeedView(acTelemetry: telemetry, showMap: mapMode != 0, showSatellite: mapMode == 2,
-                cycleMapPresentation: { mapMode = (mapMode + 1) % 3 }, animationClock: clock,
-                mapCamera: $camera, isDuoDevice: ProcessInfo.processInfo.arguments.contains("--duo"),
+                animationClock: clock,
+                isDuoDevice: ProcessInfo.processInfo.arguments.contains("--duo"),
                 isDuoInnerDisplay: ProcessInfo.processInfo.arguments.contains("--duo"),
                 isDuoPartiallyOpen: ProcessInfo.processInfo.arguments.contains("--half"))
         .environmentObject(location)
@@ -252,7 +253,7 @@ app = project.new_target(:application, 'ACChecks', :ios, '26.0')
 tests = project.new_target(:ui_test_bundle, 'ACUITests', :ios, '26.0')
 app.source_build_phase.add_file_reference(project.main_group.new_file("#{root}/Fixture.swift"))
 app.source_build_phase.add_file_reference(project.main_group.new_file("#{repo}/Shared/SpeedUnit.swift"))
-%w[Models/ACTelemetry.swift Models/SpeedGForce.swift Views/SpeedInstrumentCards.swift Views/ACDashboardView.swift Views/SpeedView.swift Models/NumberRoller.swift Models/AnimationClock.swift Views/AnimatedBackground.swift Extensions/ColorExtension.swift Shaders/MetaballEffect.metal].each do |file|
+%w[Models/ACTelemetry.swift Models/SpeedGForce.swift Views/SpeedInstrumentCards.swift Views/FModeDashboard.swift Views/FModeSurface.swift Views/ACDashboardView.swift Views/SpeedView.swift Models/NumberRoller.swift Models/AnimationClock.swift Views/AnimatedBackground.swift Extensions/ColorExtension.swift Shaders/MetaballEffect.metal].each do |file|
   app.source_build_phase.add_file_reference(project.main_group.new_file("#{repo}/GorillaTranslate/#{file}"))
 end
 tests.source_build_phase.add_file_reference(project.main_group.new_file("#{repo}/Tests/ACTelemetryUITests.swift"))

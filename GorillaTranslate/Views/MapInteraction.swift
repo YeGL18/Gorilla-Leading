@@ -344,6 +344,7 @@ final class ParkingRecordMarkerView: MKAnnotationView {
     private let titleLabel = UILabel()
     private let subtitleLabel = UILabel()
     private var holding = false
+    private var isMergeTarget = false
     var isHolding: Bool { holding }
     var sizeScale: CGFloat = 1 {
         didSet { if sizeScale != oldValue { applyScale(animated: false) } }
@@ -420,11 +421,27 @@ final class ParkingRecordMarkerView: MKAnnotationView {
         applyScale(animated: true)
     }
 
-    private func applyScale(animated: Bool) {
-        let target = CGAffineTransform(scaleX: sizeScale * (holding ? 1.2 : 1),
-                                       y: sizeScale * (holding ? 1.2 : 1))
+    func showMergeTarget(_ highlighted: Bool) {
+        guard isMergeTarget != highlighted else { return }
+        isMergeTarget = highlighted
+        applyScale(animated: !UIAccessibility.isReduceMotionEnabled, duration: 0.16)
+    }
+
+    func playMergeConfirmation() {
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        let pulse = CAKeyframeAnimation(keyPath: "transform.scale")
+        pulse.values = [sizeScale, sizeScale * 1.22, sizeScale * 0.97, sizeScale]
+        pulse.keyTimes = [0, 0.32, 0.73, 1]
+        pulse.timingFunctions = Array(repeating: CAMediaTimingFunction(name: .easeInEaseOut), count: 3)
+        pulse.duration = 0.38
+        content.layer.add(pulse, forKey: "parkingMerge")
+    }
+
+    private func applyScale(animated: Bool, duration: TimeInterval? = nil) {
+        let scale = sizeScale * (holding ? 1.2 : 1) * (isMergeTarget ? 1.14 : 1)
+        let target = CGAffineTransform(scaleX: scale, y: scale)
         guard animated else { content.transform = target; return }
-        UIView.animate(withDuration: holding ? ParkingHoldGestureRecognizer.holdDuration : 0.24,
+        UIView.animate(withDuration: duration ?? (holding ? ParkingHoldGestureRecognizer.holdDuration : 0.24),
                        delay: 0, options: [.beginFromCurrentState, .allowUserInteraction, .curveEaseInOut]) {
             self.content.transform = target
         }
@@ -433,9 +450,11 @@ final class ParkingRecordMarkerView: MKAnnotationView {
     override func prepareForReuse() {
         super.prepareForReuse()
         holding = false
+        isMergeTarget = false
         locksDragAppearance = false
         content.layer.removeAllAnimations()
         sizeScale = 1
+        applyScale(animated: false)
         titleLabel.text = nil
         subtitleLabel.text = nil
     }

@@ -3,16 +3,49 @@ def firebaseConfig = file('google-services.json')
 def config = firebaseConfig.exists() ? new groovy.json.JsonSlurper().parse(firebaseConfig) : null
 def androidClient = config?.client?.find { it.client_info?.android_client_info?.package_name == 'com.gorilla.leading' }
 def apiUrl = providers.gradleProperty('communityApiUrl').getOrElse('https://api.lucidtelos.com/v1/parking-community')
+def mapsKey = providers.gradleProperty('googleMapsApiKey')
+    .orElse(providers.environmentVariable('GORILLA_MAPS_API_KEY')).getOrElse('').trim()
+def taxiSource = rootProject.file('../GorillaTranslate/Models/HKTaxiExamLocations.swift')
+def taxiFile = layout.buildDirectory.file('generated/taxiCatalog/hk_taxi_landmarks.json')
+def taxiCatalog = tasks.register('generateTaxiCatalog') {
+    inputs.file taxiSource
+    outputs.file taxiFile
+    doLast {
+        def matches = taxiSource.text =~ /Location\(name: "([^"]+)", coordinate: \.init\(latitude: (-?[0-9.]+), longitude: (-?[0-9.]+)\), category: \.(\w+)\)/
+        def rows = matches.collect { row ->
+            [name: row[1], latitude: row[2].toDouble(), longitude: row[3].toDouble(), category: row[4]]
+        }
+        if (rows.empty) throw new GradleException('No Swift taxi landmarks found')
+        def destination = taxiFile.get().asFile
+        destination.parentFile.mkdirs()
+        destination.text = groovy.json.JsonOutput.toJson(rows)
+    }
+}
+def drivingCatalogs = tasks.register('syncDrivingCatalogs', Sync) {
+    from rootProject.file('../GorillaTranslate/Resources')
+    include 'airport_drop_off.json', 'lpg_stations.json', 'traffic_cameras.json', 'camera_alert.wav', 'Audio/SFX/sfx_enter_driving_v2.mp3', 'Audio/SFX/sfx_enter_stationary_v2.mp3', 'Localization/*/Localizable.strings'
+    into layout.buildDirectory.dir('generated/drivingCatalogs')
+}
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn drivingCatalogs, taxiCatalog }
 android {
+    sourceSets.main.assets.srcDirs layout.buildDirectory.dir('generated/drivingCatalogs'), layout.buildDirectory.dir('generated/taxiCatalog')
     namespace 'com.gorilla.leading'
     compileSdk 35
     defaultConfig {
         applicationId 'com.gorilla.leading'
         minSdk 35
         targetSdk 35
-        versionCode 3
-        versionName '0.3-test'
+        versionCode 10
+        versionName '0.10-android'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        manifestPlaceholders.googleMapsApiKey = mapsKey
+        buildConfigField 'boolean', 'GOOGLE_MAPS_CONFIGURED', mapsKey ? 'true' : 'false'
+        buildConfigField 'boolean', 'LANDSD_IMAGERY', providers.gradleProperty('satelliteTileUrl').isPresent() ? 'false' : 'true'
+        buildConfigField 'String', 'SATELLITE_TILE_URL', groovy.json.JsonOutput.toJson(
+            providers.gradleProperty('satelliteTileUrl').getOrElse(
+                'https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/{z}/{x}/{y}.png'))
+        buildConfigField 'String', 'SATELLITE_ATTRIBUTION', groovy.json.JsonOutput.toJson(
+            providers.gradleProperty('satelliteAttribution').getOrElse(''))
         buildConfigField 'String', 'API_BASE_URL', groovy.json.JsonOutput.toJson(apiUrl)
         buildConfigField 'boolean', 'FIREBASE_CONFIGURED', androidClient != null ? 'true' : 'false'
         resValue 'string', 'google_app_id', androidClient?.client_info?.mobilesdk_app_id ?: ''
@@ -25,6 +58,10 @@ android {
 }
 dependencies {
     implementation 'androidx.activity:activity:1.10.1'
+    implementation 'com.google.android.gms:play-services-maps:20.1.0'
+    implementation 'androidx.window:window-java:1.4.0'
+    implementation 'androidx.car.app:app:1.4.0'
+    implementation 'com.google.guava:guava:31.1-android'
     implementation 'androidx.camera:camera-camera2:1.4.2'
     implementation 'androidx.camera:camera-lifecycle:1.4.2'
     implementation 'androidx.camera:camera-view:1.4.2'

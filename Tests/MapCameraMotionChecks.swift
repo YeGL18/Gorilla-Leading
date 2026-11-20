@@ -12,7 +12,7 @@ struct MapCameraMotionChecks {
         }
         let origin = CLLocationCoordinate2D(latitude: 22.3193, longitude: 114.1694)
         check(MapCameraMotion.drivingDistance == 1800, "Normal driving camera distance is 1800m")
-        check(MapCameraMotion.trackingPointDownshift == 60, "Tracking point is shifted down 60pt")
+        check(MapCameraMotion.trackingPointDownshift == 20, "Tracking point is shifted down 20pt")
         check(MapCameraMotion.meterOverviewDuration == 2.4, "Meter overview takes 2.4 seconds")
         check(MapCameraMotion.flightProgress(-1) == 0 && MapCameraMotion.flightProgress(2) == 1,
               "Flight progress clamps to its endpoints")
@@ -28,6 +28,28 @@ struct MapCameraMotionChecks {
         }
         check(MapCameraMotion.flightProgress(0.1) < 0.1 && MapCameraMotion.flightProgress(0.9) > 0.9,
               "Flight is slow at both ends, fast in the middle")
+        check(MapCameraMotion.AirportFlight(separation: 4_000, startDistance: 1_800,
+                                            targetDistance: 3_400, baseDuration: 4.5) == nil,
+              "A nearby airport arrival keeps the ordinary camera motion")
+        let airportFlight = MapCameraMotion.AirportFlight(separation: 30_000, startDistance: 1_800,
+                                                          targetDistance: 3_400, baseDuration: 4.5)!
+        check(airportFlight.duration > 4.5, "A long airport flight gives the map more time to load")
+        check(airportFlight.cameraDistance(at: 0) == 1_800 && airportFlight.cameraDistance(at: 1) == 3_400,
+              "The arc starts at the current zoom and ends at the airport framing")
+        check(airportFlight.cameraDistance(at: 0.1) > 1_800 && airportFlight.progress(at: 0.1) == 0,
+              "The camera starts climbing before moving across the map")
+        check(airportFlight.progress(at: 0.9) == 1 && airportFlight.cameraDistance(at: 0.9) > 3_400,
+              "The camera finishes descending with the airport already centered")
+        let peak = airportFlight.cameraDistance(at: 0.5)
+        check(peak > 20_000 && peak - airportFlight.cameraDistance(at: 0.499) < 1 &&
+              peak - airportFlight.cameraDistance(at: 0.501) < 1,
+              "The airport flight crosses the busiest part of the pan at a smooth, high apex")
+        let shortReturn = MapCameraMotion.AirportFlight(separation: 4_000, startDistance: 3_400,
+                                                         targetDistance: 800, baseDuration: 4.5, minimumLift: 2_000)!
+        check(shortReturn.cameraDistance(at: 0) == 3_400 && shortReturn.cameraDistance(at: 1) == 800,
+              "Nearby return preserves both camera endpoints")
+        check(shortReturn.cameraDistance(at: 0.5) >= 5_400 && shortReturn.progress(at: 0.08) == 0,
+              "Nearby return visibly climbs even within the entry flight's 5 km threshold")
         let time = Date(timeIntervalSince1970: 1_000)
         func fix(_ coordinate: CLLocationCoordinate2D = origin, seconds: Double = 0,
                  speed: Double = 20, course: Double = 90, accuracy: Double = 5) -> CLLocation {

@@ -17,6 +17,16 @@ private final class ReplayTransport: NSObject, ObservableObject {
     var onPlaybackEnded: (() -> Void)?
     var reduceMotion = false
     var isScrolling = false
+    var isManipulatingMap = false {
+        didSet { updateFrameRate() }
+    }
+    var showsReadouts = true {
+        didSet {
+            guard showsReadouts && !oldValue else { return }
+            selection = currentDate
+            readouts.selection = selection
+        }
+    }
     private var start = Date.distantPast
     private var end = Date.distantPast
     private var motion = ReplayScrubMotion()
@@ -27,6 +37,7 @@ private final class ReplayTransport: NSObject, ObservableObject {
     private var timestamp: CFTimeInterval?
     private var publishedAt: CFTimeInterval = 0
     private var readoutAt: CFTimeInterval = 0
+    private var mapFrameAt: CFTimeInterval = 0
     private var publishInterval: CFTimeInterval = 1 / 60
 
     @MainActor private final class FrameProxy: NSObject {
@@ -81,12 +92,20 @@ private final class ReplayTransport: NSObject, ObservableObject {
     }
 
     private func startLink() {
-        guard link == nil else { return }
+        guard link == nil else { updateFrameRate(); return }
         timestamp = nil
         let display = CADisplayLink(target: proxy, selector: #selector(FrameProxy.tick(_:)))
-        display.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 120, preferred: 120)
-        display.add(to: .main, forMode: .common)
         link = display
+        updateFrameRate()
+        display.add(to: .main, forMode: .common)
+    }
+
+    private func updateFrameRate() {
+        // Native MapKit keeps responding to touch while the playback cursor shares less of the frame budget.
+        let maximum: Float = isManipulatingMap ? 30 : (playing ? 60 : 120)
+        let minimum: Float = maximum == 120 ? 80 : 30
+        guard let link, link.preferredFrameRateRange.maximum != maximum else { return }
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: minimum, maximum: maximum, preferred: maximum)
     }
 
     private func stopLink() { link?.invalidate(); link = nil; timestamp = nil }
@@ -97,27 +116,34 @@ private final class ReplayTransport: NSObject, ObservableObject {
     }
 
     private func frame(_ display: CADisplayLink) {
-        let dt = min(0.05, max(0, timestamp.map { display.timestamp - $0 } ?? 1 / 120))
+        AnimationDiagnostics.callback?("replay_transport", display.timestamp, max(display.duration, display.targetTimestamp - display.timestamp))
+        let dt = max(0, timestamp.map { display.timestamp - $0 } ?? display.duration)
         timestamp = display.timestamp
         var reachedEnd = false
         if playing {
             motion.seek(min(end.timeIntervalSince(start), motion.position + dt * rate))
             if currentDate >= end { playing = false; reachedEnd = true }
-        } else { motion.step(dt) }
-        onFrame?(currentDate)
-        // Map motion follows every display frame; expensive charts publish at up to 60 Hz.
-        let interval = isScrolling ? max(publishInterval, 1 / 15) : publishInterval
-        if display.timestamp - publishedAt >= interval - 0.001 || (!playing && motion.settled) {
+        } else { motion.step(min(0.05, dt)) }
+        let settled = !playing && motion.settled
+        let mapInterval: CFTimeInterval = isManipulatingMap ? 1.0 / 30 : 1.0 / 60
+        // MapKit transforms the geographic marker with the camera between coordinate updates.
+        if display.timestamp - mapFrameAt >= mapInterval - 0.001 || reachedEnd || settled {
+            mapFrameAt = display.timestamp
+            onFrame?(currentDate)
+        }
+        let interaction = isScrolling || isManipulatingMap
+        let interval = interaction ? max(publishInterval, 1 / 15) : publishInterval
+        if settled || (showsReadouts && display.timestamp - publishedAt >= interval - 0.001) {
             publishedAt = display.timestamp
             selection = currentDate
         }
         // Glass controls and numeric readouts do not need the map's frame rate.
-        let readoutInterval = isScrolling ? 1.0 / 8 : playing ? 1.0 / 12 : 1.0 / 30
-        if display.timestamp - readoutAt >= readoutInterval || (!playing && motion.settled) {
+        let readoutInterval = interaction ? 1.0 / 8 : playing ? 1.0 / 12 : 1.0 / 30
+        if settled || (showsReadouts && display.timestamp - readoutAt >= readoutInterval) {
             readoutAt = display.timestamp
             readouts.selection = currentDate
         }
-        if !playing && motion.settled { stopLink() }
+        if settled { stopLink() }
         // Only a playing frame can complete; seeking/settling at the end cannot.
         if reachedEnd { onPlaybackEnded?() }
     }
@@ -178,6 +204,21 @@ struct TripReplayLibraryView: View {
 
     var body: some View {
         List {
+            Section {
+                Toggle("Record This Session", isOn: Binding(
+                    get: { store.recordingRequested },
+                    set: { store.setRecording($0) }
+                ))
+                .font(.subheadline)
+                .disabled(!store.enabled || store.storageError != nil)
+                .accessibilityIdentifier("replaySessionRecordingToggle")
+                if store.recordingRequested && store.activeID == nil {
+                    Label("Waiting to Record Trip", systemImage: "car")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            } footer: {
+                Text("Replay Session Notice")
+            }
             if store.activeID != nil {
                 HStack {
                     Label(LocalizedStringKey(store.isRecording ? "Recording Trip" : "Recording Paused"), systemImage: "record.circle")
@@ -271,7 +312,7 @@ struct TripReplayLibraryView: View {
             NavigationStack {
                 Form {
                     Section {
-                        Toggle("Record Foreground Trips", isOn: Binding(get: { store.enabled }, set: { store.setEnabled($0) }))
+                        Toggle("Trip Recording", isOn: Binding(get: { store.enabled }, set: { store.setEnabled($0) }))
                             .accessibilityIdentifier("replayRecordingToggle")
                         Picker("Keep Trip History", selection: Binding(get: { store.retentionDays }, set: { store.setRetention($0) })) {
                             Text("7 Days").tag(7)
@@ -335,6 +376,27 @@ struct TripReplayLibraryView: View {
     }
 }
 
+struct TripRecordingSettingsSection: View {
+    @ObservedObject var store: TripReplayStore = .shared
+
+    var body: some View {
+        Section {
+            Toggle("Trip Recording", isOn: Binding(get: { store.enabled }, set: { store.setEnabled($0) }))
+                .accessibilityIdentifier("tripRecordingMasterToggle")
+            if store.enabled {
+                NavigationLink {
+                    TripReplayLibraryView(store: store)
+                } label: {
+                    Label("Trip Replay", systemImage: "clock.arrow.circlepath")
+                }
+                .accessibilityIdentifier("settingsTripReplay")
+            }
+        } footer: {
+            Text("Trip Recording Master Notice")
+        }
+    }
+}
+
 private struct ReplayRouteThumbnail: View {
     let trip: TripReplay
     var body: some View {
@@ -383,6 +445,19 @@ private struct ReplaySectionDrop: DropDelegate {
 }
 
 struct FixedSpeedDashboard<SpeedContent: View>: View {
+    private struct ReadoutMotion {
+        static var duration: Double { 0.28 }
+        var start: Date = .distantPast
+        var from: Double = 0
+        var to: Double = 0
+
+        func position(at date: Date) -> Double {
+            let progress = min(1, max(0, date.timeIntervalSince(start) / Self.duration))
+            let eased = progress * progress * (3 - 2 * progress)
+            return from + (to - from) * eased
+        }
+    }
+
     @ObservedObject var store = TripReplayStore.shared
     let motion: GForceParallaxMotion
     let telemetry: ACTelemetry
@@ -391,11 +466,15 @@ struct FixedSpeedDashboard<SpeedContent: View>: View {
     let accent: Color
     let textColorOverride: Color?
     let driving: Bool
+    var showsInstruments = true
     let onBlankTap: () -> Void
     @ViewBuilder var speed: () -> SpeedContent
     @AppStorage(SpeedUnit.preferenceKey) private var unitRaw = SpeedUnit.kilometresPerHour.rawValue
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var transport = ReplayTransport()
-    private var trip: TripReplay? { driving && !telemetry.isReceiving ? store.drivingTrip : nil }
+    @State private var readoutMotion = ReadoutMotion()
+    @State private var readoutAnimating = false
+    private var trip: TripReplay? { showsInstruments && driving && !telemetry.isReceiving ? store.drivingTrip : nil }
     private var unit: SpeedUnit { .resolve(unitRaw) }
     private var selection: Binding<Date> {
         Binding(get: { transport.selection }, set: { _ in })
@@ -405,7 +484,7 @@ struct FixedSpeedDashboard<SpeedContent: View>: View {
             let layout = SpeedCardLayout(width: geometry.size.width, height: geometry.size.height, partiallyOpen: partiallyOpen)
             let w = layout.width, h = layout.height
             ZStack {
-                if layout.horizontal {
+                if showsInstruments && layout.horizontal {
                     HStack(alignment: .top, spacing: 10) {
                         VStack(spacing: 6) { statistics(columns: 5); chart(.speed(unit), height: max(30, h * 0.17)) }
                             .frame(width: (w - 52) * 0.29)
@@ -419,7 +498,7 @@ struct FixedSpeedDashboard<SpeedContent: View>: View {
                             chart(.altitude, height: max(30, h * 0.17))
                         }.frame(width: (w - 52) * 0.29)
                     }.padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 58)
-                } else {
+                } else if showsInstruments {
                     VStack(spacing: 8) {
                         statistics(columns: 5)
                         HStack(spacing: 8) { action; force }
@@ -434,21 +513,51 @@ struct FixedSpeedDashboard<SpeedContent: View>: View {
                         }
                     }.padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 68)
                 }
-                speed().frame(width: w * (layout.horizontal ? 0.35 : 0.72), height: h * (layout.horizontal ? 0.42 : 0.28))
-                    .position(x: w / 2, y: h / 2)
             }
             .frame(width: w, height: h)
             .background { Color.clear.contentShape(Rectangle()).onTapGesture(perform: onBlankTap) }
         }
+        .overlay(alignment: .topLeading) {
+            GeometryReader { geometry in
+                let layout = SpeedCardLayout(width: geometry.size.width, height: geometry.size.height,
+                                             partiallyOpen: partiallyOpen)
+                let instrumentOffset = min(28, layout.height * 0.06)
+                // Keep the readout in a stable coordinate space while UIKit shows or hides the tab bar.
+                TimelineView(.animation(paused: !readoutAnimating)) { timeline in
+                    let position = readoutAnimating ? readoutMotion.position(at: timeline.date) : readoutMotion.to
+                    speed()
+                        .frame(width: layout.width * (layout.horizontal ? 0.35 : 0.72),
+                               height: layout.height * (layout.horizontal ? 0.42 : 0.28))
+                        .position(x: layout.width / 2, y: layout.height / 2)
+                        .offset(y: -position * instrumentOffset)
+                }
+            }
+            .ignoresSafeArea(.container, edges: .bottom)
+        }
         .foregroundStyle(foreground)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("fixedSpeedDashboard")
+        .task(id: showsInstruments) {
+            let target: Double = showsInstruments ? 1 : 0
+            guard readoutMotion.to != target else { return }
+            let now = Date()
+            readoutMotion = ReadoutMotion(start: now, from: readoutMotion.position(at: now), to: target)
+            readoutAnimating = !reduceMotion
+            if readoutAnimating {
+                try? await Task.sleep(for: .seconds(ReadoutMotion.duration))
+                guard !Task.isCancelled else { return }
+                readoutAnimating = false
+            }
+        }
         .task(id: "\(trip?.id)-\(trip?.end)") {
             guard let trip else { transport.stop(); return }
             transport.configure(start: trip.start, end: trip.end, sampleCount: trip.points.count)
             transport.seek(trip.end)
         }
-        .onDisappear { transport.stop() }
+        .onDisappear {
+            transport.stop()
+            readoutAnimating = false
+        }
     }
     private var action: some View {
         SpeedCurrentActionPanel(motion: motion, telemetry: telemetry, accent: accent,
@@ -628,6 +737,7 @@ struct TripReplayDetailView: View {
         .onChange(of: playing) { _, value in
             transport.play(value && playing && replayVisible && scenePhase == .active, rate: playbackRate)
         }
+        .onChange(of: showDetails, initial: true) { _, visible in transport.showsReadouts = visible }
         .onChange(of: playbackRate) { _, value in
             transport.play(playing && replayVisible && scenePhase == .active, rate: value)
         }
@@ -909,6 +1019,8 @@ private struct ReplayRouteMap: UIViewRepresentable {
         map.showsUserLocation = false
         map.onResize = { [weak coordinator = context.coordinator] in coordinator?.fit() }
         context.coordinator.map = map
+        context.coordinator.transport = transport
+        context.coordinator.observeMapGestures(on: map)
         transport.onFrame = { [weak coordinator = context.coordinator] in coordinator?.moveCursor(to: $0) }
         return map
     }
@@ -919,6 +1031,8 @@ private struct ReplayRouteMap: UIViewRepresentable {
 
     static func dismantleUIView(_ map: LayoutMap, coordinator: Coordinator) {
         coordinator.stopCameraTracking()
+        coordinator.transport?.isManipulatingMap = false
+        coordinator.transport?.onFrame = nil
         map.delegate = nil
     }
 
@@ -968,17 +1082,17 @@ private struct ReplayRouteMap: UIViewRepresentable {
         }
     }
 
-    final class Coordinator: NSObject, MKMapViewDelegate {
+    final class Coordinator: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
         weak var map: LayoutMap?
+        weak var transport: ReplayTransport?
         private var stamp = ""
         private var bounds = MKMapRect.null
         private var request = -1
         private var fraction: CGFloat = 0
         private let start = Pin(kind: 0)
         private let end = Pin(kind: 1)
-        // MapKit positions annotation views asynchronously as its camera changes.
-        // Keep the interpolated cursor in our own overlay so there is one writer.
-        private let positionView = PositionDot(annotation: nil, reuseIdentifier: nil)
+        private let position = Pin(kind: 2)
+        private var activeMapGestures = Set<ObjectIdentifier>()
         private var cursorCoordinate: CLLocationCoordinate2D?
         private var currentTrip: TripReplay?
         private var following = false
@@ -1015,7 +1129,7 @@ private struct ReplayRouteMap: UIViewRepresentable {
             guard let map else { return }
             stopFollowing = value.onStopFollowing
             let beganFollowing = value.followsPosition && !following
-            following = value.followsPosition
+            following = value.followsPosition && activeMapGestures.isEmpty
             if !following { stopCameraTracking() }
             let nextStamp = "\(value.trip.id)-\(value.trip.points.count)-\(value.trip.end.timeIntervalSinceReferenceDate)"
             let changed = stamp != nextStamp
@@ -1023,17 +1137,19 @@ private struct ReplayRouteMap: UIViewRepresentable {
                 stamp = nextStamp
                 currentTrip = value.trip
                 map.removeOverlays(map.overlays)
-                var outlines: [MKPolyline] = [], lines: [MKPolyline] = []
+                var lines: [MKPolyline] = []
                 bounds = .null
                 for segment in value.trip.routeSegments {
                     let coordinates = segment.map(\.coordinate)
-                    let outer = MKPolyline(coordinates: coordinates, count: coordinates.count)
-                    outer.title = "outline"
-                    outlines.append(outer)
-                    lines.append(MKPolyline(coordinates: coordinates, count: coordinates.count))
-                    bounds = bounds.union(outer.boundingMapRect)
+                    let line = MKPolyline(coordinates: coordinates, count: coordinates.count)
+                    if coordinates.count > 1 { lines.append(line) }
+                    bounds = bounds.union(line.boundingMapRect)
                 }
-                map.addOverlays(outlines + lines, level: .aboveRoads)
+                if !lines.isEmpty {
+                    let outline = MKMultiPolyline(lines)
+                    outline.title = "outline"
+                    map.addOverlays([outline, MKMultiPolyline(lines)], level: .aboveRoads)
+                }
                 if let first = value.trip.points.first {
                     start.coordinate = first.coordinate
                     if !map.annotations.contains(where: { $0 === start }) { map.addAnnotation(start) }
@@ -1042,10 +1158,12 @@ private struct ReplayRouteMap: UIViewRepresentable {
                     end.coordinate = last.coordinate
                     if !map.annotations.contains(where: { $0 === end }) { map.addAnnotation(end) }
                 }
+                moveCursor(to: value.transport.currentDate)
             }
-            start.title = value.trip.originName ?? String(localized: "Trip Start")
-            end.title = value.trip.destinationName ?? String(localized: "Trip End")
-            moveCursor(to: value.transport.currentDate)
+            let startTitle = value.trip.originName ?? String(localized: "Trip Start")
+            let endTitle = value.trip.destinationName ?? String(localized: "Trip End")
+            if start.title != startTitle { start.title = startTitle }
+            if end.title != endTitle { end.title = endTitle }
             let requested = request >= 0 && request != value.overviewRequest
             let needsFit = changed || request != value.overviewRequest
             request = value.overviewRequest
@@ -1058,45 +1176,60 @@ private struct ReplayRouteMap: UIViewRepresentable {
             guard let map else { return }
             followDate = date
             if let coordinate = currentTrip?.displayCoordinate(at: date) {
+                let previous = cursorCoordinate
                 cursorCoordinate = coordinate
-                CATransaction.begin()
-                CATransaction.setDisableActions(true)
-                if positionView.superview == nil {
-                    positionView.isUserInteractionEnabled = false
-                    map.addSubview(positionView)
+                if previous?.latitude != coordinate.latitude || previous?.longitude != coordinate.longitude {
+                    CATransaction.begin()
+                    CATransaction.setDisableActions(true)
+                    position.coordinate = coordinate
+                    if previous == nil { map.addAnnotation(position) }
+                    CATransaction.commit()
                 }
-                positionView.isHidden = false
-                positionDot()
-                CATransaction.commit()
                 if following { startCameraTracking() }
-            } else {
+            } else if cursorCoordinate != nil {
                 cursorCoordinate = nil
-                positionView.isHidden = true
-            }
-        }
-
-        private func positionDot() {
-            guard let map, let coordinate = cursorCoordinate else { return }
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            positionView.center = map.convert(coordinate, toPointTo: map)
-            CATransaction.commit()
-        }
-
-        func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) { positionDot() }
-
-        func mapView(_ mapView: MKMapView, regionWillChangeAnimated animated: Bool) {
-            if following, mapView.subviews.contains(where: { view in
-                view.gestureRecognizers?.contains(where: { $0.state == .began || $0.state == .changed }) == true
-            }) {
-                following = false
+                map.removeAnnotation(position)
                 stopCameraTracking()
-                stopFollowing?()
             }
+        }
+
+        func observeMapGestures(on map: MKMapView) {
+            let action = #selector(mapGestureChanged(_:))
+            let observers: [UIGestureRecognizer] = [
+                UIPanGestureRecognizer(target: self, action: action),
+                UIPinchGestureRecognizer(target: self, action: action),
+                UIRotationGestureRecognizer(target: self, action: action)
+            ]
+            for gesture in observers {
+                gesture.delegate = self
+                gesture.cancelsTouchesInView = false
+                map.addGestureRecognizer(gesture)
+            }
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+
+        @objc private func mapGestureChanged(_ gesture: UIGestureRecognizer) {
+            let id = ObjectIdentifier(gesture)
+            switch gesture.state {
+            case .began:
+                activeMapGestures.insert(id)
+                if following {
+                    following = false
+                    stopCameraTracking()
+                    stopFollowing?()
+                }
+            case .ended, .cancelled, .failed:
+                activeMapGestures.remove(id)
+            default: return
+            }
+            transport?.isManipulatingMap = !activeMapGestures.isEmpty
         }
 
         private func cameraFrame(_ link: CADisplayLink) {
             guard following, let map, let coordinate = cursorCoordinate else { return }
+            AnimationDiagnostics.callback?("replay_camera", link.timestamp, max(link.duration, link.targetTimestamp - link.timestamp))
             let dt = min(1 / 15.0, max(1 / 240.0, link.timestamp - (lastCameraTick ?? link.timestamp - 1 / 60)))
             lastCameraTick = link.timestamp
             let speed = currentTrip?.point(at: followDate)?.speedKmh ?? 0
@@ -1144,11 +1277,10 @@ private struct ReplayRouteMap: UIViewRepresentable {
                                  y: center.y + (target.y - center.y) * positionAlpha)
             map.setCamera(MKMapCamera(lookingAtCenter: next.coordinate,
                 fromDistance: distance, pitch: CGFloat(pitch), heading: heading), animated: false)
-            positionDot()
         }
 
         func fit(animated: Bool = false) {
-            if following { return }
+            if following || !activeMapGestures.isEmpty { return }
             guard let map, !bounds.isNull, map.bounds.width > 0, map.bounds.height > 0 else { return }
             let safeArea = map.window?.safeAreaInsets ?? .zero
             let top = max(65, max(map.safeAreaInsets.top, safeArea.top) + 64)
@@ -1159,8 +1291,8 @@ private struct ReplayRouteMap: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
-            guard let line = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
-            let renderer = MKPolylineRenderer(polyline: line)
+            guard let line = overlay as? MKMultiPolyline else { return MKOverlayRenderer(overlay: overlay) }
+            let renderer = MKMultiPolylineRenderer(multiPolyline: line)
             renderer.strokeColor = line.title == "outline" ? .white.withAlphaComponent(0.55) : .systemBlue
             renderer.lineWidth = line.title == "outline" ? 7 : 5
             renderer.lineCap = .round
@@ -1175,15 +1307,17 @@ private struct ReplayRouteMap: UIViewRepresentable {
                 let dot = (mapView.dequeueReusableAnnotationView(withIdentifier: identifier) as? PositionDot)
                     ?? PositionDot(annotation: pin, reuseIdentifier: identifier)
                 dot.annotation = pin
+                dot.isUserInteractionEnabled = false
+                dot.zPriority = .max
                 return dot
             }
             let view = (mapView.dequeueReusableAnnotationView(withIdentifier: identifier) as? MKMarkerAnnotationView)
                 ?? MKMarkerAnnotationView(annotation: pin, reuseIdentifier: identifier)
             view.annotation = pin
-            view.glyphImage = UIImage(systemName: pin.kind == 0 ? "circle.fill" : pin.kind == 1 ? "flag.checkered" : "location.north.fill")
+            view.glyphImage = UIImage(systemName: pin.kind == 0 ? "circle.fill" : "flag.checkered")
             view.markerTintColor = pin.kind == 0 ? .systemGreen : .systemBlue
             view.glyphTintColor = .white
-            view.titleVisibility = pin.kind == 2 ? .hidden : .adaptive
+            view.titleVisibility = .adaptive
             view.subtitleVisibility = .hidden
             view.canShowCallout = false
             view.displayPriority = .required

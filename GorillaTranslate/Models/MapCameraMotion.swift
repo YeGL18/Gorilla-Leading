@@ -4,7 +4,7 @@ import MapKit
 
 struct MapCameraMotion {
     static let drivingDistance: CLLocationDistance = 1800
-    static let trackingPointDownshift: CGFloat = 60
+    static let trackingPointDownshift: CGFloat = 20
     static let predictionHorizon: TimeInterval = 4
     static let meterOverviewDuration: TimeInterval = 2.4
     static let airportCenter = CLLocationCoordinate2D(latitude: 22.3162, longitude: 113.9366)
@@ -20,6 +20,41 @@ struct MapCameraMotion {
     static func flightProgress(_ progress: Double) -> Double {
         let t = min(1, max(0, progress))
         return t < 0.5 ? 2 * t * t : 1 - pow(-2 * t + 2, 2) / 2
+    }
+
+    struct AirportFlight {
+        let duration: TimeInterval
+        private let startDistance: CLLocationDistance
+        private let targetDistance: CLLocationDistance
+        private let peakDistance: CLLocationDistance
+        private let panDelay: Double
+
+        init?(separation: CLLocationDistance, startDistance: CLLocationDistance,
+              targetDistance: CLLocationDistance, baseDuration: TimeInterval,
+              minimumLift: CLLocationDistance = 0) {
+            let distanceBeyondThreshold = max(0, separation - 5_000)
+            let higherEndpoint = max(startDistance, targetDistance)
+            let peakDistance = max(higherEndpoint + minimumLift,
+                                   min(65_000, higherEndpoint + distanceBeyondThreshold * 0.9))
+            guard peakDistance > higherEndpoint else { return nil }
+            self.startDistance = startDistance
+            self.targetDistance = targetDistance
+            self.peakDistance = peakDistance
+            panDelay = max(minimumLift > 0 ? 0.08 : 0, min(0.10, distanceBeyondThreshold / 180_000))
+            duration = baseDuration + min(2, distanceBeyondThreshold / 18_000)
+        }
+
+        func progress(at fraction: Double) -> Double {
+            // Let the camera climb before the fastest part of the pan, and give the destination time to settle.
+            MapCameraMotion.flightProgress((fraction - panDelay) / (1 - 2 * panDelay))
+        }
+
+        func cameraDistance(at fraction: Double) -> CLLocationDistance {
+            let t = min(1, max(0, fraction))
+            let endpoint = t < 0.5 ? startDistance : targetDistance
+            let rise = sin(.pi * t)
+            return endpoint + (peakDistance - endpoint) * rise * rise
+        }
     }
 
     private static let staleGrace: TimeInterval = 2.5
@@ -164,9 +199,13 @@ struct MapCameraMotion {
 
 /// Same exponential response while held and after release; speed falls with distance.
 enum ParkingMarkerMotion {
+    static func response(frameDuration: TimeInterval) -> Double {
+        1 - pow(1 - 0.18, max(0, frameDuration) * 60)
+    }
+
     static func advance(from current: CLLocationCoordinate2D, to target: CLLocationCoordinate2D,
                         frameDuration: TimeInterval = 1.0 / 60.0) -> CLLocationCoordinate2D {
-        let response = 1 - pow(1 - 0.18, max(0, frameDuration) * 60)
+        let response = Self.response(frameDuration: frameDuration)
         return CLLocationCoordinate2D(
             latitude: current.latitude + (target.latitude - current.latitude) * response,
             longitude: current.longitude + (target.longitude - current.longitude) * response)

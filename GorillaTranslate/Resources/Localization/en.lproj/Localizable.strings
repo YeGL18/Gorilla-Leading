@@ -40,7 +40,7 @@
 "縱向" = "Longitudinal";
 "目前動作" = "Current action";
 "時速單位" = "Speed unit";
-"模糊光暈：時速數字底下嘅模糊發光層。\n陀螺儀動畫：傾斜手機或加速時數字會跟隨擺動。\n隱藏時速數字：連單位一齊隱藏，其他顯示照舊。" = "Glow: soft light behind the speed.\nMotion: speed shifts with tilt or acceleration.\nHide speed: also hides the unit; other information stays visible.";
+"模糊光暈：時速數字底下嘅模糊發光層。\n隱藏時速數字：連單位一齊隱藏，其他顯示照舊。" = "Glow: soft light behind the speed.\nHide speed: also hides the unit; other information stays visible.";
 "暫無動作" = "No current action";
 "左轉" = "Left turn";
 "右轉" = "Right turn";
@@ -78,7 +78,7 @@
 "波段" = "Gear";
 "完成圈數" = "Completed Laps";
 "本圈" = "Current Lap";
-"上圈" = "Last Lap";
+"上圈" = "Previous lap";
 "最佳" = "Best Lap";
 "時速來源" = "Speed Source";
 "真實時速 · GPS" = "Real Speed · GPS";
@@ -172,7 +172,7 @@
 /* ============================================ */
 /* ContentView - Parking Memory                 */
 /* ============================================ */
-"泊車記憶" = "Parking Memory";
+"泊車記憶" = "Parking memory";
 "入場時間" = "Entry Time";
 "離場" = "Leave";
 "車位資訊" = "Spot Info";
@@ -203,7 +203,6 @@
 /* ContentView - Parking Point                  */
 /* ============================================ */
 "停車點" = "Parking Point";
-"樓層" = "Floor";
 
 /* ============================================ */
 /* ContentView - GPS Status                     */
@@ -280,7 +279,7 @@
 "光球效果總開關" = "Master Orb Toggle";
 "背景效果" = "Background Effect";
 "光球" = "Orb";
-"時程" = "Timeline";
+"時程" = "Time of day";
 "緊湊膠囊" = "Compact Capsule";
 "擴展膠囊" = "Expanded Capsule";
 "主頁背景" = "Home Background";
@@ -323,7 +322,6 @@
 "未知" = "Unknown";
 "離場時間未記錄" = "Departure time not recorded";
 "Unknown" = "Unknown";
-"信心" = "Confidence ";
 "清除" = "Clear";
 
 /* ============================================ */
@@ -356,8 +354,6 @@
 /* ============================================ */
 /* SettingsView - Address Capsule Test          */
 /* ============================================ */
-"已開車" = "Driving";
-"已泊車" = "Parked";
 "狀態調色" = "Status Color";
 "速度" = "Speed";
 "已泊車秒數:" = "Parked seconds:";
@@ -398,7 +394,6 @@
 "每層高度按 3m 估算；曲線縱軸為採樣開始起計嘅相對高度（米）。" = "Floor height estimated at 3m; curve Y-axis is relative height (m) since sampling started.";
 "累積 2 點以上先會顯示曲線" = "Curve shows after 2+ data points";
 "清除數據" = "Clear Data";
-"氣壓計曲線測試" = "Altimeter Curve Test";
 
 /* ============================================ */
 /* SettingsView - Visit Records Test            */
@@ -408,12 +403,10 @@
 "Now" = "Now";
 "到訪記錄" = "Visit Records";
 "清除所有到訪記錄" = "Clear All Visit Records";
-"到訪記錄測試" = "Visit Records Test";
 
 /* ============================================ */
 /* SettingsView - Time Orb Animation Test       */
 /* ============================================ */
-"時程光球動畫測試" = "Timeline Orb Animation Test";
 
 /* ============================================ */
 /* SettingsView - Speed Animation Test          */
@@ -421,7 +414,6 @@
 "測試音效" = "Test Sound";
 "加速" = "Accelerate";
 "重置到 0" = "Reset to 0";
-"模擬動畫時速動畫測試" = "Speed Animation Test";
 
 /* ============================================ */
 /* SettingsView - Add Destination               */
@@ -443,7 +435,6 @@
 /* ============================================ */
 "未命名" = "Unnamed";
 "未命名停車場" = "Unnamed Parking Lot";
-"停車場" = "Parking Lot";
 "暫無地址叢集。" = "No address clusters.";
 "地址叢集" = "Address Clusters";
 "總覽" = "Overview";
@@ -462,7 +453,6 @@
 "尚未有到訪記錄。" = "No visit records yet.";
 "手動 Reset 數據" = "Manual Reset Data";
 "Reset 所有學習數據" = "Reset All Learning Data";
-"地點管理" = "Place Management";
 "地點改名" = "Rename Place";
 "完成" = "Done";
 "日" = "Sun";
@@ -481,7 +471,6 @@
 /* SettingsView - Parking Memory Photo Test     */
 /* ============================================ */
 "Photo " = "Photo ";
-"泊車記憶拍照效果測試" = "Parking Memory Photo Test";
 "照片瀏覽動畫 — 3D TILT" = "Photo Browse Animation — 3D TILT";
 "點擊照片瀏覽時，3D 透視扭曲效果，中間先放大，四邊跟上" = "3D perspective distortion when browsing photos; center enlarges first, edges follow";
 "刪除效果 — Smoky Dissolve" = "Delete Effect — Smoky Dissolve";
@@ -491,7 +480,6 @@
 /* ============================================ */
 /* SettingsView - Parking Memory Swipe Test     */
 /* ============================================ */
-"抽離牌組動畫測試" = "Card Swipe Animation Test";
 "抽離牌組動畫" = "Card Swipe Animation";
 "左右滑動切換照片，圖片抽離、層級處理、ease-in/out 動畫" = "Swipe left/right to switch photos; card extraction, layering, ease-in/out animation";
 "手勢跟手度" = "Gesture Responsiveness";
@@ -573,7 +561,6 @@
 "空置，但不適用於所選車型。" = "Available, but unsuitable for your selected vehicle.";
 "由停車一刻，記到返來一刻" = "From parking to finding your way back";
 "泊車記憶、樓層探測與 Live Activity，讓重要狀態一直留在手邊。" = "Parking memory, floor detection, and Live Activities keep important details close at hand.";
-"泊車記憶" = "Parking memory";
 "位置、時間、相片與停車場自動歸納。" = "Organize location, time, photos, and car parks automatically.";
 "樓層探測" = "Floor detection";
 "透過速度與氣壓變化協助記錄樓層。" = "Use speed and air-pressure changes to help record the parking floor.";
@@ -588,7 +575,6 @@
 "開始使用" = "Get Started";
 "繼續" = "Continue";
 "略過" = "Skip";
-"關閉" = "Close";
 "上一頁" = "Previous Page";
 "關於 Gorilla Leading" = "About Gorilla Leading";
 "關於 Gorilla" = "About Gorilla";
@@ -607,7 +593,6 @@
 "重新觀看首次介紹" = "Replay Introduction";
 "附近有" = "Nearby:";
 "個空置咪錶位" = "available meters";
-"已泊車" = "Parked";
 "距離學校" = "Distance to school";
 "中環中心" = "Central Centre";
 "開入錶易" = "Open HKeMeter";
@@ -619,7 +604,7 @@
 "已逗留" = "Visiting";
 "已步行" = "Walking";
 "已騎車" = "Cycling";
-"逗留記憶" = "Visit Memory";
+"逗留記憶" = "Visit record";
 "逗留記憶按鈕" = "Visit";
 "泊車記憶按鈕" = "Park";
 "最優路線按鈕" = "Route";
@@ -767,9 +752,9 @@
 "5. 「結束並返回」→ 選「圖像描述」結果" = "5. Stop and return the image description";
 "App 會把圖片放剪貼簿 → 快捷指令讀取 → 結果回傳剪貼簿" = "The app copies an image → Shortcut reads it → result returns via clipboard";
 "Gorilla Leading 應用程式圖示，配合定位、咪錶和時速功能" = "Gorilla Leading icon with location, parking meters, and speed";
-"LLM 處理中..." = "LLM Processing...";
-"LLM 識別中..." = "LLM Recognizing...";
-"LLM 識別結果" = "LLM Result";
+"LLM 處理中..." = "Processing with LLM...";
+"LLM 識別中..." = "Recognizing with LLM...";
+"LLM 識別結果" = "LLM recognition result";
 "OCR 原始文字" = "Raw OCR Text";
 "• 卡爾曼：GPS 每秒更新，預測+修正，數字平滑滾動" = "• Kalman: predicts and corrects between GPS updates; smooth numbers";
 "• 默認+滾動：GPS 每秒更新，數字平滑滾動過去" = "• Standard + Roll: GPS updates once a second; numbers roll smoothly";
@@ -1288,9 +1273,9 @@
 "90 days" = "90 days";
 "128" = "128";
 "A" = "A";
-"A new place becomes active after a qualifying stay. Future visits match the nearest active place within its radius; inactive places do not match." = "A new place becomes active after a qualifying stay. Future visits match the nearest active place within its radius; inactive places do not match.";
-"Activate After" = "Activate After";
-"Active Places" = "Active Places";
+"A new place becomes active after a qualifying stay. Future visits match the nearest active place within its radius; inactive places do not match." = "A single stay of the selected length at an unmatched spot makes it available for future matching. The next visit matches the closest remembered spot within the radius. Choose Never to keep matches available indefinitely.";
+"Activate After" = "Remember After One Stay Of";
+"Active Places" = "Matched Place";
 "Apple 帳戶" = "Apple Account";
 "Apple 車位識別測試" = "Apple Parking Recognition Test";
 "Assetto Corsa" = "Assetto Corsa";
@@ -1298,7 +1283,7 @@
 "Back" = "Back";
 "Candidate Visit" = "Candidate Visit";
 "Canvas Symbols + Dither" = "Canvas Symbols + Dither";
-"Deactivate After" = "Deactivate After";
+"Deactivate After" = "Forget Match If Away For";
 "ETA 秒數: %lld" = "ETA seconds: %lld";
 "English" = "English";
 "Event" = "Event";
@@ -1313,19 +1298,19 @@
 "Gorilla Leading" = "Gorilla Leading";
 "Height" = "Height";
 "Journey" = "Journey";
-"Match Radius" = "Match Radius";
-"Match Rule" = "Match Rule";
-"Maximum Gap" = "Maximum Gap";
-"Merge Consecutive Visits" = "Merge Consecutive Visits";
-"Minimum Visit Length" = "Minimum Visit Length";
-"Nearby consecutive visits can be joined across a short gap. Raw events remain available and changing these rules does not delete records or photos." = "Nearby consecutive visits can be joined across a short gap. Raw events remain available and changing these rules does not delete records or photos.";
+"Match Radius" = "Same-Place Radius";
+"Match Rule" = "Place Matching";
+"Maximum Gap" = "Time Between Visits";
+"Merge Consecutive Visits" = "Combine Quick Returns";
+"Minimum Visit Length" = "Minimum Time for a Visit";
+"Nearby consecutive visits can be joined across a short gap. Raw events remain available and changing these rules does not delete records or photos." = "If you leave at 2:00 and return to the same place at 2:10, the gap is 10 minutes. A gap within the limit lets the timeline show one visit. You can still view both original records.";
 "Nearest Active Place" = "Nearest Active Place";
 "Never" = "Never";
-"New Places" = "New Places";
+"New Places" = "Unmatched Place";
 "RPM" = "RPM";
 "Score %lld (%lld次)" = "Score %lld (%lld times)";
 "Segment" = "Segment";
-"Short completed stops are excluded from the timeline. Parking memory and its arrival timer remain immediate." = "Short completed stops are excluded from the timeline. Parking memory and its arrival timer remain immediate.";
+"Short completed stops are excluded from the timeline. Parking memory and its arrival timer remain immediate." = "The minimum decides which stops stay in your history after you leave. A current stop can appear right away, and qualifying visits keep their original arrival time. Parking Memory times your stay separately.";
 "Sunrise-Sunset.org" = "Sunrise-Sunset.org";
 "Time" = "Time";
 "UDP" = "UDP";
@@ -1342,25 +1327,25 @@
 "例如 B2" = "e.g. B2";
 "例如 B區" = "e.g. Zone B";
 "停車場名稱" = "Car park name";
-"儲存草稿，開始掃牌" = "Save draft and scan a plate";
-"儲存車牌草稿" = "Save plate draft";
-"先設定自己駕駛的車牌，亦可略過，直接幫其他車主發提醒。相同車牌可以多人綁定，所有綁定者共用提醒對話。" = "Set up the plate you drive, or skip this to send reminders to other drivers. Multiple people can link the same plate and share its reminder conversations.";
+"儲存草稿，開始掃牌" = "Save draft and scan a number plate";
+"儲存車牌草稿" = "Save number plate draft";
+"先設定自己駕駛的車牌，亦可略過，直接幫其他車主發提醒。相同車牌可以多人綁定，所有綁定者共用提醒對話。" = "Set up the number plate you drive, or skip this to send reminders to other drivers. Multiple people can link the same number plate and share its reminder conversations.";
 "入面 %lld 個點" = "%lld points inside";
 "再下一步: %@" = "Following step: %@";
 "分離聚合" = "Separate from group";
 "刪除上一個字元" = "Delete previous character";
-"刪除帳號、車牌綁定及訊息？此操作無法復原。" = "Delete your account, linked plates and messages? This cannot be undone.";
+"刪除帳號、車牌綁定及訊息？此操作無法復原。" = "Delete your account, linked number plates and messages? This cannot be undone.";
 "刪除帳號與資料" = "Delete account and data";
 "刪除這筆停車記錄？" = "Delete this parking record?";
 "到期：%@" = "Expires: %@";
 "前往下一頁" = "Go to next page";
 "即時速度" = "Live speed";
 "取得驗證碼" = "Get verification code";
-"只為帳號驗證使用電郵。無需綁定車牌亦可發提醒。請勿與他人分享驗證碼。" = "Your email is used for account verification only. You can send reminders without linking a plate. Never share your verification code.";
+"只為帳號驗證使用電郵。無需綁定車牌亦可發提醒。請勿與他人分享驗證碼。" = "Your email is used for account verification only. You can send reminders without linking a number plate. Never share your verification code.";
 "只用於自願泊車互助；不是抄牌預警工具，不保證資訊準確。不得騷擾、起底或爭執。" = "For voluntary parking assistance only, not enforcement warnings. Information is not guaranteed accurate. Harassment, doxxing and disputes are prohibited.";
 "只顯示附近且狀態有效的空置咪錶" = "Shows nearby vacant meters with current status only";
 "可直接識別圖片" = "Image recognition available";
-"同一車牌可以多人綁定，共同接收提醒。解除綁定後不能再查看該車牌過往收到的對話。" = "Multiple people can link the same plate to receive reminders together. Unlinking removes your access to its previous received conversations.";
+"同一車牌可以多人綁定，共同接收提醒。解除綁定後不能再查看該車牌過往收到的對話。" = "Multiple people can link the same number plate to receive reminders together. Unlinking removes your access to its previous received conversations.";
 "同街延伸上限" = "Same-street extension limit";
 "命中%lld 確認%lld 否認%lld" = "Matches %lld · Confirmed %lld · Denied %lld";
 "命名停車場" = "Name car park";
@@ -1371,26 +1356,26 @@
 "封鎖" = "Block";
 "封鎖後不會再互相接收提醒。" = "After blocking, you will no longer receive reminders from each other.";
 "封鎖此發送者" = "Block this sender";
-"對話於建立後 7 日到期，回覆不會延長期限；不在手機永久儲存對話。車牌只用於泊車提醒，不作出售用途。" = "Conversations expire 7 days after creation; replies do not extend this period. Conversations are not stored permanently on your phone. Plates are used for parking reminders only and are not sold.";
+"對話於建立後 7 日到期，回覆不會延長期限；不在手機永久儲存對話。車牌只用於泊車提醒，不作出售用途。" = "Conversations expire 7 days after creation; replies do not extend this period. Conversations are not stored permanently on your phone. Number plates are used for parking reminders only and are not sold.";
 "已停留秒數: %lld" = "Stationary seconds: %lld";
-"已有電郵帳戶？請先用電郵登入，再在設定連結 Apple，便可保留原有車牌與對話。" = "Already have an email account? Sign in with email first, then link Apple in Settings to keep your plates and conversations.";
+"已有電郵帳戶？請先用電郵登入，再在設定連結 Apple，便可保留原有車牌與對話。" = "Already have an email account? Sign in with email first, then link Apple in Settings to keep your number plates and conversations.";
 "已泊車秒數: %lld" = "Parked seconds: %lld";
 "已登入泊車互助" = "Signed in to Parking Community";
 "已綁定" = "Linked";
-"已綁定車牌" = "Linked plates";
+"已綁定車牌" = "Linked number plates";
 "已開車秒數: %lld" = "Driving seconds: %lld";
 "帳號" = "Account";
 "待登入綁定" = "Sign in to link";
 "快捷指令" = "Shortcuts";
 "快捷指令：%@" = "Shortcut: %@";
-"我的車牌（本機草稿）" = "My plates (local drafts)";
-"我確認是車主或獲授權駕駛者，並同意使用此車牌接收泊車提醒。" = "I confirm that I own this vehicle or am an authorized driver, and agree to receive parking reminders for this plate.";
+"我的車牌（本機草稿）" = "My number plates (local drafts)";
+"我確認是車主或獲授權駕駛者，並同意使用此車牌接收泊車提醒。" = "I confirm that I own this vehicle or am an authorized driver, and agree to receive parking reminders for this number plate.";
 "所有已綁定者共用同一條對話。推送不代表對方已閱讀，仍可在對話內查看。" = "Everyone linked to the plate shares the same conversation. A push notification does not mean it has been read; messages remain available in the conversation.";
 "所有綁定者共用此對話" = "Shared by everyone linked to this plate";
 "手動停車點" = "Manual parking point";
 "手動輸入" = "Enter manually";
 "拍照辨識" = "Recognize from photo";
-"掃描車牌" = "Scan plate";
+"掃描車牌" = "Scan number plate";
 "掃牌、一撳，提醒車主" = "Scan, tap and remind the driver";
 "排程規劃" = "Schedule planning";
 "推送通知" = "Push notifications";
@@ -1402,8 +1387,8 @@
 "提醒服務尚未設定，請稍後再試。" = "The reminder service is not configured. Please try again later.";
 "搜尋半徑" = "Search radius";
 "搜尋地點" = "Search places";
-"撳車牌結果確認；即時結果會保留約 4 秒。" = "Tap a plate result to confirm. Live results remain for about 4 seconds.";
-"新增車牌" = "Add plate";
+"撳車牌結果確認；即時結果會保留約 4 秒。" = "Tap a number plate result to confirm. Live results remain for about 4 seconds.";
+"新增車牌" = "Add number plate";
 "日本語" = "日本語";
 "星期%@ %@" = "%@ %@";
 "是，調整為「%@」" = "Yes, change to “%@”";
@@ -1429,7 +1414,7 @@
 "樣本%lld" = "Sample %lld";
 "樣本數: %lld" = "Samples: %lld";
 "正在檢查 Apple 登入…" = "Checking Apple sign-in…";
-"正在檢查此車牌能否接收提醒…" = "Checking whether this plate can receive reminders…";
+"正在檢查此車牌能否接收提醒…" = "Checking whether this number plate can receive reminders…";
 "正在驗證服務…" = "Verifying service…";
 "此咪錶已非空置或狀態已過期，請重新選擇。" = "This meter is no longer vacant or its status has expired. Please choose again.";
 "此服務尚未啟用 Apple 登入。" = "Apple sign-in is not enabled for this service.";
@@ -1439,7 +1424,7 @@
 "泊位類型" = "Space type";
 "泊車互助" = "Parking Community";
 "泊車互助帳號" = "Parking Community account";
-"泊車互助：掃描車牌" = "Parking Community: Scan plate";
+"泊車互助：掃描車牌" = "Parking Community: Scan number plate";
 "泊車狀態" = "Parking status";
 "泊車計時（時:分）" = "Parking timer (hours:minutes)";
 "海拔變化" = "Elevation change";
@@ -1448,7 +1433,7 @@
 "測試咪錶" = "Test meter";
 "狀態更新 %@" = "Status updated %@";
 "用戶否認過 %lld 次" = "Denied by the user %lld times";
-"略過，開始掃牌" = "Skip and scan a plate";
+"略過，開始掃牌" = "Skip and scan a number plate";
 "登入" = "Sign in";
 "登入後發送" = "Sign in to send";
 "登入查看提醒" = "Sign in to view reminders";
@@ -1460,8 +1445,8 @@
 "目前裝置模型不支援圖片輸入，請使用快捷指令。" = "The current on-device model does not support image input. Please use Shortcuts.";
 "目前連線" = "Current connection";
 "直接圖片識別需要 iOS 27 或以上；此系統請使用快捷指令。" = "Direct image recognition requires iOS 27 or later. Please use Shortcuts on this system.";
-"確認對方車牌" = "Confirm the other vehicle’s plate";
-"確認車牌" = "Confirm plate";
+"確認對方車牌" = "Confirm the other vehicle’s number plate";
+"確認車牌" = "Confirm number plate";
 "私隱與使用說明" = "Privacy and usage information";
 "空格" = "Space";
 "空置狀態可能隨時變更" = "Vacancy may change at any time";
@@ -1477,14 +1462,14 @@
 "經度" = "Longitude";
 "緯度" = "Latitude";
 "繁體中文" = "繁體中文";
-"自訂車牌請手動輸入。辨識後仍需確認車牌。" = "Enter personalized plates manually. You must still confirm the plate after recognition.";
+"自訂車牌請手動輸入。辨識後仍需確認車牌。" = "Enter personalized number plates manually. You must still confirm the number plate after recognition.";
 "舉報不當訊息" = "Report inappropriate message";
 "草稿只儲存在此裝置，需登入後按「綁定」同步至服務。可向左掃刪除。" = "Drafts are stored on this device only. Sign in and tap Link to sync them to the service. Swipe left to delete.";
 "複製" = "Copy";
 "解除綁定" = "Unlink";
 "請先開啟 Apple Intelligence" = "Enable Apple Intelligence first";
 "請先開啟 Apple Intelligence，或使用快捷指令。" = "Enable Apple Intelligence first, or use Shortcuts.";
-"請核對實際車牌，避免提醒錯人。" = "Check the actual plate to avoid reminding the wrong person.";
+"請核對實際車牌，避免提醒錯人。" = "Check the actual number plate to avoid reminding the wrong person.";
 "識別中" = "Recognizing";
 "識別方式" = "Recognition method";
 "識別結果" = "Recognition result";
@@ -1494,16 +1479,16 @@
 "車位編號、街道、地區" = "Space number, street or district";
 "車位號" = "Space number";
 "車位識別未完成" = "Parking recognition incomplete";
-"車牌與提醒" = "Plates and reminders";
-"車牌與提醒設定" = "Plate and reminder settings";
-"車牌：%@" = "Plate: %@";
+"車牌與提醒" = "Number plates and reminders";
+"車牌與提醒設定" = "Number plate and reminder settings";
+"車牌：%@" = "Number plate: %@";
 "輸入回覆，或揀上面快捷句" = "Type a reply, or choose a quick reply above";
 "輸入提醒（最多 200 字）" = "Enter a reminder (up to 200 characters)";
 "返回即時掃描" = "Return to live scan";
 "通知預覽" = "Notification preview";
 "速度穩定判斷" = "Speed stability detection";
 "連結 Apple 帳戶" = "Link Apple Account";
-"連結後可用 Apple 登入目前帳戶，保留已綁定車牌及對話。" = "After linking, use Apple to sign in to this account while keeping your linked plates and conversations.";
+"連結後可用 Apple 登入目前帳戶，保留已綁定車牌及對話。" = "After linking, use Apple to sign in to this account while keeping your linked number plates and conversations.";
 "連線服務" = "Connection service";
 "連線服務設定" = "Connection service settings";
 "選擇車位照片" = "Choose parking photo";
@@ -1543,12 +1528,12 @@
 "此 Apple 帳戶或目前帳戶已連結其他身分，不能自動合併。" = "This Apple Account or your current account is already linked to another identity and cannot be merged automatically.";
 "為保護帳戶，請先重新驗證電郵登入，再連結 Apple。" = "To protect your account, verify your email sign-in again before linking Apple.";
 "請先登入，或重新登入。" = "Please sign in or sign in again.";
-"此車牌目前沒有可接收提醒的用戶。" = "No user can currently receive reminders for this plate.";
+"此車牌目前沒有可接收提醒的用戶。" = "No user can currently receive reminders for this number plate.";
 "此對話已過期，或你已無法存取。" = "This conversation has expired or is no longer accessible.";
 "驗證碼錯誤或已過期，請重新申請。" = "The verification code is incorrect or has expired. Request a new code.";
 "操作太頻密，請稍後再試。" = "Too many requests. Please try again later.";
-"每個帳號最多綁定 20 個車牌，請先解除不再使用的車牌。" = "Each account can link up to 20 plates. Unlink plates you no longer use first.";
-"輸入內容不符合格式，請檢查車牌或訊息長度。" = "The input format is invalid. Check the plate or message length.";
+"每個帳號最多綁定 20 個車牌，請先解除不再使用的車牌。" = "Each account can link up to 20 number plates. Unlink number plates you no longer use first.";
+"輸入內容不符合格式，請檢查車牌或訊息長度。" = "The input format is invalid. Check the number plate or message length.";
 "驗證電郵暫時無法寄出，請稍後再試。" = "The verification email could not be sent. Please try again later.";
 "無法安全儲存登入資料，請重試。" = "Sign-in details could not be stored securely. Please try again.";
 "暫時未能完成操作，請稍後再試。" = "This operation could not be completed. Please try again later.";
@@ -1564,35 +1549,35 @@
 "推送登記未完成，請重新整理重試。" = "Push registration is incomplete. Refresh to try again.";
 
 /* Localized scanner feedback and community actions */
-"對準完整車牌，辨識結果會顯示喺下方。" = "Aim at the complete plate. Recognition results appear below.";
-"輸入對方車牌" = "Enter the other vehicle’s plate";
+"對準完整車牌，辨識結果會顯示喺下方。" = "Aim at the complete number plate. Recognition results appear below.";
+"輸入對方車牌" = "Enter the other vehicle’s number plate";
 "相機未開啟或此裝置不支援即時辨識，仍可手動輸入。" = "The camera is off or live recognition is unavailable on this device. You can still enter a plate manually.";
 "正在辨識相片…" = "Recognizing photo…";
-"對準完整車牌。" = "Aim at the complete plate.";
-"服務尚未設定：目前可掃牌及預覽訊息，未能查詢或發送提醒。" = "The service is not configured. You can scan plates and preview messages, but cannot look up recipients or send reminders yet.";
+"對準完整車牌。" = "Aim at the complete number plate.";
+"服務尚未設定：目前可掃牌及預覽訊息，未能查詢或發送提醒。" = "The service is not configured. You can scan number plates and preview messages, but cannot look up recipients or send reminders yet.";
 "無法讀取相片，請重新拍照。" = "Could not read the photo. Please take another photo.";
-"未能讀到完整車牌，請拉近重拍或手動輸入。" = "Could not read a complete plate. Take a closer photo or enter it manually.";
-"相片辨識完成，請揀選並核對車牌。" = "Photo recognition is complete. Choose and confirm the plate.";
+"未能讀到完整車牌，請拉近重拍或手動輸入。" = "Could not read a complete number plate. Take a closer photo or enter it manually.";
+"相片辨識完成，請揀選並核對車牌。" = "Photo recognition is complete. Choose and confirm the number plate.";
 "相片辨識未完成，請重拍或手動輸入。" = "Photo recognition was incomplete. Take another photo or enter the plate manually.";
-"相機權限未開啟，可在設定啟用或手動輸入車牌。" = "Camera access is disabled. Enable it in Settings or enter the plate manually.";
+"相機權限未開啟，可在設定啟用或手動輸入車牌。" = "Camera access is disabled. Enable it in Settings or enter the number plate manually.";
 "尚未檢查" = "Not checked yet";
 "未設定" = "Not configured";
 "服務驗證成功，已儲存網址。" = "Service verified and URL saved.";
 "未儲存，原有網址及登入不變。" = "Not saved. Your previous URL and sign-in are unchanged.";
 "已回復預設網址。" = "Default URL restored.";
-"新增我的車牌" = "Add my plate";
+"新增我的車牌" = "Add my number plate";
 "已允許" = "Allowed";
 "已關閉，請到系統設定開啟" = "Disabled. Enable in system Settings.";
-"車牌號碼" = "Vehicle registration";
+"車牌號碼" = "Number plate";
 "留意入返咪錶" = "Remember to top up your parking meter";
 "小心違例泊車" = "Please check your parking restrictions";
 "我幫你墊錢入咗咪錶" = "I paid the parking meter for you";
 "自由輸入文字" = "Write your own message";
-"登入後會先檢查此車牌是否有人接收提醒。" = "After signing in, we will first check whether this plate can receive reminders.";
+"登入後會先檢查此車牌是否有人接收提醒。" = "After signing in, we will first check whether this number plate can receive reminders.";
 "相機辨識未能啟動，請使用拍照辨識或手動輸入。" = "Live camera recognition could not start. Use photo recognition or enter the plate manually.";
-"對準完整車牌；可拉近鏡頭，或按「拍照辨識」。" = "Aim at the complete plate. Move closer or use Recognize from photo.";
-"已找到候選車牌，撳下方按鈕確認。" = "Plate candidates found. Tap a result below to confirm.";
-"未讀到完整車牌，請選下方候選結果，或拍照／手動輸入。" = "No complete plate was read. Choose a candidate below, take a photo or enter it manually.";
+"對準完整車牌；可拉近鏡頭，或按「拍照辨識」。" = "Aim at the complete number plate. Move closer or use Recognize from photo.";
+"已找到候選車牌，撳下方按鈕確認。" = "Number plate candidates found. Tap a result below to confirm.";
+"未讀到完整車牌，請選下方候選結果，或拍照／手動輸入。" = "No complete number plate was read. Choose a candidate below, take a photo or enter it manually.";
 "即時辨識暫時不可用，請拍照辨識或手動輸入。" = "Live recognition is temporarily unavailable. Take a photo or enter the plate manually.";
 " 向下拉可重新整理；顯示最近 100 條未過期對話，建立後 7 日刪除。" = " Pull down to refresh. Shows the latest 100 active conversations, deleted 7 days after creation.";
 "你：" = "You: ";
@@ -1603,3 +1588,53 @@
 "回覆已發送。" = "Reply sent.";
 "舉報已記錄，等待處理。" = "Report recorded and awaiting review.";
 "已封鎖。" = "Blocked.";
+
+/* LPG filling station map */
+"石油氣加氣站" = "LPG filling stations";
+"專用加氣站" = "Dedicated LPG station";
+"複製名稱" = "Copy name";
+"名稱已複製" = "Name copied";
+"加氣站維修中" = "Under maintenance";
+"加氣站興建中" = "Under construction";
+"加氣站覆檢中" = "Revalidation in progress";
+"只供機場禁區車輛使用" = "Airport restricted-area vehicles only";
+"機電工程署加氣站資料" = "EMSD LPG station data";
+"F Mode" = "F Mode";
+
+"動畫樣式" = "Animation Style";
+"展開動畫" = "Expand";
+"漸開" = "Classic Reveal";
+"粒子光" = "Particle Light";
+
+/* Travel recording settings */
+"Live Activities" = "Live Activities";
+"Show your current driving or parking status on the Lock Screen and Dynamic Island." = "Show your current driving or parking status on the Lock Screen and Dynamic Island.";
+"Background Recording" = "Background Recording";
+"Record location, visits, movement and parking floor changes while the app is in the background. When off, automatic recording resumes when you reopen the app." = "Record location, visits, movement and parking floor changes while the app is in the background. When off, automatic recording resumes when you reopen the app.";
+
+// Destination prediction settings
+"Trips by weekday" = "Trips by weekday";
+"Learned trips" = "Learned trips";
+"All days" = "All days";
+"Frequent routes" = "Frequent routes";
+"Occasional routes" = "Occasional routes";
+"No learned routes" = "No learned routes";
+"Routes appear here as the app learns from your drives." = "Routes appear here as the app learns from your drives.";
+"There are no learned trips on this weekday." = "There are no learned trips on this weekday.";
+"How predictions work" = "How predictions work";
+"Confidence compares destinations for the same origin, weekday and time period." = "Confidence compares destinations for the same origin, weekday and time period.";
+"Automatic destination selection" = "Automatic destination selection";
+"其他目的地" = "Other destinations";
+"之後可能去：" = "Possible next stop: ";
+"When several routes are likely, the app asks you to choose." = "When several routes are likely, the app asks you to choose.";
+
+"香港天文台氣溫" = "Hong Kong Observatory temperature";
+
+"F Mode 顯示香港天文台觀測站的氣溫，附 HKO 來源標記；資料過期或無法取得時顯示破折號。" = "F Mode shows the temperature measured at the Hong Kong Observatory station, marked HKO. A dash appears when data is unavailable or out of date.";
+
+// Manual trip recording
+"Trip Recording" = "Trip Recording";
+"Trip Recording Master Notice" = "Off by default. Enable to show Trip Replay on Home. Turning this off stops recording and keeps saved trips.";
+"Record This Session" = "Start Recording";
+"Waiting to Record Trip" = "Waiting for driving to begin";
+"Replay Session Notice" = "Start manually for this app session. Recording stops in the background. Start again after returning. Background visit recording is controlled separately.";

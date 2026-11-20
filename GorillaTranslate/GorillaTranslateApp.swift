@@ -146,6 +146,8 @@ private struct ProtectedStartupView: View {
 private struct GorillaRootView: View {
     let appDelegate: AppDelegate
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var loginStore = ParkingCommunityStore()
     @State private var showingLaunchLogin = false
     @State private var offeredLoginThisActivation = false
@@ -154,10 +156,18 @@ private struct GorillaRootView: View {
     @StateObject private var parkingFloorStore = ParkingFloorStore.shared
     @ObservedObject private var backupController = BackupController.shared
     @State private var bootstrapped = false
-    @State private var showSplash = true
+    @State private var showSplash = LaunchAnimationStyle.isEnabled()
+    @State private var hasRevealedInitialScreen = !LaunchAnimationStyle.isEnabled()
+    @State private var returningFromBackground = false
     @State private var splashDone = false
+    @State private var launchStyle = LaunchAnimationStyle.selected()
+    @State private var classicLaunchStage = ClassicLaunchIcons.Stage.waiting
+    @State private var launchStartedAt: Date?
+    @State private var particlePresentation = ParticleLaunchPresentation()
+    @State private var particleIsHosted = false
     @State private var forcedOnboardingDismissed = false
     @AppStorage("hasCompletedLeadingOnboarding") private var hasCompletedLeadingOnboarding = false
+    @AppStorage("appearanceMode") private var appearanceMode = 0
 
     private var forceOnboardingForDebug: Bool {
 #if DEBUG
@@ -172,8 +182,28 @@ private struct GorillaRootView: View {
     }
 
     private var canOfferLogin: Bool {
-        scenePhase == .active && !showSplash && !shouldShowOnboarding
+        scenePhase == .active && !returningFromBackground && !showSplash && !shouldShowOnboarding
             && !backupController.restoring && !backupController.recoveryRequired
+    }
+
+    private var launchUsesDarkPalette: Bool {
+        if shouldShowOnboarding { return colorScheme == .dark }
+        switch GorillaColorGroup.load() {
+        case .darkKnight, .m3Concept, .fMode: return true
+        default: break
+        }
+        if appearanceMode == 1 { return true }
+        if appearanceMode == 2 { return false }
+        return colorScheme == .dark
+    }
+
+    private var launchBackdropBlur: CGFloat {
+        guard showSplash, !splashDone, !reduceMotion else { return 0 }
+        switch launchStyle {
+        case .expansion: return 7
+        case .classic: return 30
+        case .particles: return 0
+        }
     }
 
     private var debugOnboardingPage: Int {
@@ -212,29 +242,10 @@ private struct GorillaRootView: View {
                             .ignoresSafeArea()
                     }
                 }
-                    .blur(radius: splashDone ? 0 : 30)
-                    .opacity(splashDone ? 1 : 0.6)
-                    .animation(.easeOut(duration: 1.5), value: splashDone)
+                    .blur(radius: launchBackdropBlur)
+                    .opacity(launchStyle == .classic && launchBackdropBlur > 0 ? 0.6 : 1)
 
-                if showSplash && (UserDefaults.standard.object(forKey: "launchAnimationEnabled") as? Bool ?? true) {
-                    LaunchAnimationView(
-                        onFadeOutStart: {
-                            // 大猩猩開始淡出時，背景模糊同步漸降到 0
-                            splashDone = true
-                        },
-                        onFinish: {
-                            // 圖標淡出完成 → splash 漸隱
-                            withAnimation(.easeOut(duration: 0.8)) {
-                                showSplash = false
-                            }
-                        }
-                    )
-                    .opacity(showSplash ? 1 : 0)
-                    .zIndex(1)
-                    .allowsHitTesting(showSplash)
-                }
-
-                if !showSplash && shouldShowOnboarding {
+                if hasRevealedInitialScreen && shouldShowOnboarding {
                     GorillaOnboardingView(initialPage: debugOnboardingPage) {
                         withAnimation(.easeOut(duration: 0.35)) {
                             hasCompletedLeadingOnboarding = true
@@ -246,24 +257,53 @@ private struct GorillaRootView: View {
                     .zIndex(2)
                 }
             }
+            .background { ParticleLaunchWindowAnchor(presentation: particlePresentation) }
             .overlay(alignment: .top) { TrafficCameraWarningView().padding(.top, 70) }
             .overlay { TrafficCameraDetailOverlay() }
+            .overlay {
+                if showSplash && !particleIsHosted {
+                    launchOverlay
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                        .transition(.opacity)
+                }
+            }
+            .task(id: scenePhase) {
+                guard scenePhase == .active, !Task.isCancelled else { return }
+                if returningFromBackground {
+                    returningFromBackground = false
+                    if LaunchAnimationStyle.isEnabled(), LaunchAnimationStyle.selected() == .particles {
+                        launchStyle = .particles
+                        splashDone = false
+                        showSplash = true
+                    }
+                }
+                await playLaunch()
+            }
             .sheet(isPresented: $showingLaunchLogin) {
                 CommunityLoginView(store: loginStore)
             }
             .onChange(of: canOfferLogin, initial: true) { _, ready in
-                guard ready, !offeredLoginThisActivation else { return }
+                guard ready, canOfferLogin, !offeredLoginThisActivation else { return }
                 offeredLoginThisActivation = true
                 // Local credentials remain valid during temporary server outages.
                 showingLaunchLogin = !loginStore.api.signedIn
             }
             .onChange(of: scenePhase, initial: true) { _, phase in
-                if phase == .active { AirportMapPreloader.shared.prepareForForeground() }
+                if phase == .active {
+                    AirportMapPreloader.shared.prepareForForeground()
+                    LocationManager.shared.retryRecentVisitNames()
+                }
                 if phase == .background {
+                    returningFromBackground = true
                     offeredLoginThisActivation = false
                     AirportMapPreloader.shared.stopForBackground()
                 }
+                if phase != .active, launchStartedAt != nil {
+                    finishLaunch(animated: false)
+                }
             }
+            .onDisappear { particlePresentation.dismiss() }
             .alert("Backup & Restore", isPresented: Binding(get: { backupController.restoreMessage != nil },
                 set: { if !$0 { backupController.restoreMessage = nil } })) {
                     Button("確定", role: .cancel) { backupController.restoreMessage = nil }
@@ -271,12 +311,6 @@ private struct GorillaRootView: View {
             .onAppear {
                 guard !bootstrapped else { return }
                 bootstrapped = true
-
-                let launchAnimEnabled = UserDefaults.standard.object(forKey: "launchAnimationEnabled") as? Bool ?? true
-                if !launchAnimEnabled {
-                    splashDone = true
-                    showSplash = false
-                }
 
                 let center = UNUserNotificationCenter.current()
                 center.delegate = appDelegate
@@ -286,5 +320,81 @@ private struct GorillaRootView: View {
                     SFXPlayer().playLaunchSound()
                 }
             }
+    }
+
+    @ViewBuilder
+    private var launchOverlay: some View {
+        switch launchStyle {
+        case .expansion:
+            Color.clear.ignoresSafeArea(.container)
+        case .classic:
+            ClassicLaunchIcons(stage: classicLaunchStage, reduceMotion: reduceMotion)
+                .environment(\.colorScheme, launchUsesDarkPalette ? .dark : .light)
+        case .particles:
+            ParticleLaunchOverlay(startedAt: launchStartedAt, snapshot: nil,
+                                  dark: launchUsesDarkPalette, reduceMotion: reduceMotion)
+        }
+    }
+
+    private func playLaunch() async {
+        guard showSplash, launchStartedAt == nil else { return }
+        do {
+            if launchStyle == .particles {
+                // Let the underlying screen settle before capturing the refraction source.
+                try await Task.sleep(for: .milliseconds(60))
+                try Task.checkCancellation()
+                guard showSplash else { return }
+                particleIsHosted = particlePresentation.present(dark: launchUsesDarkPalette,
+                    reduceMotion: reduceMotion)
+            }
+            launchStartedAt = .now
+            switch launchStyle {
+            case .expansion:
+                withAnimation(.easeOut(duration: 0.54)) { splashDone = true }
+                try await Task.sleep(for: .seconds(reduceMotion ? 0.05 : 0.72))
+            case .classic:
+                try await playClassicLaunch()
+            case .particles where reduceMotion:
+                try await Task.sleep(for: .seconds(ParticleLaunchTiming.reducedDuration))
+            case .particles:
+                try await Task.sleep(for: .seconds(ParticleLaunchTiming.duration))
+            }
+            try Task.checkCancellation()
+            finishLaunch()
+        } catch { }
+    }
+
+    private func playClassicLaunch() async throws {
+        if reduceMotion {
+            try await Task.sleep(for: .seconds(0.42))
+            withAnimation(.easeOut(duration: 0.16)) { classicLaunchStage = .fading }
+            try await Task.sleep(for: .seconds(0.16))
+            return
+        }
+
+        try await Task.sleep(for: .seconds(0.4))
+        withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) { classicLaunchStage = .car }
+        let morph = Animation.interpolatingSpring(stiffness: 50, damping: 15)
+        for stage in [ClassicLaunchIcons.Stage.arrow, .gorilla] {
+            try await Task.sleep(for: .seconds(1.2))
+            withAnimation(morph) { classicLaunchStage = stage }
+        }
+        try await Task.sleep(for: .seconds(1.4))
+        withAnimation(.easeOut(duration: 0.8)) {
+            classicLaunchStage = .fading
+            splashDone = true
+        }
+        try await Task.sleep(for: .seconds(0.8))
+    }
+
+    private func finishLaunch(animated: Bool = true) {
+        particlePresentation.dismiss()
+        withAnimation(animated ? .easeOut(duration: 0.18) : nil) {
+            particleIsHosted = false
+            launchStartedAt = nil
+            splashDone = true
+            showSplash = false
+            hasRevealedInitialScreen = true
+        }
     }
 }

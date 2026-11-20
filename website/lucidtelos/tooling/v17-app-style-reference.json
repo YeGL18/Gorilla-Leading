@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-06",
+  "sourceHashes": {
+    "GorillaTranslate/Views/AnimatedBackground.swift": "3fac6b99163fd68108e81668d1d5261965a1c90421cc6fcd3487b9f5a1570c93",
+    "GorillaTranslate/Views/TimeBasedOrbView.swift": "cc1c4311e9667a09c028f70af587c239e51e43663597649117f80f2e9c4c0ce7",
+    "GorillaTranslate/Models/TimePhase.swift": "73378d6599f2114d508b3c7c05ec2f3c63345e76ce56d020f97575f33afa7df5",
+    "GorillaTranslate/ContentView.swift": "574dc516ede60354cca32b342ee2a0e106a89c83ea4921830b7f18d3d759baae"
+  },
+  "normalOrbs": [
+    "BEBC3F",
+    "5CAEB7",
+    "0098FF"
+  ],
+  "m3HomeOrbs": [
+    "EF363B",
+    "DDD11B",
+    "00172D"
+  ],
+  "blackKnightBackground": "000000",
+  "screenshotProvenance": {
+    "screen-parking.webp": "Observed live public website screenshot",
+    "screen-instruments.webp": "Observed live public website screenshot",
+    "screen-replay.webp": "Previously supplied IMG trip detail, existing assets/trip-detail-600.webp; full screenshot"
+  }
+}

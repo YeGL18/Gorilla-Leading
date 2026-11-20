@@ -435,9 +435,12 @@ final class MapCameraFitCheckController: UIViewController {
         let shifted = NonAdjustingMapView.displayFrame(in: size, centerOffset: .init(x: 0, y: -2 * MapCameraMotion.trackingPointDownshift))
         check(shifted.contains(CGRect(origin: .zero, size: size)), "Tracking offset cannot expose a map gap")
         check(shifted.midY == size.height / 2 + MapCameraMotion.trackingPointDownshift, "Tracking center matches the configured downward offset")
-        let seated = NonAdjustingMapView.displayFrame(in: size, centerOffset: .init(x: 0, y: size.height / 2))
+        let seated = NonAdjustingMapView.displayFrame(in: size, centerOffset: .init(
+            x: 0, y: size.height / 2 - 2 * MapCameraMotion.trackingPointDownshift
+        ))
         check(seated.contains(CGRect(origin: .zero, size: size)), "Hinge map still covers the viewport")
-        check(seated.midY == size.height / 4, "Hinge retains its existing upper-screen center")
+        check(seated.midY == size.height / 4 + MapCameraMotion.trackingPointDownshift,
+              "Hinge tracking sits below the center of its upper pane")
         let routes: [[CLLocationCoordinate2D]] = [
             [],
             [user, .init(latitude: 22.350, longitude: 114.140),

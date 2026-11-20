@@ -5,12 +5,19 @@ struct TimeBasedOrbView: View {
     let clock: AnimationClock
     var orbEnabled: Bool = true
     var orbSizeMultiplier: CGFloat = 1.0
+    var animatesOrbs = true
+    var playsEntrance = false
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var stars = OrbStarField.stars
+    @State private var refreshStarsOnActivation = false
 
-    private var starNightIntensity: Double {
+    private var isActive: Bool { animatesOrbs && scenePhase == .active }
+
+    private func starNightIntensity(for state: TimePhaseVisualState) -> Double {
         // 日出前要消失得夠快；入夜前要遲先出、慢啲淡入
-        let t = phaseManager.phaseTransitionProgress
-        switch phaseManager.currentPhase {
+        let t = state.progress
+        switch state.phase {
         case .deepNight:
             // 呢段最長，滿 1.0；去到段尾（接 preDawn）先瀉去 0.4，為下一階段清零做準備
             if t < 0.85 { return 1.0 }
@@ -40,9 +47,7 @@ struct TimeBasedOrbView: View {
     // 9-11 點：0.5 → 0.9（藍色逐漸擴大到 90%）
     // 11-14 點：0.9（藍色佔 90%）
     // 14-16:30：0.9 → 0.5（回歸 50%）
-    private var gradientMidPoint: CGFloat {
-        let hour = phaseManager.currentHour
-
+    private func gradientMidPoint(at hour: Double) -> CGFloat {
         guard hour >= 7 && hour < 16.5 else { return 0.5 }
 
         switch hour {
@@ -63,12 +68,13 @@ struct TimeBasedOrbView: View {
         GeometryReader { geometry in
             let w = geometry.size.width
             let h = geometry.size.height
-            let colors = phaseManager.blendedColors
-            let sun = phaseManager.sunPosition
-            let starNight = starNightIntensity
-            let midStop = gradientMidPoint
+            let state = playsEntrance && !reduceMotion ? phaseManager.initialEntranceState : phaseManager.visualState
+            let colors = state.colors
+            let sun = state.sun
+            let starNight = starNightIntensity(for: state)
+            let midStop = gradientMidPoint(at: state.hour)
 
-            ClockDrivenContent(clock: clock) { elapsed in
+            ClockDrivenContent(clock: clock, running: animatesOrbs && (orbEnabled || starNight > 0.01)) { elapsed in
             ZStack {
                 // 渐变背景（動態調整藍色佔比）
                 LinearGradient(
@@ -81,12 +87,6 @@ struct TimeBasedOrbView: View {
                     endPoint: .bottom
                 )
                 .ignoresSafeArea()
-
-                // 星空：星點 + 呼吸（夜晚先顯）
-                if starNight > 0.01 {
-                    starField(width: w, height: h, elapsed: elapsed, night: starNight)
-                        .allowsHitTesting(false)
-                }
 
                 // 背景光球 1（顶部，高模糊）
                 Circle()
@@ -109,6 +109,11 @@ struct TimeBasedOrbView: View {
                         y: h * 0.15 + CGFloat(cos(elapsed * 0.28 + 1)) * h * 0.1
                     )
                     .opacity(orbEnabled ? 0.6 : 0)
+
+                // Keep the moving sky colors behind the stars on both sides.
+                if starNight > 0.01 {
+                    starField(width: w, height: h, elapsed: elapsed, night: starNight)
+                }
 
                 // 太阳光球
                 if orbEnabled && sun.visible && colors.sunOpacity > 0 {
@@ -158,18 +163,25 @@ struct TimeBasedOrbView: View {
             }
         }
         .ignoresSafeArea()
-        .onAppear { phaseManager.start() }
         .onDisappear { phaseManager.stop() }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { phaseManager.start() }
+        .onChange(of: isActive, initial: true) { _, active in
+            if active { phaseManager.start(animateEntranceOnFirstAppearance: playsEntrance && !reduceMotion) }
             else { phaseManager.stop() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background {
+                refreshStarsOnActivation = true
+            } else if phase == .active, refreshStarsOnActivation {
+                stars = OrbStarField.makeStars()
+                refreshStarsOnActivation = false
+            }
         }
     }
 
     // MARK: - 星空 + 呼吸
     @ViewBuilder
     private func starField(width: CGFloat, height: CGFloat, elapsed: Double, night: Double) -> some View {
-        OrbStarField(elapsed: elapsed, night: night)
+        OrbStarField(elapsed: elapsed, night: night, field: stars)
             .frame(width: width, height: height)
     }
 
@@ -193,27 +205,29 @@ struct OrbStarField: View {
         }
     }
 
-    // Positions, sizes and frequencies never change with the animation clock.
-    static let stars: [Star] = (0..<90).map { index in
-        let seed = Double(index) * 0.6180339887498949
-        func fraction(_ value: Double) -> Double { value - floor(value) }
-        let x = fraction(sin(seed * 127.1) * 43758.5453123)
-        let y = fraction(sin(seed * 311.7) * 43758.5453123) * 0.6667
-        let size = fraction(sin(seed * 74.7) * 12345.6789)
-        let frequency = fraction(sin(seed * 213.3) * 98765.4321)
-        let fade = y <= 1.0 / 3 ? 1 : max(0, 1 - (y - 1.0 / 3) / (1.0 / 3))
-        return Star(seed: seed, x: x, y: y, radius: (0.6 + size * 1.8) * sqrt(max(0.0001, fade)),
-                    frequency: 0.45 + frequency * 1.15, fade: fade)
+    static let stars = makeStars()
+
+    // Jitter one star inside each cell, so chances of a wide empty strip stay low.
+    static func makeStars() -> [Star] {
+        (0..<90).map { index in
+            let x = (Double(index % 10) + Double.random(in: 0..<1)) / 10
+            let y = (Double(index / 10) + Double.random(in: 0..<1)) / 9 * (2.0 / 3)
+            let fade = min(1, 2 - 3 * y)
+            return Star(seed: Double.random(in: 0..<1), x: x, y: y,
+                        radius: Double.random(in: 0.6...2.4) * sqrt(max(0.0001, fade)),
+                        frequency: Double.random(in: 0.45...1.6), fade: fade)
+        }
     }
 
     var elapsed: Double
     var night: Double
+    var field = Self.stars
 
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-            ForEach(0..<Self.stars.count, id: \.self) { index in
-                let star = Self.stars[index]
+            ForEach(field.indices, id: \.self) { index in
+                let star = field[index]
                 let opacity = star.opacity(at: elapsed, night: night)
                 if opacity > 0.001 {
                     Circle().fill(.white).frame(width: star.radius * 2, height: star.radius * 2)

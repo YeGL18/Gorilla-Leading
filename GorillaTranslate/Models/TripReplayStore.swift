@@ -7,6 +7,7 @@ import CoreLocation
 final class TripReplayStore: ObservableObject {
     static let shared = TripReplayStore()
     nonisolated static let storageKey = "trip_replays_v1"
+    nonisolated static let enabledKey = "tripRecordingEnabled"
     nonisolated static var defaultStorageURL: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("TripReplay", isDirectory: true).appendingPathComponent("history.json")
@@ -16,9 +17,11 @@ final class TripReplayStore: ObservableObject {
     /// Ephemeral dashboard session. Never falls back to a completed history entry.
     @Published private(set) var drivingTrip: TripReplay?
     private var liveDriving = false
+    private var driving = false
     private var liveAltitudeFilter = ReplayAltitudeFilter()
     private var liveNeedsBreak = true
     @Published private(set) var enabled: Bool
+    @Published private(set) var recordingRequested = false
     @Published private(set) var retentionDays: Int
     @Published private(set) var storageError: String?
     private var recorder = TripReplayRecorder()
@@ -43,19 +46,22 @@ final class TripReplayStore: ObservableObject {
         self.defaults = defaults
         self.storageURL = storageURL
         persistence = TripReplayPersistence(defaults: defaults, url: storageURL)
-        enabled = defaults.object(forKey: "tripReplayEnabled") as? Bool ?? true
+        enabled = defaults.bool(forKey: Self.enabledKey)
         let days = defaults.integer(forKey: "tripReplayRetentionDays")
         retentionDays = [7, 30, 90].contains(days) ? days : 30
         reload()
-        GForceParallaxMotion.shared.$reading.sink { [weak self] in self?.recordForce($0) }.store(in: &subscriptions)
-        NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)
-            .sink { [weak self] _ in self?.updateOrientation() }.store(in: &subscriptions)
     }
 
-    var isRecording: Bool { enabled && foreground && !game && activeID != nil }
+    var captureEnabled: Bool { enabled && recordingRequested && foreground && !game && archiveReadable }
+    var isRecording: Bool { captureEnabled && activeID != nil }
 
     func setDriving(_ value: Bool) {
-        let active = value && enabled && !game
+        driving = value
+        updateDrivingSession()
+    }
+
+    private func updateDrivingSession() {
+        let active = driving && captureEnabled
         guard active != liveDriving else { return }
         liveDriving = active
         liveAltitudeFilter = ReplayAltitudeFilter()
@@ -84,18 +90,29 @@ final class TripReplayStore: ObservableObject {
     }
 
     func setEnabled(_ value: Bool) {
-        guard archiveReadable || !value else { return }
+        guard value != enabled else { return }
         enabled = value
-        if !value { setDriving(false) }
-        defaults.set(value, forKey: "tripReplayEnabled")
-        if !value {
-            recorder.finish()
-            recorder.resolveNames(places: places)
-            pendingPrediction = nil
+        defaults.set(value, forKey: Self.enabledKey)
+        if !value { setRecording(false) }
+    }
+
+    func setRecording(_ value: Bool) {
+        guard value != recordingRequested, !value || (enabled && archiveReadable) else { return }
+        recordingRequested = value
+        if !value { finish() }
+        updateCaptureSubscriptions()
+        updateDrivingSession()
+    }
+
+    private func updateCaptureSubscriptions() {
+        if !captureEnabled {
+            subscriptions.removeAll()
             resetMotion()
+        } else if subscriptions.isEmpty {
+            GForceParallaxMotion.shared.$reading.sink { [weak self] in self?.recordForce($0) }.store(in: &subscriptions)
+            NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)
+                .sink { [weak self] _ in self?.updateOrientation() }.store(in: &subscriptions)
         }
-        publish()
-        _ = flush()
     }
 
     func setRetention(_ days: Int) {
@@ -107,17 +124,19 @@ final class TripReplayStore: ObservableObject {
         _ = flush()
     }
 
-    func setContext(foreground: Bool, game: Bool) {
+    func setContext(foreground: Bool, game: Bool, endSession: Bool = true) {
+        if !foreground && endSession { setRecording(false) }
         guard foreground != self.foreground || game != self.game else { return }
         self.foreground = foreground
         self.game = game
         liveNeedsBreak = true
-        if game { setDriving(false) }
+        updateCaptureSubscriptions()
+        updateDrivingSession()
         if !foreground || game {
             pendingPrediction = nil
             recorder.pause()
             resetMotion()
-            _ = flush()
+            if recorder.hasActiveTrip { _ = flush() }
         } else {
             // Never connect the last background/previous-process fix to a new one.
             recorder.pause()
@@ -127,7 +146,7 @@ final class TripReplayStore: ObservableObject {
     }
 
     func record(_ location: CLLocation, automotive: Bool, pedestrian: Bool, now: Date = .now) {
-        guard enabled, foreground, !game else { return }
+        guard captureEnabled else { return }
         self.pedestrian = pedestrian
         guard var point = TripReplayPoint.capture(location, now: now) else {
             recorder.pause()
@@ -141,6 +160,15 @@ final class TripReplayStore: ObservableObject {
         appendDrivingPoint(point)
         let previousActive = recorder.archive.activeID
         recorder.append(point, automotive: automotive, pedestrian: pedestrian)
+        if previousActive == nil, !recorder.hasActiveTrip {
+            // Pre-roll is in memory. Idle GPS fixes only affect the history
+            // file when a completed trip actually expires.
+            if recorder.prune(now: now, days: retentionDays) {
+                publish()
+                save()
+            }
+            return
+        }
         if let pendingPrediction { recorder.attachPrediction(pendingPrediction) }
         if recorder.current?.prediction != nil { pendingPrediction = nil }
         for event in pendingEvents where event.end <= (recorder.current?.end ?? .distantPast) { recorder.add(event) }
@@ -180,7 +208,7 @@ final class TripReplayStore: ObservableObject {
     }
 
     func notePrediction(_ value: TripReplayPrediction) {
-        guard enabled, foreground, !game, value.isValid,
+        guard captureEnabled, value.isValid,
               recorder.current?.prediction == nil,
               abs(value.createdAt.timeIntervalSinceNow) <= 600 else { return }
         pendingPrediction = value
@@ -188,6 +216,7 @@ final class TripReplayStore: ObservableObject {
     }
 
     private func recordForce(_ value: SpeedGForce?) {
+        guard captureEnabled else { return }
         force = value
         guard isRecording, !pedestrian, let last = recorder.current?.points.last,
               Date().timeIntervalSince(last.time) <= 5, (last.speedKmh ?? 0) >= 5 else {
@@ -210,7 +239,7 @@ final class TripReplayStore: ObservableObject {
     }
 
     private func updateOrientation() {
-        guard foreground, !game else { return }
+        guard captureEnabled else { return }
         let orientation = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .first(where: { $0.activationState == .foregroundActive })?.effectiveGeometry.interfaceOrientation
         let angle: Double = orientation == .landscapeLeft ? .pi / 2 : orientation == .landscapeRight ? -.pi / 2
@@ -228,7 +257,7 @@ final class TripReplayStore: ObservableObject {
 
     private func publish() {
         trips = recorder.archive.trips
-        activeID = recorder.archive.activeID
+        if activeID != recorder.archive.activeID { activeID = recorder.archive.activeID }
     }
 
     func delete(_ id: UUID) {
@@ -248,12 +277,16 @@ final class TripReplayStore: ObservableObject {
     }
 
     func finish() {
+        recordingRequested = false
+        updateCaptureSubscriptions()
+        updateDrivingSession()
+        let wasRecording = recorder.hasActiveTrip
         recorder.finish()
         recorder.link(visits: visits)
         recorder.resolveNames(places: places)
         resetMotion()
         publish()
-        _ = flush()
+        if wasRecording { _ = flush() }
     }
 
     private func save() {
@@ -301,7 +334,10 @@ final class TripReplayStore: ObservableObject {
         persistence.drain()
         archiveReadable = true
         storageError = nil
-        enabled = defaults.object(forKey: "tripReplayEnabled") as? Bool ?? true
+        recordingRequested = false
+        enabled = defaults.bool(forKey: Self.enabledKey)
+        updateCaptureSubscriptions()
+        updateDrivingSession()
         let days = defaults.integer(forKey: "tripReplayRetentionDays")
         retentionDays = [7, 30, 90].contains(days) ? days : 30
         do {
@@ -309,9 +345,21 @@ final class TripReplayStore: ObservableObject {
             if FileManager.default.fileExists(atPath: storageURL.path) { data = try readArchiveFile() }
             else { data = defaults.data(forKey: Self.storageKey) }
             if let data {
-                let archive = try JSONDecoder().decode(TripReplayArchive.self, from: data).validated()
+                let decoded = try JSONDecoder().decode(TripReplayArchive.self, from: data)
+                var archive: TripReplayArchive
+                if let repaired = decoded.repairingTrailingEvents() {
+                    archive = try repaired.validated()
+                    try persistence.writeRepair(archive, preserving: data)
+                } else {
+                    archive = try decoded.validated()
+                }
+                // A previous process cannot resume a session without a new tap.
+                // Keep even a one-point trip intact when opening old history.
+                if let index = archive.trips.firstIndex(where: { $0.id == archive.activeID }) {
+                    archive.trips[index].finished = true
+                }
+                archive.activeID = nil
                 recorder = TripReplayRecorder(archive: archive)
-                recorder.prune(now: .now, days: retentionDays)
             } else { recorder = TripReplayRecorder() }
         } catch {
             // Keep unreadable bytes intact rather than replacing the history.
@@ -343,6 +391,22 @@ private final class TripReplayPersistence: @unchecked Sendable {
         }
     }
     func drain() { queue.sync { } }
+
+    func writeRepair(_ archive: TripReplayArchive, preserving original: Data) throws {
+        try queue.sync {
+            let directory = url.deletingLastPathComponent()
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let backup = directory.appendingPathComponent("\(url.deletingPathExtension().lastPathComponent)-before-event-repair.json")
+            if !FileManager.default.fileExists(atPath: backup.path) || (try? Data(contentsOf: backup)) != original {
+                let target = FileManager.default.fileExists(atPath: backup.path)
+                    ? directory.appendingPathComponent("\(url.deletingPathExtension().lastPathComponent)-before-event-repair-\(UUID()).json")
+                    : backup
+                try original.write(to: target, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            }
+            try write(archive)
+        }
+    }
+
     private func write(_ archive: TripReplayArchive) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(archive).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])

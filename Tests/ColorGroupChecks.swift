@@ -3,7 +3,7 @@ import Foundation
 @main
 enum ColorGroupChecks {
     static func main() {
-        precondition(GorillaColorGroup.allCases.count == 4)
+        precondition(GorillaColorGroup.allCases.map(\.rawValue) == [0, 1, 2, 3, 4])
         precondition(GorillaColorGroup.resolve(raw: 0, legacyDarkKnight: false, legacyTimeBased: true) == .timeBased)
         precondition(GorillaColorGroup.resolve(raw: -1, legacyDarkKnight: false, legacyTimeBased: true) == .timeBased)
         precondition(GorillaColorGroup.resolve(raw: 1, legacyDarkKnight: true, legacyTimeBased: true) == .darkKnight)
@@ -23,8 +23,12 @@ enum ColorGroupChecks {
         for group in GorillaColorGroup.allCases {
             precondition(!group.orbsEnabled(master: false, surface: true))
             precondition(!group.orbsEnabled(master: true, surface: false))
-            precondition(group.orbsEnabled(master: true, surface: true) == (group != .darkKnight))
+            precondition(group.orbsEnabled(master: true, surface: true) == group.showsOrbControls)
         }
+        precondition(!GorillaColorGroup.fMode.orbsEnabled(master: true, surface: true))
+        precondition(!GorillaColorGroup.fMode.usesSpecialMap)
+        precondition(GorillaColorGroup.resolve(raw: 4, legacyDarkKnight: true, legacyTimeBased: true) == .fMode)
+        precondition(GorillaColorGroup.fMode.dotColorHex(speed: 120, preset: 0) == "#" + FModePalette.orangeHex)
         precondition(GorillaColorGroup.darkKnight.usesSpecialMap)
         precondition(!GorillaColorGroup.m3Concept.usesSpecialMap)
         precondition(!GorillaColorGroup.normal.usesSpecialMap)
@@ -54,6 +58,6 @@ enum ColorGroupChecks {
         defaults.set(0, forKey: "colorGroupMode")
         defaults.set(true, forKey: "useTimeBasedOrb")
         precondition(GorillaColorGroup.load(defaults) == .timeBased)
-        print("PASS: four visual themes; legacy timeline migration; normal dot presets; independent Dark Knight dots; fixed M3 dots; preserved orb preferences")
+        print("PASS: five visual themes, legacy migration, palette colors, and preserved orb preferences")
     }
 }

@@ -16,11 +16,11 @@ struct AirportDropOffCatalog: Decodable, Sendable {
             (language.hasPrefix("zh") || language.hasPrefix("yue")) ? nameChinese : nameEnglish
         }
         var isValid: Bool {
-            iata.range(of: "^(?![0-9]{2})[A-Z0-9]{2}$", options: .regularExpression) != nil
+            guard let zoneNumbers = AirportDropOffCatalog.zoneNumbers(for: terminal) else { return false }
+            return iata.range(of: "^(?![0-9]{2})[A-Z0-9]{2}$", options: .regularExpression) != nil
                 && !nameChinese.isEmpty && !nameEnglish.isEmpty
-                && ["T1", "T2"].contains(terminal)
                 && !checkInAisles.isEmpty
-                && dropOffZones.allSatisfy { (terminal == "T1" ? [1, 2, 3, 4, 5] : [6, 7, 8, 9]).contains($0) }
+                && dropOffZones.allSatisfy(zoneNumbers.contains)
                 && (brandColorHex == nil || brandColorHex?.range(of: "^[A-Fa-f0-9]{6}$", options: .regularExpression) != nil)
         }
     }
@@ -33,8 +33,7 @@ struct AirportDropOffCatalog: Decodable, Sendable {
         var approximate: Bool? = nil
         var isApproximate: Bool { approximate == true }
         var isValid: Bool {
-            ["T1", "T2"].contains(terminal)
-                && (terminal == "T1" ? 1...5 : 6...9).contains(number)
+            AirportDropOffCatalog.zoneNumbers(for: terminal)?.contains(number) == true
                 && (22.30...22.325).contains(latitude) && (113.923...113.95).contains(longitude)
                 && URL(string: sourceURL)?.scheme == "https"
         }
@@ -45,6 +44,14 @@ struct AirportDropOffCatalog: Decodable, Sendable {
     let airlines: [Airline]
     static let empty = Self(updatedAt: nil, airlines: [])
     static let bundled = load()
+
+    private static func zoneNumbers(for terminal: String) -> ClosedRange<Int>? {
+        switch terminal {
+        case "T1": 1...4
+        case "T2": 6...9
+        default: nil
+        }
+    }
 
     static func load(bundle: Bundle = .main) -> Self {
         guard let url = bundle.url(forResource: "airport_drop_off", withExtension: "json"),

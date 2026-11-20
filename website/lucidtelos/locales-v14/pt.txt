@@ -1,0 +1,130 @@
+0|Gorilla Leading · Recorde cada viagem.
+1|Saltar para o conteúdo
+2|Explorar
+3|Ajuda
+4|Participar na beta
+5|Recorde cada viagem.
+6|Estacionamento, alertas de câmaras e destinos sugeridos.
+7|Os detalhes de cada viagem, juntos.
+8|Participar na beta iOS
+9|iOS · Disponível no TestFlight
+10|Ver todas as funções
+11|Da partida ao estacionamento.
+12|Tudo num olhar.
+13|Escolha uma função para explorar.
+14|Memória de estacionamento
+15|Local, piso e lugar. Tudo guardado.
+16|Alertas de câmaras
+17|Alertas de velocidade e de semáforo vermelho.
+18|Destinos sugeridos
+19|A próxima paragem, com base nas visitas habituais.
+20|Parquímetros de Hong Kong
+21|Lugares livres próximos, num olhar.
+22|Informações de condução
+23|Velocidade, força G e eventos de condução.
+24|Rever viagens
+25|Reproduza o percurso numa linha temporal.
+26|Desembarque no aeroporto
+27|Indicações de desembarque por companhia aérea.
+28|Comunidade de estacionamento
+29|Leia uma matrícula para avisar o condutor.
+30|Atividades em direto
+31|No ecrã bloqueado e na Dynamic Island.
+32|Telemetria de jogos
+33|Ligue às corridas no Windows.
+34|Dia e noite
+35|Cores, sons e feedback háptico.
+36|Ferramentas de dados
+37|Registos, cópias e diagnóstico do dispositivo.
+38|Todos os pequenos detalhes.
+39|Um lugar para os recordar.
+40|Guarde o estacionamento antes de sair.
+41|Veja a condução em tempo real.
+42|Reveja a viagem depois.
+43|Estacione o carro.
+44|Deixe de pensar nos detalhes.
+45|Quando chegou? Em que piso e lugar?
+46|Guarde a localização e uma foto para o regresso.
+47|Guardar localização, piso e lugar
+48|Registar a hora de estacionamento
+49|Fotografias e reconhecimento de texto
+50|Cena ilustrativa
+51|Chegada 12:40 · Zona P1 · Piso B2 · Lugar A18
+52|As suas informações de condução.
+53|Claras e à vista.
+54|Velocidade, força G e eventos em direto.
+55|Com um aspeto ao seu gosto.
+56|Velocidade e força G
+57|Aceleração, travagem e curvas
+58|Alertas de câmaras próximas
+59|Velocidade
+60|Força G
+61|Acelerar
+62|Travar
+63|Virar
+64|Ilustração da função
+65|Velocidade, força G e eventos
+66|Os caminhos percorridos.
+67|Veja-os de novo.
+68|Percurso, velocidade, altitude e eventos.
+69|Siga a linha temporal da sua viagem.
+70|Reprodução do percurso com seguimento da posição
+71|Velocidade, altitude e estatísticas
+72|Percorrer a linha temporal
+73|Percurso e linha temporal de reprodução
+74|Concentre-se na condução.
+75|Deixe os detalhes com o Gorilla.
+76|Mais de perto.
+77|Ajuda de funções e definições
+78|Veja câmaras de velocidade e de semáforo no mapa e receba alertas ao aproximar-se. Ajuste os sons, mensagens de voz e apresentação nas definições.
+79|Destinos sugeridos
+80|O Gorilla sugere destinos com base nas visitas e percursos habituais. Pesquise, escolha e gira destinos e veja o percurso, a distância e o tempo estimado.
+81|Encontre parquímetros de Hong Kong por disponibilidade e tipo de veículo, e navegue até lá. A disponibilidade depende dos dados recebidos e da situação no local.
+82|Guia de desembarque no aeroporto
+83|Introduza o voo para obter indicações gerais de terminal e desembarque pelo código da companhia, com distância do percurso. As localizações são aproximadas e não são dados de voo em direto. Siga as instruções do aeroporto e da companhia.
+84|Leia ou introduza uma matrícula, confirme e envie um aviso de estacionamento. Associe a sua matrícula e veja as conversas. As funções ligadas requerem o serviço comunitário configurado.
+85|Atividades em direto e Dynamic Island
+86|Veja informações importantes numa Atividade em direto e na Dynamic Island nos iPhones compatíveis. Os dados de estacionamento, condução e destino acompanham o estado atual.
+87|Ligue à telemetria do Assetto Corsa no Windows e veja a condução no Gorilla. Consulte a ajuda para configurar a rede e o jogo.
+88|Aspeto e som
+89|Escolha aspeto, cores, luzes e estilo dos números. O aspeto pode acompanhar o nascer e o pôr do sol. Ajuste os sons e o feedback háptico.
+90|Registos, cópias e diagnóstico
+91|Gira locais, estacionamentos e visitas guardados. Exporte e restaure cópias da app com definições, fotos e viagens. Os diagnósticos podem registar bateria, estado térmico, CPU e memória.
+92|Instale. Depois, parta.
+93|Aderir ao TestFlight
+94|Através do Apple TestFlight,
+95|instale a beta iOS do Gorilla.
+96|Escolha as permissões
+97|Permita localização, fotos e notificações conforme necessário.
+98|A escolha é sua.
+99|Comece uma viagem
+100|Veja a condução, guarde o estacionamento
+101|e reveja os caminhos percorridos.
+102|Antes de partir.
+103|Como instalar o Gorilla?
+104|O Gorilla está em beta pública iOS no TestFlight. Instale o Apple TestFlight e abra o link desta página. As vagas e versões disponíveis aparecem no TestFlight.
+105|O que guarda a memória de estacionamento?
+106|Localização, hora de chegada, piso e lugar, com fotografia e reconhecimento de texto para encontrar o carro.
+107|Como usar os parquímetros?
+108|Veja os parquímetros próximos de Hong Kong, escolha um lugar e navegue até lá. Respeite a sinalização e as condições reais.
+109|O que mostra a reprodução da viagem?
+110|Reproduza uma viagem registada com percurso, velocidade, altitude, estatísticas e eventos de aceleração, travagem e curvas.
+111|Posso ligar um simulador de corridas?
+112|Ligue à telemetria do Assetto Corsa no Windows para ver a condução no Gorilla. As instruções estão na ajuda.
+113|Posso escolher as permissões?
+114|Sim. Controla cada permissão e as funções usam os acessos necessários. Consulte a política de privacidade para saber como os dados são utilizados.
+115|Tem outra pergunta?
+116|Contacte-nos
+117|Leve o Gorilla na próxima viagem.
+118|Onde estacionou. Os caminhos percorridos.
+119|Um lugar para os detalhes de cada viagem.
+120|Beta TestFlight · Vagas e versões conforme disponibilidade no TestFlight
+121|Privacidade
+122|Termos
+123|Todos os projetos
+124|Gorilla Leading · Voltar à LucidTelos
+125|Navegação principal
+126|Navegação do rodapé
+127|Explorar as funções do Gorilla
+128|Gorilla ao seu lado
+129|Cena ilustrativa: um BMW concept vermelho no lugar A18, zona P1, piso B2. O pilar indica P1 e B2; no chão lê-se B2-A18.
