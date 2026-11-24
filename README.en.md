@@ -1,10 +1,15 @@
 # Gorilla Leading
 
+> [!TIP]
+> **[🌐 Explore Gorilla Leading · gorilla.lucidtelos.com](https://gorilla.lucidtelos.com/)**
+>
+> Discover the app, explore its interface, and find the TestFlight testing link.
+
 **Remember where you parked. Understand the journey in between.**
 
 A driving and parking companion for everyday journeys in Hong Kong: parking memory, nearby metered spaces, driving instruments, camera alerts and trip replay. A separate Android parking-community client connects to the same self-hosted service as iOS.
 
-[繁體中文](README.md) · [Website](https://www.lucidtelos.com/apps/gorilla-leading/) · [TestFlight](https://testflight.apple.com/join/eFYTTma6) · [Support](https://www.lucidtelos.com/apps/gorilla-leading/help/)
+[繁體中文](README.md) · [Website](https://gorilla.lucidtelos.com/) · [TestFlight](https://testflight.apple.com/join/eFYTTma6) · [Support](https://www.lucidtelos.com/apps/gorilla-leading/help/)
 
 ## Project status
 

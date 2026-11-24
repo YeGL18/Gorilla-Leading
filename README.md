@@ -1,10 +1,15 @@
 # 🦍 Gorilla Leading
 
+> [!TIP]
+> **[🌐 Gorilla Leading 官方介紹頁｜gorilla.lucidtelos.com](https://gorilla.lucidtelos.com/)**
+>
+> 瀏覽 App 功能與介面展示，或前往 TestFlight 測試。
+
 **記住泊車細節，也睇清楚行過嘅路。**
 
 為香港日常駕駛而設的泊車與行程助手。從泊車記憶、附近咪錶，到即時時速、G 值、交通相機提醒及行程回看，把出發、途中與停低後的資訊放在一起。
 
-[English](README.en.md) · [官方網站](https://www.lucidtelos.com/apps/gorilla-leading/) · [加入 TestFlight](https://testflight.apple.com/join/eFYTTma6) · [幫助中心](https://www.lucidtelos.com/apps/gorilla-leading/help/)
+[English](README.en.md) · [官方網站](https://gorilla.lucidtelos.com/) · [加入 TestFlight](https://testflight.apple.com/join/eFYTTma6) · [幫助中心](https://www.lucidtelos.com/apps/gorilla-leading/help/)
 
 ## 目前狀態
 
