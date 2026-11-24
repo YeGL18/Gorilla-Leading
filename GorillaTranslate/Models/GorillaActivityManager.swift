@@ -20,7 +20,7 @@ final class GorillaActivityManager {
     private var isRestoring = false
 
     func sync(_ newState: GorillaActivityAttributes.ContentState, forceRefresh: Bool = false) {
-        guard UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true else {
+        guard UserDefaults.standard.bool(forKey: Self.enabledKey) else {
             end()
             return
         }

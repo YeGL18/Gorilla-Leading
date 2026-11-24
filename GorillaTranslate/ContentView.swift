@@ -927,7 +927,7 @@ struct ContentView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var meterManager = ParkingMeterManager.shared
-    @AppStorage(GorillaActivityManager.enabledKey) private var liveActivitiesEnabled = true
+    @AppStorage(GorillaActivityManager.enabledKey) private var liveActivitiesEnabled = false
     @AppStorage(LocationManager.backgroundRecordingKey) private var backgroundRecordingEnabled = true
     @State private var meterRouteTarget: ParkingMeter?
     @State private var meterDirections: MKDirections?
@@ -2488,6 +2488,9 @@ struct ContentView: View {
             if fMode {
                 titleText.foregroundStyle(FModePalette.ink)
                     .frame(width: titleWidth, height: 50)
+            } else if colorGroup == .monochrome {
+                titleText.foregroundStyle(.primary)
+                    .frame(width: titleWidth, height: 50)
             } else if colorGroup == .m3Concept {
                 titleText.foregroundStyle(Color(hex: M3ConceptPalette.yellow))
                     .frame(width: titleWidth, height: 50)
@@ -2860,7 +2863,10 @@ struct ContentView: View {
                     refreshAddressCarousel()
                 }
             ZStack {
-            if fMode || darkKnightMode {
+            if colorGroup == .monochrome {
+                MonochromeBackground()
+                    .transition(.opacity.animation(.easeInOut(duration: 0.3)))
+            } else if fMode || darkKnightMode {
                 Color.black.ignoresSafeArea()
                     .transition(.opacity.animation(.easeInOut(duration: 0.8)))
             } else if colorGroup == .m3Concept {

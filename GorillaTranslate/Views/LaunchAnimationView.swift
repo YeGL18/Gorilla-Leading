@@ -9,7 +9,7 @@ enum LaunchAnimationStyle: String, CaseIterable {
 
     static func isEnabled() -> Bool {
         let defaults = UserDefaults.standard
-        return defaults.object(forKey: "launchAnimationEnabled") == nil || defaults.bool(forKey: "launchAnimationEnabled")
+        return defaults.bool(forKey: "launchAnimationEnabled")
     }
 
     static func selected() -> Self {
@@ -26,7 +26,7 @@ enum LaunchAnimationStyle: String, CaseIterable {
 }
 
 struct LaunchAnimationSettingsSection: View {
-    @AppStorage("launchAnimationEnabled") private var enabled = true
+    @AppStorage("launchAnimationEnabled") private var enabled = false
     @AppStorage("launchAnimationVariant") private var style = LaunchAnimationStyle.defaultStyle
 
     var body: some View {

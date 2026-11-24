@@ -18,7 +18,7 @@ struct SettingsView: View {
     @AppStorage("mapTrackingAnimation") var mapTrackingAnimation: Int = 1
     @AppStorage("speedBlurEnabled") private var speedBlurEnabled: Bool = true
     @AppStorage("speedNumberHidden") private var speedNumberHidden: Bool = false
-    @AppStorage(GorillaActivityManager.enabledKey) private var liveActivitiesEnabled = true
+    @AppStorage(GorillaActivityManager.enabledKey) private var liveActivitiesEnabled = false
     @AppStorage(LocationManager.backgroundRecordingKey) private var backgroundRecordingEnabled = true
     @AppStorage("acAutoConnectEnabled") private var acTelemetryEnabled = false
     @AppStorage("acComputerHost") private var acComputerHost = ""
@@ -42,7 +42,7 @@ struct SettingsView: View {
     @AppStorage("parkingRecognitionMethod") private var parkingRecognitionMethod = ParkingRecognitionMethod.shortcut.rawValue
     @AppStorage("floorConvention") private var floorConvention: Int = 2  // 0=香港, 1=內地, 2=自動
     @AppStorage("kalmanSmoothingEnabled") var kalmanSmoothingEnabled: Bool = true
-    @AppStorage("launchAnimationEnabled") var launchAnimationEnabled: Bool = true
+    @AppStorage("launchAnimationEnabled") var launchAnimationEnabled: Bool = false
     @AppStorage("parkingTimerColorHex") var parkingTimerColorHex: String = "12D2C2"
     @AppStorage("bestRouteColorHex") var bestRouteColorHex: String = "BCBA1E"
     @State private var timePreviewHour: Double = Double(Calendar.current.component(.hour, from: Date()))
@@ -2628,7 +2628,7 @@ struct GorillaColorGroupPicker: View {
     @AppStorage("colorGroupMode") private var raw = -1
     @AppStorage("darkKnightMode") private var legacyDarkKnight = false
     @AppStorage("useTimeBasedOrb") private var legacyTimeBased = false
-    private let order: [GorillaColorGroup] = [.normal, .timeBased, .darkKnight, .m3Concept, .fMode]
+    private let order: [GorillaColorGroup] = [.monochrome, .normal, .timeBased, .darkKnight, .m3Concept, .fMode]
     private var selection: Binding<Int> {
         Binding(get: { GorillaColorGroup.resolve(raw: raw, legacyDarkKnight: legacyDarkKnight,
                                                 legacyTimeBased: legacyTimeBased).rawValue },

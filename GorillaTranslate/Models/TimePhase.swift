@@ -4,7 +4,7 @@ import Combine
 import QuartzCore
 
 enum GorillaColorGroup: Int, CaseIterable {
-    case normal = 0, darkKnight = 1, m3Concept = 2, timeBased = 3, fMode = 4
+    case normal = 0, darkKnight = 1, m3Concept = 2, timeBased = 3, fMode = 4, monochrome = 5
 
     static func resolve(raw: Int, legacyDarkKnight: Bool, legacyTimeBased: Bool = false) -> Self {
         let group = Self(rawValue: raw) ?? (legacyDarkKnight ? .darkKnight : .normal)
@@ -24,10 +24,11 @@ enum GorillaColorGroup: Int, CaseIterable {
         case .m3Concept: return "M3 Concept"
         case .timeBased: return "時程"
         case .fMode: return "F Mode"
+        case .monochrome: return "Black & White"
         }
     }
 
-    var showsOrbControls: Bool { self != .darkKnight && self != .fMode }
+    var showsOrbControls: Bool { self != .darkKnight && self != .fMode && self != .monochrome }
     var usesSpecialMap: Bool { self == .darkKnight }
 
     func orbsEnabled(master: Bool, surface: Bool) -> Bool {

@@ -1,5 +1,23 @@
 import SwiftUI
 
+struct MonochromeBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Group {
+            if colorScheme == .dark {
+                Color.black
+            } else {
+                LinearGradient(colors: [.white, Color(hex: "FFFCF5")],
+                               startPoint: .top, endPoint: .bottom)
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 struct AnimatedBackground: View {
     let clock: AnimationClock
     var colorSchemeIndex: Int = 0

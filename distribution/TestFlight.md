@@ -1,5 +1,13 @@
 # Gorilla Leading TestFlight
 
+## 1.1 (15) — device Release, 2026-11-24
+
+Installed directly on the iPhone 16 Pro for optimized-build comparison. The actual Swift compiler invocation was verified to use `-O` and whole-module optimization, with no `DEBUG` condition or `-Onone`. Release optimization is now explicit in the project. The app and widget both report 1.1 (15), signature validation passed, and the installed app launched successfully. Build products are at `/private/tmp/gorilla-release-1-1-15/Build/Products/Release-iphoneos/`.
+
+Adds Black & White as the first visual-theme option, using a static white-to-faint-warm-gold background in light appearance and pure black in dark appearance. It applies to Home and Speed; map tiles keep their existing colors. Existing theme identifiers and saved choices remain stable. All twenty languages include the new theme name. Theme ordering, persistence, switching back, and light/dark background checks passed in the simulator, with the switching flow recorded and screenshots reviewed.
+
+Default preferences are now launch animation off, trip recording off, Live Activities off, and background recording on. Existing explicit choices remain intact. The floor-detection opening sound is trimmed from 2.00 to 1.65 seconds with a 0.30-second fade-out; the bundled audio was checked against the edited source. Default-switch persistence, sound preferences, theme-policy and localization checks passed. This device update did not upload build 15 to App Store Connect.
+
 ## 1.1 (14) — 2026-11-21
 
 Trip recording now has a default-off master switch in Settings. Enabling it reveals Trip Replay on Home, but capture still requires the user to turn on Start Recording in the library for the current foreground session. Entering the background ends that session. Disabling recording keeps existing trips, including old history beyond the retention window until recording or an explicit retention change resumes. Replay motion subscriptions and periodic work are inactive while stopped. Background visit recording and Live Activities retain their separate controls. This snapshot also includes the accumulated F Mode, animation, map, airport and prediction refinements.

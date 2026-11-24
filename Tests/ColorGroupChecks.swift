@@ -3,7 +3,7 @@ import Foundation
 @main
 enum ColorGroupChecks {
     static func main() {
-        precondition(GorillaColorGroup.allCases.map(\.rawValue) == [0, 1, 2, 3, 4])
+        precondition(GorillaColorGroup.allCases.map(\.rawValue) == [0, 1, 2, 3, 4, 5])
         precondition(GorillaColorGroup.resolve(raw: 0, legacyDarkKnight: false, legacyTimeBased: true) == .timeBased)
         precondition(GorillaColorGroup.resolve(raw: -1, legacyDarkKnight: false, legacyTimeBased: true) == .timeBased)
         precondition(GorillaColorGroup.resolve(raw: 1, legacyDarkKnight: true, legacyTimeBased: true) == .darkKnight)
@@ -58,6 +58,9 @@ enum ColorGroupChecks {
         defaults.set(0, forKey: "colorGroupMode")
         defaults.set(true, forKey: "useTimeBasedOrb")
         precondition(GorillaColorGroup.load(defaults) == .timeBased)
-        print("PASS: five visual themes, legacy migration, palette colors, and preserved orb preferences")
+        precondition(GorillaColorGroup.resolve(raw: 5, legacyDarkKnight: true, legacyTimeBased: true) == .monochrome)
+        precondition(!GorillaColorGroup.monochrome.orbsEnabled(master: true, surface: true))
+        precondition(!GorillaColorGroup.monochrome.usesSpecialMap)
+        print("PASS: six visual themes, legacy migration, palette colors, and preserved orb preferences")
     }
 }

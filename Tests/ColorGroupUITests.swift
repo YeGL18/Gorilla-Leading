@@ -1,12 +1,48 @@
 import XCTest
 
 final class ColorGroupUITests: XCTestCase {
+    func testMonochromeIsFirstAndPersistsWithoutChangingOtherThemes() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetColorGroup", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let picker = app.buttons["colorGroupMode"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 10))
+        picker.tap()
+        let monochrome = app.buttons["Black & White"]
+        XCTAssertTrue(monochrome.waitForExistence(timeout: 5))
+        XCTAssertLessThan(monochrome.frame.minY, app.buttons["Orbs"].frame.minY)
+        monochrome.tap()
+        XCTAssertTrue(picker.label.contains("Black & White"))
+        XCTAssertFalse(app.buttons["orbEffectsSettings"].exists)
+        capture("Monochrome selected")
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-resetColorGroup" }
+        app.launch()
+        XCTAssertTrue(picker.waitForExistence(timeout: 10))
+        XCTAssertTrue(picker.label.contains("Black & White"))
+        picker.tap()
+        app.buttons["Orbs"].tap()
+        XCTAssertTrue(app.buttons["orbEffectsSettings"].exists)
+    }
+
+    func testMonochromeBackgroundInLightAndDarkAppearance() {
+        for dark in [false, true] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-homeMono", "-AppleLanguages", "(en)"] + (dark ? ["-monoDark"] : [])
+            app.launch()
+            XCTAssertTrue(app.staticTexts["Gorilla"].waitForExistence(timeout: 10))
+            capture(dark ? "Monochrome dark" : "Monochrome light")
+            app.terminate()
+        }
+    }
+
     func testLaunchStyleAndOffTogglePersistIndependently() {
         let app = XCUIApplication()
         app.launchArguments = ["-resetLaunchStyle", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         let toggle = app.switches["launchAnimationEnabled"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        XCTAssertEqual(toggle.value as? String, "0")
         if toggle.value as? String == "0" {
             toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
         }

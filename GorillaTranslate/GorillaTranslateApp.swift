@@ -77,6 +77,10 @@ func prepareAppStoresIfAvailable() -> Bool {
 struct GorillaTranslateApp: App {
     init() {
         UserDefaults.standard.register(defaults: [
+            "launchAnimationEnabled": false,
+            TripReplayStore.enabledKey: false,
+            GorillaActivityManager.enabledKey: false,
+            LocationManager.backgroundRecordingKey: true,
             "capsuleAnimationStyle": 1,
             "mapTrackingAnimation": 1,
             "kalmanSmoothingEnabled": true,

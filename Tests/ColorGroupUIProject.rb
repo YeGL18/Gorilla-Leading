@@ -25,6 +25,7 @@ fixture = <<~SWIFT
     let orbEnabled: Bool
     var orbSizeMultiplier: CGFloat = 1
     var animatesOrbs = true
+    var playsEntrance = false
     var body: some View { Color.clear }
   }
   struct HomeFixture: View {
@@ -85,6 +86,20 @@ fixture = <<~SWIFT
       }.environment(\\.colorScheme, .dark)
     }
   }
+  struct MonochromeFixture: View {
+    private var dark: Bool { ProcessInfo.processInfo.arguments.contains("-monoDark") }
+    var body: some View {
+      ZStack {
+        MonochromeBackground()
+        VStack {
+          Text("Gorilla").font(.largeTitle.bold()).foregroundStyle(.primary)
+          Spacer()
+          Text("Black & White").font(.headline).padding(20)
+            .glassEffect(.regular, in: .capsule)
+        }.padding(30)
+      }.environment(\\.colorScheme, dark ? .dark : .light)
+    }
+  }
   @main struct CheckApp: App {
     init() {
       if ProcessInfo.processInfo.arguments.contains("-resetLaunchStyle") {
@@ -103,7 +118,8 @@ fixture = <<~SWIFT
     }
     var body: some Scene {
       WindowGroup {
-        if ProcessInfo.processInfo.arguments.contains("-homeM3") { HomeFixture() }
+        if ProcessInfo.processInfo.arguments.contains("-homeMono") { MonochromeFixture() }
+        else if ProcessInfo.processInfo.arguments.contains("-homeM3") { HomeFixture() }
         else { Fixture() }
       }
     }

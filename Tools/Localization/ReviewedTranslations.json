@@ -130,7 +130,8 @@
     "Trip Recording Master Notice": "기본값은 꺼짐입니다. 켜면 홈에 주행 다시보기 메뉴가 표시됩니다. 끄면 기록이 중지되며 저장된 주행은 유지됩니다.",
     "Record This Session": "기록 시작",
     "Waiting to Record Trip": "주행 시작 대기 중",
-    "Replay Session Notice": "앱을 열 때마다 수동으로 시작하세요. 백그라운드로 전환하면 중지되므로 돌아온 후 다시 시작해야 합니다. 백그라운드 방문 기록은 별도로 설정합니다."
+    "Replay Session Notice": "앱을 열 때마다 수동으로 시작하세요. 백그라운드로 전환하면 중지되므로 돌아온 후 다시 시작해야 합니다. 백그라운드 방문 기록은 별도로 설정합니다.",
+    "Black & White": "흑백"
   },
   "ms": {
     "Gorilla Leading 應用程式圖示，配合定位、咪錶和時速功能": "Ikon aplikasi Gorilla Leading dengan lokasi, meter parkir dan kelajuan",
@@ -230,7 +231,8 @@
     "Trip Recording Master Notice": "Dimatikan secara lalai. Hidupkan untuk memaparkan perjalanan di Utama. Mematikannya menghentikan rakaman dan mengekalkan perjalanan tersimpan.",
     "Record This Session": "Mula merakam",
     "Waiting to Record Trip": "Menunggu perjalanan bermula",
-    "Replay Session Notice": "Mulakan secara manual setiap kali membuka app. Rakaman berhenti di latar belakang. Mulakan semula selepas kembali. Rakaman lawatan di latar belakang ditetapkan berasingan."
+    "Replay Session Notice": "Mulakan secara manual setiap kali membuka app. Rakaman berhenti di latar belakang. Mulakan semula selepas kembali. Rakaman lawatan di latar belakang ditetapkan berasingan.",
+    "Black & White": "Hitam Putih"
   },
   "tr": {
     "Gorilla Leading 應用程式圖示，配合定位、咪錶和時速功能": "Konum, parkmetre ve hız özelliklerini gösteren Gorilla Leading uygulama simgesi",
@@ -325,7 +327,8 @@
     "Trip Recording Master Notice": "Varsayılan olarak kapalıdır. Ana ekranda yolculukları göstermek için açın. Kapatıldığında kayıt durur ve kaydedilmiş yolculuklar korunur.",
     "Record This Session": "Kaydı başlat",
     "Waiting to Record Trip": "Sürüşün başlaması bekleniyor",
-    "Replay Session Notice": "Uygulamayı her açtığınızda elle başlatın. Arka planda kayıt durur. Geri döndüğünüzde yeniden başlatın. Arka planda ziyaret kaydı ayrı ayarlanır."
+    "Replay Session Notice": "Uygulamayı her açtığınızda elle başlatın. Arka planda kayıt durur. Geri döndüğünüzde yeniden başlatın. Arka planda ziyaret kaydı ayrı ayarlanır.",
+    "Black & White": "Siyah Beyaz"
   },
   "uk": {
     "Gorilla Leading 應用程式圖示，配合定位、咪錶和時速功能": "Іконка застосунку Gorilla Leading із функціями геолокації, паркоматів і швидкості",
@@ -446,7 +449,8 @@
     "Trip Recording Master Notice": "Типово вимкнено. Увімкніть, щоб показати поїздки на головному екрані. Вимкнення зупиняє запис і зберігає наявні поїздки.",
     "Record This Session": "Почати запис",
     "Waiting to Record Trip": "Очікування початку поїздки",
-    "Replay Session Notice": "Запускайте вручну після кожного відкриття застосунку. У фоні запис зупиняється. Після повернення запустіть знову. Фоновий запис відвідувань налаштовується окремо."
+    "Replay Session Notice": "Запускайте вручну після кожного відкриття застосунку. У фоні запис зупиняється. Після повернення запустіть знову. Фоновий запис відвідувань налаштовується окремо.",
+    "Black & White": "Чорно-біла"
   },
   "yue": {
     "朗讀內容": "朗讀內容",
@@ -1638,7 +1642,8 @@
     "Trip Recording Master Notice": "預設關閉。開啟後，主頁會顯示「回看行程」入口。關閉會停止記錄，已儲存行程會保留。",
     "Record This Session": "開始記錄",
     "Waiting to Record Trip": "等待行車，準備記錄",
-    "Replay Session Notice": "今次開啟 App 後要手動開始記錄。去到背景會停止，返到 App 後要再次開始。背景到訪記錄由另一個開關控制。"
+    "Replay Session Notice": "今次開啟 App 後要手動開始記錄。去到背景會停止，返到 App 後要再次開始。背景到訪記錄由另一個開關控制。",
+    "Black & White": "黑白"
   },
   "fr": {
     "朗讀內容": "Annonce vocale",
@@ -1762,7 +1767,8 @@
     "Trip Recording Master Notice": "Désactivé par défaut. Activez pour afficher les trajets sur l’accueil. La désactivation arrête l’enregistrement et conserve les trajets enregistrés.",
     "Record This Session": "Démarrer l’enregistrement",
     "Waiting to Record Trip": "En attente du départ",
-    "Replay Session Notice": "Démarrez manuellement à chaque ouverture de l’app. L’enregistrement s’arrête en arrière-plan. Relancez-le à votre retour. Les visites en arrière-plan se règlent séparément."
+    "Replay Session Notice": "Démarrez manuellement à chaque ouverture de l’app. L’enregistrement s’arrête en arrière-plan. Relancez-le à votre retour. Les visites en arrière-plan se règlent séparément.",
+    "Black & White": "Noir et blanc"
   },
   "de": {
     "朗讀內容": "Sprachausgabe",
@@ -1890,7 +1896,8 @@
     "Trip Recording Master Notice": "Standardmäßig aus. Aktivieren, um die Fahrtenwiedergabe auf der Startseite anzuzeigen. Ausschalten beendet die Aufzeichnung und behält gespeicherte Fahrten.",
     "Record This Session": "Aufzeichnung starten",
     "Waiting to Record Trip": "Warten auf Fahrtbeginn",
-    "Replay Session Notice": "Bei jedem Öffnen der App manuell starten. Im Hintergrund wird die Aufzeichnung beendet. Nach der Rückkehr erneut starten. Besuche im Hintergrund werden separat eingestellt."
+    "Replay Session Notice": "Bei jedem Öffnen der App manuell starten. Im Hintergrund wird die Aufzeichnung beendet. Nach der Rückkehr erneut starten. Besuche im Hintergrund werden separat eingestellt.",
+    "Black & White": "Schwarzweiß"
   },
   "es": {
     "朗讀內容": "Aviso de voz",
@@ -2000,7 +2007,8 @@
     "Trip Recording Master Notice": "Desactivado por defecto. Actívalo para mostrar los trayectos en Inicio. Al desactivarlo se detiene la grabación y se conservan los trayectos guardados.",
     "Record This Session": "Iniciar grabación",
     "Waiting to Record Trip": "Esperando el inicio del trayecto",
-    "Replay Session Notice": "Inicia manualmente cada vez que abras la app. La grabación se detiene en segundo plano. Vuelve a iniciarla al regresar. Las visitas en segundo plano se configuran por separado."
+    "Replay Session Notice": "Inicia manualmente cada vez que abras la app. La grabación se detiene en segundo plano. Vuelve a iniciarla al regresar. Las visitas en segundo plano se configuran por separado.",
+    "Black & White": "Blanco y negro"
   },
   "pt": {
     "朗讀內容": "Aviso de voz",
@@ -2091,7 +2099,8 @@
     "Trip Recording Master Notice": "Desativado por predefinição. Ative para mostrar as viagens no ecrã inicial. Ao desativar, a gravação para e as viagens guardadas são mantidas.",
     "Record This Session": "Iniciar gravação",
     "Waiting to Record Trip": "A aguardar o início da viagem",
-    "Replay Session Notice": "Inicie manualmente sempre que abrir a app. A gravação para em segundo plano. Inicie novamente ao regressar. As visitas em segundo plano têm uma definição separada."
+    "Replay Session Notice": "Inicie manualmente sempre que abrir a app. A gravação para em segundo plano. Inicie novamente ao regressar. As visitas em segundo plano têm uma definição separada.",
+    "Black & White": "Preto e branco"
   },
   "it": {
     "朗讀內容": "Avviso vocale",
@@ -2229,7 +2238,8 @@
     "Trip Recording Master Notice": "Disattivata per impostazione predefinita. Attiva per mostrare i tragitti nella schermata iniziale. Disattivando si interrompe la registrazione e si conservano i tragitti salvati.",
     "Record This Session": "Avvia registrazione",
     "Waiting to Record Trip": "In attesa della partenza",
-    "Replay Session Notice": "Avvia manualmente ogni volta che apri l’app. La registrazione si interrompe in background. Riavviala al ritorno. Le visite in background si impostano separatamente."
+    "Replay Session Notice": "Avvia manualmente ogni volta che apri l’app. La registrazione si interrompe in background. Riavviala al ritorno. Le visite in background si impostano separatamente.",
+    "Black & White": "Bianco e nero"
   },
   "nl": {
     "朗讀內容": "Gesproken melding",
@@ -2338,7 +2348,8 @@
     "Trip Recording Master Notice": "Standaard uit. Schakel in om ritten op het beginscherm te tonen. Uitschakelen stopt de opname en bewaart opgeslagen ritten.",
     "Record This Session": "Opname starten",
     "Waiting to Record Trip": "Wachten op vertrek",
-    "Replay Session Notice": "Start handmatig telkens wanneer je de app opent. Op de achtergrond stopt de opname. Start opnieuw wanneer je terugkomt. Achtergrondregistratie van bezoeken stel je apart in."
+    "Replay Session Notice": "Start handmatig telkens wanneer je de app opent. Op de achtergrond stopt de opname. Start opnieuw wanneer je terugkomt. Achtergrondregistratie van bezoeken stel je apart in.",
+    "Black & White": "Zwart-wit"
   },
   "pl": {
     "朗讀內容": "Komunikat głosowy",
@@ -2434,7 +2445,8 @@
     "Trip Recording Master Notice": "Domyślnie wyłączone. Włącz, aby wyświetlić trasy na ekranie głównym. Wyłączenie zatrzymuje zapis i zachowuje zapisane trasy.",
     "Record This Session": "Rozpocznij zapis",
     "Waiting to Record Trip": "Oczekiwanie na rozpoczęcie jazdy",
-    "Replay Session Notice": "Rozpocznij ręcznie po każdym otwarciu aplikacji. Zapis zatrzymuje się w tle. Po powrocie rozpocznij ponownie. Wizyty w tle mają osobne ustawienie."
+    "Replay Session Notice": "Rozpocznij ręcznie po każdym otwarciu aplikacji. Zapis zatrzymuje się w tle. Po powrocie rozpocznij ponownie. Wizyty w tle mają osobne ustawienie.",
+    "Black & White": "Czarno-biały"
   },
   "ru": {
     "朗讀內容": "Голосовое сообщение",
@@ -2537,7 +2549,8 @@
     "Trip Recording Master Notice": "По умолчанию выключена. Включите, чтобы показать поездки на главном экране. Выключение останавливает запись и сохраняет имеющиеся поездки.",
     "Record This Session": "Начать запись",
     "Waiting to Record Trip": "Ожидание начала поездки",
-    "Replay Session Notice": "Запускайте вручную при каждом открытии приложения. В фоне запись останавливается. После возвращения запустите снова. Фоновая запись посещений настраивается отдельно."
+    "Replay Session Notice": "Запускайте вручную при каждом открытии приложения. В фоне запись останавливается. После возвращения запустите снова. Фоновая запись посещений настраивается отдельно.",
+    "Black & White": "Чёрно-белая"
   },
   "id": {
     "朗讀內容": "Peringatan suara",
@@ -2637,7 +2650,8 @@
     "Trip Recording Master Notice": "Nonaktif secara default. Aktifkan untuk menampilkan perjalanan di Beranda. Menonaktifkan akan menghentikan perekaman dan mempertahankan perjalanan tersimpan.",
     "Record This Session": "Mulai merekam",
     "Waiting to Record Trip": "Menunggu perjalanan dimulai",
-    "Replay Session Notice": "Mulai secara manual setiap kali membuka aplikasi. Perekaman berhenti di latar belakang. Mulai lagi setelah kembali. Perekaman kunjungan di latar belakang diatur terpisah."
+    "Replay Session Notice": "Mulai secara manual setiap kali membuka aplikasi. Perekaman berhenti di latar belakang. Mulai lagi setelah kembali. Perekaman kunjungan di latar belakang diatur terpisah.",
+    "Black & White": "Hitam Putih"
   },
   "th": {
     "朗讀內容": "ข้อความที่อ่าน",
@@ -2746,7 +2760,8 @@
     "Trip Recording Master Notice": "ปิดไว้เป็นค่าเริ่มต้น เปิดเพื่อแสดงการเดินทางบนหน้าหลัก เมื่อปิดจะหยุดบันทึกและเก็บการเดินทางที่บันทึกไว้",
     "Record This Session": "เริ่มบันทึก",
     "Waiting to Record Trip": "กำลังรอเริ่มขับรถ",
-    "Replay Session Notice": "เริ่มด้วยตนเองทุกครั้งที่เปิดแอป การบันทึกจะหยุดเมื่อแอปอยู่เบื้องหลัง เมื่อกลับมาให้เริ่มใหม่ การบันทึกการเยี่ยมชมเบื้องหลังตั้งค่าแยกต่างหาก"
+    "Replay Session Notice": "เริ่มด้วยตนเองทุกครั้งที่เปิดแอป การบันทึกจะหยุดเมื่อแอปอยู่เบื้องหลัง เมื่อกลับมาให้เริ่มใหม่ การบันทึกการเยี่ยมชมเบื้องหลังตั้งค่าแยกต่างหาก",
+    "Black & White": "ขาวดำ"
   },
   "vi": {
     "朗讀內容": "Thông báo bằng giọng nói",
@@ -2871,7 +2886,8 @@
     "Trip Recording Master Notice": "Mặc định tắt. Bật để hiển thị hành trình trên trang chủ. Tắt sẽ dừng ghi và giữ các hành trình đã lưu.",
     "Record This Session": "Bắt đầu ghi",
     "Waiting to Record Trip": "Đang chờ bắt đầu lái xe",
-    "Replay Session Notice": "Bắt đầu thủ công mỗi lần mở ứng dụng. Việc ghi dừng khi ứng dụng chạy nền. Hãy bắt đầu lại khi quay lại. Ghi lượt ghé thăm chạy nền có cài đặt riêng."
+    "Replay Session Notice": "Bắt đầu thủ công mỗi lần mở ứng dụng. Việc ghi dừng khi ứng dụng chạy nền. Hãy bắt đầu lại khi quay lại. Ghi lượt ghé thăm chạy nền có cài đặt riêng.",
+    "Black & White": "Đen trắng"
   },
   "zh-Hant": {
     "繼續探測": "繼續探測",
@@ -4063,7 +4079,8 @@
     "Trip Recording Master Notice": "預設關閉。開啟後，主頁會顯示「回看行程」入口。關閉會停止記錄，已儲存行程會保留。",
     "Record This Session": "開始記錄",
     "Waiting to Record Trip": "等待行車，準備記錄",
-    "Replay Session Notice": "本次開啟 App 後需手動開始記錄。進入背景會停止，返回 App 後需再次開始。背景到訪記錄由另一個開關控制。"
+    "Replay Session Notice": "本次開啟 App 後需手動開始記錄。進入背景會停止，返回 App 後需再次開始。背景到訪記錄由另一個開關控制。",
+    "Black & White": "黑白"
   },
   "zh-Hans": {
     "手動停車點": "手动停车点",
@@ -4466,7 +4483,8 @@
     "Trip Recording Master Notice": "默认关闭。开启后，主页会显示“回看行程”入口。关闭会停止记录，已保存行程会保留。",
     "Record This Session": "开始记录",
     "Waiting to Record Trip": "等待行车，准备记录",
-    "Replay Session Notice": "本次打开 App 后需手动开始记录。进入后台会停止，返回 App 后需再次开始。后台到访记录由另一个开关控制。"
+    "Replay Session Notice": "本次打开 App 后需手动开始记录。进入后台会停止，返回 App 后需再次开始。后台到访记录由另一个开关控制。",
+    "Black & White": "黑白"
   },
   "en": {
     "連結後可用 Apple 登入目前帳戶，保留已綁定車牌及對話。": "After linking, use Apple to sign in to this account while keeping your linked number plates and conversations.",
@@ -4528,7 +4546,8 @@
     "Trip Recording Master Notice": "Off by default. Enable to show Trip Replay on Home. Turning this off stops recording and keeps saved trips.",
     "Record This Session": "Start Recording",
     "Waiting to Record Trip": "Waiting for driving to begin",
-    "Replay Session Notice": "Start manually for this app session. Recording stops in the background. Start again after returning. Background visit recording is controlled separately."
+    "Replay Session Notice": "Start manually for this app session. Recording stops in the background. Start again after returning. Background visit recording is controlled separately.",
+    "Black & White": "Black & White"
   },
   "ja": {
     "逗留記憶": "滞在記録",
@@ -4634,6 +4653,7 @@
     "Trip Recording Master Notice": "初期設定はオフです。オンにするとホームに走行履歴が表示されます。オフにすると記録を停止し、保存済みの履歴は残ります。",
     "Record This Session": "記録を開始",
     "Waiting to Record Trip": "走行開始を待っています",
-    "Replay Session Notice": "アプリを開くたびに手動で開始します。バックグラウンドでは停止するため、戻った後に再度開始してください。訪問のバックグラウンド記録は別の設定です。"
+    "Replay Session Notice": "アプリを開くたびに手動で開始します。バックグラウンドでは停止するため、戻った後に再度開始してください。訪問のバックグラウンド記録は別の設定です。",
+    "Black & White": "モノクロ"
   }
 }

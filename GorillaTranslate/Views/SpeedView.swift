@@ -121,6 +121,8 @@ struct SpeedView: View {
                     }
                     .allowsHitTesting(false)
                 }
+            } else if colorGroup == .monochrome {
+                MonochromeBackground()
             } else if colorGroup == .darkKnight {
                 Color.black.ignoresSafeArea()
             } else if colorGroup == .m3Concept {
