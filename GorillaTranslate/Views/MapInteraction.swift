@@ -571,13 +571,14 @@ class OutlinedRoutePolylineRenderer: MKPolylineRenderer {
         guard zoomScale > 0 else { return }
         context.saveGState()
         applyStrokeProperties(to: context, atZoomScale: zoomScale)
-        strokeOutlinedPath(path, in: context, width: lineWidth / CGFloat(zoomScale))
+        let scale = CGFloat(zoomScale)
+        strokeOutlinedPath(path, in: context, width: lineWidth / scale, outline: 2 / scale)
         context.restoreGState()
     }
 
-    func strokeOutlinedPath(_ path: CGPath, in context: CGContext, width: CGFloat) {
+    func strokeOutlinedPath(_ path: CGPath, in context: CGContext, width: CGFloat, outline: CGFloat? = nil) {
         context.saveGState()
-        context.setLineWidth(width * ((lineWidth + 2) / max(0.01, lineWidth)))
+        context.setLineWidth(width + (outline ?? width * 2 / max(0.01, lineWidth)))
         context.setStrokeColor(UIColor.white.withAlphaComponent(0.55 * (strokeColor?.cgColor.alpha ?? 1)).cgColor)
         context.beginPath()
         context.addPath(path)
@@ -704,7 +705,7 @@ class NonAdjustingMapView: MKMapView {
     private var touchPollTimer: Timer?
     private var savedCameraBeforeLayout: MKMapCamera?
 
-    func cameraFitting(_ rect: MKMapRect, edgePadding: UIEdgeInsets) -> MKMapCamera {
+    func cameraFitting(_ rect: MKMapRect, edgePadding: UIEdgeInsets, topDown: Bool = false) -> MKMapCamera {
         let original = camera.copy() as! MKMapCamera
         let originalPermission = allowCameraChange
         let originalDelegate = delegate
@@ -716,6 +717,12 @@ class NonAdjustingMapView: MKMapView {
             setCamera(original, animated: false)
             allowCameraChange = originalPermission
             delegate = originalDelegate
+        }
+        if topDown {
+            let level = original.copy() as! MKMapCamera
+            level.pitch = 0
+            level.heading = 0
+            setCamera(level, animated: false)
         }
         setVisibleMapRect(rect, edgePadding: edgePadding, animated: false)
         return camera.copy() as! MKMapCamera

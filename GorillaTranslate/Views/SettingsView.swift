@@ -16,8 +16,11 @@ struct SettingsView: View {
     @AppStorage("capsuleDarkGlassEnabled") private var capsuleDarkGlassEnabled = true
     @AppStorage("highFrequencyTracking") var highFrequencyTracking: Bool = true
     @AppStorage("mapTrackingAnimation") var mapTrackingAnimation: Int = 1
+    @AppStorage("hideHomeParkingMarkers") private var hideHomeParkingMarkers = false
     @AppStorage("speedBlurEnabled") private var speedBlurEnabled: Bool = true
     @AppStorage("speedNumberHidden") private var speedNumberHidden: Bool = false
+    @AppStorage("speedStartsWithCardsHidden") private var speedStartsWithCardsHidden = false
+    @AppStorage("hideSpeedCards") private var hideSpeedCards = false
     @AppStorage(GorillaActivityManager.enabledKey) private var liveActivitiesEnabled = false
     @AppStorage(LocationManager.backgroundRecordingKey) private var backgroundRecordingEnabled = true
     @AppStorage("acAutoConnectEnabled") private var acTelemetryEnabled = false
@@ -263,6 +266,9 @@ struct SettingsView: View {
                 // ── 5. 地圖 ──
                 Section {
                     DisclosureGroup("地圖") {
+                    Toggle(isOn: $hideHomeParkingMarkers) {
+                        Label(String(localized: "隱藏主頁地圖停車標記"), systemImage: "parkingsign.circle")
+                    }
                     Toggle(isOn: $highFrequencyTracking) {
                         Label(String(localized: "高頻率地圖追蹤"), systemImage: "location.fill")
                     }
@@ -357,6 +363,21 @@ struct SettingsView: View {
                 Section {
                     DisclosureGroup("時速顯示效果") {
                     SpeedUnitPicker()
+                    Toggle(isOn: $hideSpeedCards) {
+                        Label {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("隱藏卡片")
+                                Text("保留圓點動畫與底部分頁列。")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: "rectangle.on.rectangle.slash")
+                        }
+                    }
+                    Toggle(isOn: $speedStartsWithCardsHidden) {
+                        Label("進入時速頁時使用極簡顯示", systemImage: "viewfinder")
+                    }
                     Toggle(isOn: $speedBlurEnabled) {
                         Label(String(localized: "時速模糊光暈"), systemImage: "aqi.medium")
                     }
@@ -950,6 +971,7 @@ private let allTestItems: [TestItemDef] = [
     TestItemDef(id: "liveActivity", title: "即時活動樣式預覽", icon: "iphone.and.dynamicIsland") { AnyView(LiveActivityPreviewTestView()) },
     TestItemDef(id: "kalmanTest", title: "卡爾曼濾波對比測試", icon: "waveform.path.ecg") { AnyView(KalmanFilterTestView()) },
     TestItemDef(id: "prediction", title: "預測目的地測試", icon: "brain.head.profile") { AnyView(PredictionTestView()) },
+    TestItemDef(id: "routeJunctions", title: "路口示意測試", icon: "arrow.triangle.branch") { AnyView(RouteJunctionTestView()) },
 ]
 
 struct ParkingFloorTestView: View {
@@ -3686,13 +3708,35 @@ struct AddDestinationView: View {
     @State private var selectedCoordinate: CLLocationCoordinate2D?
     @State private var showingNameEditor = false
     @State private var searchResults: [MKLocalSearchCompletion] = []
+    @State private var submittedResults: [MKMapItem] = []
     @State private var searchCompleter: MKLocalSearchCompleter?
     @State private var searchDelegate: SearchCompleterDelegate?
+    @State private var activeSearch: MKLocalSearch?
+    @State private var selectedName: String?
+    @State private var searchFailed = false
+    private let onNavigate: ((String, CLLocationCoordinate2D) -> Void)?
+
+    init(onNavigate: ((String, CLLocationCoordinate2D) -> Void)? = nil) {
+        self.onNavigate = onNavigate
+    }
+
+    private var mapSelection: Binding<CLLocationCoordinate2D?> {
+        Binding(get: { selectedCoordinate }, set: { coordinate in
+            activeSearch?.cancel()
+            activeSearch = nil
+            selectedName = onNavigate != nil && coordinate != nil ? String(localized: "地圖選點") : nil
+            selectedCoordinate = coordinate
+            if let selectedName { searchText = selectedName }
+            searchResults.removeAll()
+            submittedResults.removeAll()
+        })
+    }
     
     var body: some View {
         ZStack {
             // 地圖全屏
-            MapSelectionView(selectedCoordinate: $selectedCoordinate)
+            MapSelectionView(selectedCoordinate: mapSelection, showsNextHint: onNavigate == nil,
+                             recenterOnSelection: onNavigate != nil && selectedName != nil)
                 .ignoresSafeArea()
                 .onTapGesture {
                     UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
@@ -3710,6 +3754,7 @@ struct AddDestinationView: View {
                                 .frame(width: 42, height: 42)
                                 .glassEffect(.regular, in: .circle)
                         }
+                        .accessibilityLabel("關閉")
 
                         HStack(spacing: 8) {
                             Image(systemName: "magnifyingglass")
@@ -3718,6 +3763,9 @@ struct AddDestinationView: View {
                             TextField("搜尋地點...", text: $searchText)
                                 .font(.system(size: 17))
                                 .foregroundStyle(.white)
+                                .submitLabel(.search)
+                                .accessibilityIdentifier("destinationSearchField")
+                                .onSubmit { submitSearch() }
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 12)
@@ -3741,11 +3789,16 @@ struct AddDestinationView: View {
                             .transition(.scale.combined(with: .opacity))
                         }
 
-                        if selectedCoordinate != nil {
+                        if let coordinate = selectedCoordinate, activeSearch == nil {
                             Button {
-                                showingNameEditor = true
+                                if let onNavigate {
+                                    onNavigate(selectedName ?? String(localized: "地圖選點"), coordinate)
+                                    dismiss()
+                                } else {
+                                    showingNameEditor = true
+                                }
                             } label: {
-                                Text("下一步")
+                                Text(onNavigate == nil ? "下一步" : "前往")
                                     .font(.system(size: 15, weight: .semibold))
                                     .foregroundStyle(.white)
                                     .padding(.horizontal, 16)
@@ -3757,6 +3810,7 @@ struct AddDestinationView: View {
                                             .allowsHitTesting(false)
                                     )
                             }
+                            .accessibilityIdentifier("destinationSelectionContinue")
                             .transition(.scale.combined(with: .opacity))
                         }
                     }
@@ -3764,32 +3818,36 @@ struct AddDestinationView: View {
                     .padding(.top, 14)
                 .animation(.easeInOut(duration: 0.2), value: searchText.isEmpty)
                 .onChange(of: searchText) { _, newValue in
+                    guard newValue != selectedName else { return }
+                    activeSearch?.cancel()
+                    activeSearch = nil
+                    selectedName = nil
+                    searchResults.removeAll()
+                    submittedResults.removeAll()
+                    if onNavigate != nil {
+                        selectedCoordinate = nil
+                    }
                     searchCompleter?.queryFragment = newValue
                 }
 
                 // 搜索結果下拉列表
-                if !searchResults.isEmpty {
+                if !searchResults.isEmpty || !submittedResults.isEmpty {
                     ScrollView {
                         VStack(spacing: 0) {
-                            ForEach(Array(searchResults.enumerated()), id: \.offset) { index, result in
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(result.title)
-                                        .font(.headline)
-                                    Text(result.subtitle)
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
+                            if submittedResults.isEmpty {
+                                ForEach(Array(searchResults.enumerated()), id: \.offset) { index, result in
+                                    searchResult(title: result.title, subtitle: result.subtitle) {
+                                        resolve(MKLocalSearch.Request(completion: result))
+                                    }
+                                    if index < searchResults.count - 1 { Divider().padding(.horizontal, 16) }
                                 }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 10)
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    searchAndSelectLocation(result)
-                                }
-
-                                if index < searchResults.count - 1 {
-                                    Divider()
-                                        .padding(.horizontal, 16)
+                            } else {
+                                ForEach(Array(submittedResults.enumerated()), id: \.offset) { index, item in
+                                    searchResult(title: item.name ?? String(localized: "地圖選點"),
+                                                 subtitle: item.placemark.title ?? "") {
+                                        select(item)
+                                    }
+                                    if index < submittedResults.count - 1 { Divider().padding(.horizontal, 16) }
                                 }
                             }
                         }
@@ -3807,6 +3865,14 @@ struct AddDestinationView: View {
         .onAppear {
             setupSearchCompleter()
         }
+        .onDisappear {
+            activeSearch?.cancel()
+            activeSearch = nil
+            searchCompleter?.cancel()
+        }
+        .alert("找不到地點", isPresented: $searchFailed) {
+            Button("確定", role: .cancel) {}
+        }
         .sheet(isPresented: $showingNameEditor) {
             if let coordinate = selectedCoordinate {
                 DestinationNameEditorView(coordinate: coordinate)
@@ -3814,10 +3880,28 @@ struct AddDestinationView: View {
         }
     }
     
+    private func searchResult(title: String, subtitle: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.headline)
+                if !subtitle.isEmpty { Text(subtitle).font(.caption).foregroundStyle(.secondary) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("destinationSearchResult")
+    }
+
     private func setupSearchCompleter() {
+        guard searchCompleter == nil else { return }
         let completer = MKLocalSearchCompleter()
-        completer.resultTypes = .address
+        completer.resultTypes = onNavigate == nil ? .address : [.address, .pointOfInterest]
+        if let region = nearbySearchRegion { completer.region = region }
         let delegate = SearchCompleterDelegate { results in
+            guard selectedName == nil, submittedResults.isEmpty, !searchText.isEmpty else { return }
             self.searchResults = results
         }
         completer.delegate = delegate
@@ -3825,23 +3909,51 @@ struct AddDestinationView: View {
         searchDelegate = delegate
     }
     
-    private func searchAndSelectLocation(_ completion: MKLocalSearchCompletion) {
-        let request = MKLocalSearch.Request(completion: completion)
+    private func submitSearch() {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty, query != selectedName else { return }
+        let request = MKLocalSearch.Request()
+        request.naturalLanguageQuery = query
+        request.resultTypes = onNavigate == nil ? .address : [.address, .pointOfInterest]
+        if let region = nearbySearchRegion { request.region = region }
+        resolve(request, showMatches: onNavigate != nil)
+    }
+
+    private var nearbySearchRegion: MKCoordinateRegion? {
+        guard onNavigate != nil, let location = locationManager.lastLocation else { return nil }
+        return MKCoordinateRegion(center: location.coordinate.wgs84ToGCJ02,
+                                  latitudinalMeters: 50_000, longitudinalMeters: 50_000)
+    }
+
+    private func resolve(_ request: MKLocalSearch.Request, showMatches: Bool = false) {
+        activeSearch?.cancel()
         let search = MKLocalSearch(request: request)
-        search.start { response, error in
-            if let item = response?.mapItems.first {
-                DispatchQueue.main.async {
-                    // In mainland China, MKLocalSearch returns GCJ-02 coordinates
-                    // (AutoNavi map data). Convert back to WGS-84 so the stored
-                    // destination matches the app's coordinate convention
-                    // (store WGS-84, convert to GCJ-02 at display/route time).
-                    // Outside China this is a no-op.
-                    selectedCoordinate = item.placemark.coordinate.gcj02ToWGS84
-                    searchText = item.name ?? ""
+        activeSearch = search
+        search.start { response, _ in
+            DispatchQueue.main.async {
+                guard activeSearch === search else { return }
+                activeSearch = nil
+                guard let items = response?.mapItems, let first = items.first else { searchFailed = true; return }
+                if showMatches {
+                    submittedResults = items
                     searchResults.removeAll()
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                } else {
+                    select(first)
                 }
             }
         }
+    }
+
+    private func select(_ item: MKMapItem) {
+        // Use the same WGS-84 convention as saved destinations.
+        selectedCoordinate = item.placemark.coordinate.gcj02ToWGS84
+        let name = item.name ?? String(localized: "地圖選點")
+        selectedName = name
+        searchText = name
+        searchResults.removeAll()
+        submittedResults.removeAll()
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 
@@ -3866,16 +3978,19 @@ class SearchCompleterDelegate: NSObject, MKLocalSearchCompleterDelegate {
 // 地图选择视图
 struct MapSelectionView: View {
     @Binding var selectedCoordinate: CLLocationCoordinate2D?
+    var showsNextHint = true
+    var recenterOnSelection = false
     @EnvironmentObject private var locationManager: LocationManager
 
     var body: some View {
-        MapViewWrapper(initialCenter: initialCenter, selectedCoordinate: $selectedCoordinate)
+        MapViewWrapper(initialCenter: initialCenter, selectedCoordinate: $selectedCoordinate,
+                       recenterOnSelection: recenterOnSelection)
             .edgesIgnoringSafeArea(.bottom)
             .overlay(
                 VStack {
                     Spacer()
                     if selectedCoordinate != nil {
-                        Text("Press Next to continue")
+                        Text(showsNextHint ? "Press Next to continue" : "點擊前往以顯示路線")
                             .font(.caption)
                             .foregroundStyle(.white)
                             .padding(.horizontal, 12)
@@ -3907,6 +4022,7 @@ struct MapSelectionView: View {
 struct MapViewWrapper: UIViewRepresentable {
     var initialCenter: CLLocationCoordinate2D
     @Binding var selectedCoordinate: CLLocationCoordinate2D?
+    var recenterOnSelection = false
 
     func makeUIView(context: Context) -> MKMapView {
         let mapView = MKMapView()
@@ -3935,6 +4051,7 @@ struct MapViewWrapper: UIViewRepresentable {
                 annotation.title = title
                 annotation.coordinate = coordinate.wgs84ToGCJ02
                 uiView.addAnnotation(annotation)
+                if recenterOnSelection { uiView.setCenter(annotation.coordinate, animated: true) }
             }
         } else if !uiView.annotations.isEmpty {
             uiView.removeAnnotations(uiView.annotations)

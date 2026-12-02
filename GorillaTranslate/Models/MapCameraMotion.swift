@@ -7,7 +7,36 @@ struct MapCameraMotion {
     static let trackingPointDownshift: CGFloat = 20
     static let predictionHorizon: TimeInterval = 4
     static let meterOverviewDuration: TimeInterval = 2.4
+    static let routeOverviewFlightDuration: TimeInterval = 2.4
+    static let routeOverviewHoldDuration: TimeInterval = 5
+    static let routeReturnFlightDuration: TimeInterval = 3
     static let airportCenter = CLLocationCoordinate2D(latitude: 22.3162, longitude: 113.9366)
+
+    static func drivingDistance(landscape: Bool) -> CLLocationDistance {
+        landscape ? 1_620 : drivingDistance
+    }
+
+    struct RouteOverviewLayout: Equatable {
+        let bounds: CGRect
+        var addressCapsule: CGRect? = nil
+
+        func visibleFrame(fitting route: MKMapRect) -> CGRect {
+            guard let addressCapsule else { return bounds }
+            let covered = bounds.intersection(addressCapsule.insetBy(dx: -12, dy: -12))
+            guard !covered.isNull, !covered.isEmpty else { return bounds }
+            let frames = [
+                CGRect(x: bounds.minX, y: bounds.minY, width: bounds.width, height: covered.minY - bounds.minY),
+                CGRect(x: bounds.minX, y: bounds.minY, width: covered.minX - bounds.minX, height: bounds.height),
+                CGRect(x: covered.maxX, y: bounds.minY, width: bounds.maxX - covered.maxX, height: bounds.height)
+            ]
+            // A tall route can use the open side of a horizontal capsule.
+            // A wide route may fit better in the unobstructed area above it.
+            func scale(_ frame: CGRect) -> Double {
+                min(frame.width / max(1, route.width), frame.height / max(1, route.height))
+            }
+            return frames.filter { $0.width >= 44 && $0.height >= 44 }.max { scale($0) < scale($1) } ?? bounds
+        }
+    }
 
     static func isUsableAirportOrigin(_ location: CLLocation, at now: Date = Date()) -> Bool {
         let age = now.timeIntervalSince(location.timestamp)

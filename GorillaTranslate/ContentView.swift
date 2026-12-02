@@ -1175,6 +1175,10 @@ struct ContentView: View {
     @State private var deleteOpacity: Double = 1.0
     @State private var deleteOffsetY: CGFloat = 0
     @State private var showingAddDestination = false
+    @State private var showingOneTimeDestinationSearch = false
+    @State private var pendingOneTimeDestination: Destination?
+    @State private var oneTimeDestination: Destination?
+    private var routingDestination: Destination? { oneTimeDestination ?? destinationManager.selectedDestination }
     @State private var showingRoute = false
     @State private var routeArrivalSince: Date?
     @State private var routePolyline: MKPolyline?
@@ -1506,6 +1510,7 @@ struct ContentView: View {
             NavigationStack {
                 SpeedView(
                     acTelemetry: acTelemetry,
+                    isSelected: selectedTab == 0,
                     travelState: speedDashboardState,
                     parkingEntry: colorGroup == .fMode && speedDashboardState == .parking && !hasDeparted
                         ? parkingEntryTime : nil,
@@ -1893,6 +1898,7 @@ struct ContentView: View {
                 meterDirections = nil
                 routePriorityToken = nil
                 routePriorityAnchor = nil
+                if !showingRoute { clearOneTimeDestination() }
                 isRerouting = false
                 stopCapsuleUpdateTimer()
                 refreshBackgroundVisitStatus()
@@ -1995,7 +2001,7 @@ struct ContentView: View {
             // 有目的地時自動刷新 ETA
             if markerOverview.mode == .airport {
                 refreshAirportRoute(from: location)
-            } else if scenePhase == .active, destinationManager.selectedDestination != nil {
+            } else if scenePhase == .active, routingDestination != nil {
                 refreshETA()
             }
             if scenePhase != .active {
@@ -2129,6 +2135,7 @@ struct ContentView: View {
 
         Color.clear.frame(width: 0, height: 0)
         .onChange(of: destinationManager.selectedDestination?.id) { _, _ in
+            if oneTimeDestination != nil { stopBestRoute() }
             if lpgRouteTarget != nil {
                 lpgRouteTarget = nil
                 showingRoute = false
@@ -2139,11 +2146,7 @@ struct ContentView: View {
             meterRouteTarget = nil
             meterDirections?.cancel()
             meterDirections = nil
-            drivingDistanceUpdatedAt = nil
-            drivingDistanceMeters = nil
-            drivingDistanceText = nil
-            drivingETASeconds = nil
-            etaText = nil
+            resetDestinationETA()
             refreshETA()
             syncLiveActivity()
         }
@@ -2274,9 +2277,111 @@ struct ContentView: View {
     }
 
     private func selectMapDestination(_ destination: Destination) {
+        if oneTimeDestination != nil { stopBestRoute() }
         destinationManager.selectDestination(destination)
         if isCapsuleExpanded { refreshETA() }
         if showingRoute { recalculateRoute() }
+    }
+
+    private func toggleBestRoute() {
+        guard !isFloorCurveInCapsule else { return }
+        if showingRoute || routePriorityToken != nil {
+            stopBestRoute()
+            refreshETA()
+        } else if let destination = routingDestination {
+            startBestRoute(to: destination)
+        } else {
+            showNoDestinationAlert = true
+        }
+    }
+
+    private func startBestRoute(to destination: Destination, once: Bool = false) {
+        guard scenePhase == .active else { return }
+        guard let origin = locationManager.lastLocation,
+              (0...100).contains(origin.horizontalAccuracy),
+              abs(origin.timestamp.timeIntervalSinceNow) <= 30 else {
+            meterRouteError = String(localized: "尚未取得目前位置")
+            return
+        }
+        if markerOverview.mode == .airport { dismissAirportGuide() }
+        stopBestRoute()
+        if once {
+            oneTimeDestination = destination
+            resetDestinationETA()
+        }
+        let token = UUID()
+        routePriorityToken = token
+        routePriorityAnchor = origin.coordinate
+        if !showsHomeMap { showInteractiveHomeMap() }
+        if once && !isParkingMemoryExpanded && !isFloorCurveInCapsule {
+            settleAddressCapsule(expanded: true)
+        }
+
+        destinationManager.requestRoute(from: origin.coordinate, to: destination.coordinate, force: true) { result in
+            guard scenePhase == .active, routePriorityToken == token, routingDestination?.id == destination.id else { return }
+            guard let result else {
+                stopBestRoute()
+                meterRouteError = String(localized: "暫時找不到可行駕駛路線")
+                refreshETA()
+                return
+            }
+            let polyline = result.route.polyline
+            routeOverlayToken = token
+            routeOverlayAnimationToken = token
+            withAnimation {
+                showingRoute = true
+                routePolyline = polyline
+                routeAnimationPolyline = simplifiedRoutePolyline(polyline, maxPoints: 220)
+            }
+            refreshETA()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.1) {
+                guard routeOverlayToken == token else { return }
+                routeOverlayAnimationToken = nil
+                routeAnimationPolyline = nil
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                guard routePriorityToken == token else { return }
+                routePriorityToken = nil
+                routePriorityAnchor = nil
+            }
+        }
+    }
+
+    private func stopBestRoute() {
+        routePriorityToken = nil
+        routePriorityAnchor = nil
+        routeOverlayToken = nil
+        routeOverlayAnimationToken = nil
+        meterDirections?.cancel()
+        meterDirections = nil
+        meterRouteTarget = nil
+        lpgRouteTarget = nil
+        isRerouting = false
+        lastRerouteRequestAt = nil
+        offRouteStrikeCount = 0
+        routeArrivalSince = nil
+        clearOneTimeDestination()
+        withAnimation(.easeOut(duration: 0.3)) {
+            showingRoute = false
+            routePolyline = nil
+            routeAnimationPolyline = nil
+        }
+    }
+
+    private func clearOneTimeDestination() {
+        guard oneTimeDestination != nil else { return }
+        oneTimeDestination = nil
+        destinationManager.invalidateRoute()
+        resetDestinationETA()
+    }
+
+    private func resetDestinationETA() {
+        drivingDistanceUpdatedAt = nil
+        drivingDistanceMeters = nil
+        drivingDistanceText = nil
+        drivingETASeconds = nil
+        etaText = nil
+        lastETASuccessLocation = nil
     }
 
     private func finishRouteIfArrived(_ location: CLLocation, polyline: MKPolyline) -> Bool {
@@ -2295,23 +2400,8 @@ struct ContentView: View {
         }
         if routeArrivalSince == nil { routeArrivalSince = location.timestamp }
         guard location.timestamp.timeIntervalSince(routeArrivalSince!) >= 4 else { return false }
-        meterDirections?.cancel()
-        meterDirections = nil
-        meterRouteTarget = nil
-        lpgRouteTarget = nil
-        routePriorityToken = nil
-        routePriorityAnchor = nil
-        routeOverlayToken = nil
-        routeOverlayAnimationToken = nil
-        isRerouting = false
-        lastRerouteRequestAt = nil
-        offRouteStrikeCount = 0
-        routeArrivalSince = nil
-        withAnimation(.easeOut(duration: 0.3)) {
-            showingRoute = false
-            routePolyline = nil
-            routeAnimationPolyline = nil
-        }
+        stopBestRoute()
+        refreshETA()
         return true
     }
 
@@ -2396,6 +2486,10 @@ struct ContentView: View {
 
     @ViewBuilder
     private var destinationSearchMenuContent: some View {
+        Button { showingOneTimeDestinationSearch = true } label: {
+            Label("搜尋並前往", systemImage: "location.circle")
+        }
+        .accessibilityIdentifier("homeOneTimeDestinationSearch")
         Button(action: openTripPredictionPreview) {
             Label("目的地預測", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
         }
@@ -2483,58 +2577,51 @@ struct ContentView: View {
     private var gorillaTitleView: some View {
         let titleText = Text(String(localized: "🦍 Gorilla")).font(.largeTitle.bold())
         let goldColor = Color(uiColor: GorillaBrand.darkKnightGold)
+        let usesGoldTitle = darkKnightMode || colorGroup == .monochrome
         let titleWidth: CGFloat = !isDuoDevice && !isLandscape ? 170 : 220
         return ZStack {
             if fMode {
                 titleText.foregroundStyle(FModePalette.ink)
                     .frame(width: titleWidth, height: 50)
-            } else if colorGroup == .monochrome {
-                titleText.foregroundStyle(.primary)
-                    .frame(width: titleWidth, height: 50)
             } else if colorGroup == .m3Concept {
                 titleText.foregroundStyle(Color(hex: M3ConceptPalette.yellow))
                     .frame(width: titleWidth, height: 50)
             } else {
-            (darkKnightMode ? goldColor.opacity(0.15) : Color.white.opacity(0.01))
-                .frame(width: titleWidth, height: 50)
-                .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 12))
-                .mask(titleText)
-            titleText
-                .foregroundStyle(LinearGradient(
-                    colors: darkKnightMode ? [goldColor.opacity(0.9), .clear] : [.white.opacity(0.9), .clear],
-                    startPoint: .top, endPoint: .bottom))
-                .blendMode(.overlay)
-                .opacity(0.8)
-            titleText
-                .foregroundStyle(LinearGradient(
-                    colors: darkKnightMode
-                        ? [goldColor.opacity(0.7), .clear, goldColor.opacity(0.35)]
-                        : [.white.opacity(0.7), .clear, .white.opacity(0.35)],
-                    startPoint: .topLeading, endPoint: .bottomTrailing))
-                .blendMode(.screen)
-                .opacity(0.6)
-            // 光澤掃過層：亮光帶沿對角線（左下→右上）循環掃過。
-            // 用「字形輪廓 + 移動光帶 mask」而唔係前景漸變填色：
-            // emoji（🦍）係彩色點陣圖、唔跟前景漸變上色，只有 mask
-            // 先可以令光帶真正掃過 icon（唔係一開始全亮、收尾全暗）。
-            // 黑武士模式反轉做「變暗帶」（黑色 multiply，似影掃過字面）。
-            // 節奏：掃 5 秒 → 隨機停頓一陣再掃（7 個唔同停頓長度循環，感覺隨機）
-            if !showingTripReplay {
-                let schedule = SheenTimelineSchedule(frameRate: limitsDecorativeRendering ? 24 : showsHomeMap ? 30 : 60)
-                TimelineView(schedule) { context in
-                    let state = schedule.state(at: context.date)
-                    // Match the title's layout while the light sweeps across it.
-                    titleText
-                        .foregroundStyle(.clear)
-                        .overlay {
-                            (darkKnightMode ? Color.black : Color.white)
-                                .mask(titleText)
-                                .mask(Self.sheenSweepBand(phase: state.phase))
-                        }
-                        .blendMode(darkKnightMode ? .multiply : .screen)
-                        .opacity(state.sweeping ? (darkKnightMode ? 0.8 : 0.45) : 0)
+                (usesGoldTitle ? goldColor.opacity(0.15) : Color.white.opacity(0.01))
+                    .frame(width: titleWidth, height: 50)
+                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 12))
+                    .mask(titleText)
+                if colorGroup == .monochrome {
+                    titleText.foregroundStyle(goldColor)
                 }
-            }
+                let highlight = usesGoldTitle ? goldColor : Color.white
+                titleText
+                    .foregroundStyle(LinearGradient(colors: [highlight.opacity(0.9), .clear],
+                                                    startPoint: .top, endPoint: .bottom))
+                    .blendMode(.overlay)
+                    .opacity(0.8)
+                titleText
+                    .foregroundStyle(LinearGradient(colors: [highlight.opacity(0.7), .clear, highlight.opacity(0.35)],
+                                                    startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .blendMode(.screen)
+                    .opacity(0.6)
+
+                // Mask the diagonal sweep to the title, including its emoji.
+                if !showingTripReplay {
+                    let schedule = SheenTimelineSchedule(frameRate: limitsDecorativeRendering ? 24 : showsHomeMap ? 30 : 60)
+                    TimelineView(schedule) { context in
+                        let state = schedule.state(at: context.date)
+                        titleText
+                            .foregroundStyle(.clear)
+                            .overlay {
+                                (usesGoldTitle ? Color.black : Color.white)
+                                    .mask(titleText)
+                                    .mask(Self.sheenSweepBand(phase: state.phase))
+                            }
+                            .blendMode(usesGoldTitle ? .multiply : .screen)
+                            .opacity(state.sweeping ? (usesGoldTitle ? 0.8 : 0.45) : 0)
+                    }
+                }
             }
         }
         .compositingGroup()
@@ -2578,7 +2665,8 @@ struct ContentView: View {
         }
     }
 
-    private func homeMapRenderer(landscape: Bool, centerOffsetX: CGFloat, centerOffsetY: CGFloat) -> some View {
+    private func homeMapRenderer(landscape: Bool, centerOffsetX: CGFloat, centerOffsetY: CGFloat,
+                                 routeOverviewLayout: MapCameraMotion.RouteOverviewLayout? = nil) -> some View {
         let showingAirport = markerOverview.mode == .airport
         return VignetteMapView(
             firstFlyTrigger: $firstMapFlyTrigger,
@@ -2599,6 +2687,7 @@ struct ContentView: View {
             meterNavigationTargetCoordinate: showingAirport ? nil : meterRouteTarget?.coordinate,
             routeOverlayToken: showingAirport ? airportRouteToken : routeOverlayToken,
             routeOverlayAnimationToken: showingAirport ? nil : routeOverlayAnimationToken,
+            routeOverviewLayout: showingAirport ? nil : routeOverviewLayout,
             mapStyleIndex: mapStyleIndex, showSatellite: showSatellite,
             centerOffsetX: centerOffsetX, centerOffsetY: centerOffsetY,
             hideCompass: true, compassBridge: mapCompassBridge,
@@ -2656,10 +2745,10 @@ struct ContentView: View {
     }
 
     @ViewBuilder
-    private func homeMapControls(landscape: Bool) -> some View {
+    private func homeMapControls(landscape: Bool, scale: CGFloat) -> some View {
         if !hkDetailMode && !usesDuoToolbar {
             let buttonSize = HomeMapSurfaceMotion.toolbarButtonSize
-            let spacing = HomeMapSurfaceMotion.toolbarSpacing
+            let spacing = HomeMapSurfaceMotion.toolbarSpacing * scale
             VStack(spacing: 0) {
                 Button { showingParkingCommunity = true } label: {
                     Image(systemName: "viewfinder")
@@ -2671,26 +2760,30 @@ struct ContentView: View {
                 .accessibilityIdentifier("homeMapScan")
                 .gorillaControlStyle(fMode: fMode)
                 .modifier(GorillaMapControlAppearance(accent: isDuoDevice ? duoControlAccent : nil))
-                .frame(width: buttonSize.width, height: buttonSize.height)
+                .modifier(HomeMapToolbarSlot(scale: scale))
                 .padding(.bottom, spacing)
 
                 homeMapHeadingControl
+                    .modifier(HomeMapToolbarSlot(scale: scale))
                     .padding(.bottom, spacing)
-                    .frame(height: showsHomeMap ? HomeMapSurfaceMotion.toolbarStride : 0, alignment: .bottom)
+                    .frame(height: showsHomeMap ? HomeMapSurfaceMotion.toolbarStride * scale : 0, alignment: .bottom)
 
                 Menu {
                     destinationSearchMenuContent
                 } label: {
+                    // Menu snapshots its source at layout size during dismissal.
                     Image(systemName: "magnifyingglass")
-                        .font(.system(size: 20, weight: .medium))
+                        .font(.system(size: 20 * scale, weight: .medium))
                         .foregroundStyle(capsuleTextColor())
-                        .frame(width: 44, height: 44)
+                        .frame(width: buttonSize.width * scale, height: buttonSize.height * scale)
+                        .gorillaControlSurface(in: Capsule(), fMode: fMode, glass: .regular.interactive())
+                        .contentShape(Capsule())
                 }
+                .accessibilityLabel("搜尋目的地")
                 .accessibilityIdentifier("homeMapSearch")
-                .gorillaControlStyle(fMode: fMode)
+                .buttonStyle(.plain)
                 .modifier(GorillaMapControlAppearance(accent: isDuoDevice ? duoControlAccent : nil))
                 .popover(item: $destinationSearchCategory) { category in destinationSearchItems(for: category) }
-                .frame(width: buttonSize.width, height: buttonSize.height)
                 .padding(.bottom, spacing)
 
                 Button(action: cycleMapPresentation) {
@@ -2703,11 +2796,23 @@ struct ContentView: View {
                 .accessibilityIdentifier("homeMapModeSwitch")
                 .gorillaControlStyle(fMode: fMode)
                 .modifier(GorillaMapControlAppearance(accent: isDuoDevice ? duoControlAccent : nil))
-                .frame(width: buttonSize.width, height: buttonSize.height)
+                .modifier(HomeMapToolbarSlot(scale: scale))
             }
             // Keep the first landscape button anchored when the heading row opens below it.
-            .frame(height: landscape ? HomeMapSurfaceMotion.mapToolbarHeight - HomeMapSurfaceMotion.toolbarStride : nil,
+            .frame(height: landscape ? (HomeMapSurfaceMotion.mapToolbarHeight - HomeMapSurfaceMotion.toolbarStride) * scale : nil,
                    alignment: .top)
+        }
+    }
+
+    private struct HomeMapToolbarSlot: ViewModifier {
+        let scale: CGFloat
+
+        func body(content: Content) -> some View {
+            let size = HomeMapSurfaceMotion.toolbarButtonSize
+            content
+                .frame(width: size.width, height: size.height)
+                .scaleEffect(scale)
+                .frame(width: size.width * scale, height: size.height * scale)
         }
     }
 
@@ -2781,8 +2886,8 @@ struct ContentView: View {
             let originalAddress = CGRect(x: globalFrame.midX + originalCapsuleOffset - originalCapsuleWidth / 2,
                                          y: capsuleBottom - restingAddressCapsuleHeight,
                                          width: originalCapsuleWidth, height: restingAddressCapsuleHeight)
-            let allowsAdjacentMap = newLandscape && showsHomeMap && isCapsuleExpanded
-                && !isParkingMemoryExpanded && !isFloorCurveInCapsule && boundaryDrawLot == nil
+            let allowsAdjacentMap = newLandscape && showsHomeMap && (isCapsuleExpanded || isFloorCurveInCapsule)
+                && !isParkingMemoryExpanded && boundaryDrawLot == nil
             // Duo keeps its existing system-bar alignment. On other phones the
             // address can shift right, but its frame and contents keep their size.
             let adjacentAddress = isDuoDevice ? originalAddress : originalAddress.offsetBy(
@@ -2794,6 +2899,15 @@ struct ContentView: View {
                 : nil
             let shiftsAddressForMap = !isDuoDevice && adjacentMap != nil && !homeMapExpanded
             let addressBounds = shiftsAddressForMap ? adjacentAddress : originalAddress
+            let previewBounds = adjacentMap ?? homeMapPreview(in: globalFrame, above: originalAddress, landscape: newLandscape)
+            let routeTopInset = min(newLandscape ? 72 : 92, globalFrame.height * 0.22)
+            let routeLeadingInset = newLandscape ? homeMapPreviewLeadingInset(landscape: true) : 20
+            let routeSafeBounds = CGRect(x: globalFrame.minX + routeLeadingInset, y: globalFrame.minY + routeTopInset,
+                                         width: max(1, globalFrame.width - routeLeadingInset - 20),
+                                         height: max(1, globalFrame.height - routeTopInset - 12))
+            let routeOverviewLayout = homeMapExpanded
+                ? MapCameraMotion.RouteOverviewLayout(bounds: routeSafeBounds, addressCapsule: addressBounds)
+                : MapCameraMotion.RouteOverviewLayout(bounds: previewBounds.insetBy(dx: 14, dy: 14))
             let toolbarRestY = newLandscape
                 ? (appWindowBounds.isEmpty ? globalFrame.midY : appWindowBounds.midY)
                 : globalFrame.maxY - 72 + mapToolbarVerticalOffset
@@ -2908,7 +3022,7 @@ struct ContentView: View {
 
             HomeMapSurface(
                 visible: showsHomeMap,
-                preview: adjacentMap ?? homeMapPreview(in: globalFrame, above: originalAddress, landscape: newLandscape),
+                preview: previewBounds,
                 safeBounds: globalFrame,
                 addressBounds: addressBounds,
                 toolbarRestY: toolbarRestY,
@@ -2918,15 +3032,17 @@ struct ContentView: View {
                     ? Color(hex: M3ConceptPalette.gray).opacity(0.25) : .clear,
                 expanded: $homeMapExpanded,
                 satellite: showSatellite,
-                allowCollapse: boundaryDrawLot == nil && markerOverview.mode != .airport
+                allowCollapse: boundaryDrawLot == nil && markerOverview.mode != .airport,
+                showsPreviewShadow: colorGroup == .monochrome && effectiveColorScheme == .light
             ) {
                 homeMapRenderer(
                     landscape: newLandscape,
                     centerOffsetX: homeMapExpanded ? mapCenterOffsetX : 0,
-                    centerOffsetY: mapCenterOffsetY
+                    centerOffsetY: mapCenterOffsetY,
+                    routeOverviewLayout: routeOverviewLayout
                 )
-            } toolbar: {
-                homeMapControls(landscape: newLandscape)
+            } toolbar: { scale in
+                homeMapControls(landscape: newLandscape, scale: scale)
             } addressOverlay: {
                 addressCapsule
                     .blur(radius: capsuleAppeared ? 0 : 30)
@@ -3202,6 +3318,17 @@ struct ContentView: View {
             AddDestinationView()
                 .environmentObject(destinationManager)
                 .environmentObject(locationManager)
+        }
+        .sheet(isPresented: $showingOneTimeDestinationSearch, onDismiss: {
+            guard let destination = pendingOneTimeDestination else { return }
+            pendingOneTimeDestination = nil
+            startBestRoute(to: destination, once: true)
+        }) {
+            AddDestinationView(onNavigate: { name, coordinate in
+                pendingOneTimeDestination = Destination(name: name, coordinate: coordinate, colorHex: bestRouteColorHex)
+            })
+            .environmentObject(destinationManager)
+            .environmentObject(locationManager)
         }
         .sheet(isPresented: $showSpotEditor) {
             SpotEditorSheet(
@@ -4839,83 +4966,7 @@ struct ContentView: View {
                     }
                     .opacity(timerRunning ? 1.0 : 0.7)
 
-                    Button(action: {
-                        guard !isFloorCurveInCapsule else { return }
-                        if showingRoute {
-                            withAnimation {
-                                showingRoute = false
-                                meterRouteTarget = nil
-                                lpgRouteTarget = nil
-                                meterDirections?.cancel()
-                                meterDirections = nil
-                                routePolyline = nil
-                                routeAnimationPolyline = nil
-                            }
-                            routePriorityToken = nil
-                            routePriorityAnchor = nil
-                            routeOverlayToken = nil
-                            routeOverlayAnimationToken = nil
-                            isRerouting = false
-                            lastRerouteRequestAt = nil
-                            offRouteStrikeCount = 0
-                        } else {
-                            guard let destination = destinationManager.selectedDestination else {
-                                showNoDestinationAlert = true
-                                return
-                            }
-                            guard let currentLocation = locationManager.lastLocation else { return }
-                            lpgRouteTarget = nil
-                            let routeToken = UUID()
-                            routePriorityToken = routeToken
-                            routePriorityAnchor = currentLocation.coordinate
-                            let overlayToken = UUID()
-                            routeOverlayToken = overlayToken
-                            routeOverlayAnimationToken = overlayToken
-                            showInteractiveHomeMap()
-                            let request = MKDirections.Request()
-                            request.source = MKMapItem(placemark: MKPlacemark(coordinate: currentLocation.coordinate.wgs84ToGCJ02))
-                            request.destination = MKMapItem(placemark: MKPlacemark(coordinate: destination.coordinate.wgs84ToGCJ02))
-                            request.transportType = .automobile
-                            request.requestsAlternateRoutes = false
-                            let directions = MKDirections(request: request)
-                            meterDirections?.cancel()
-                            meterDirections = directions
-                            directions.calculate { response, error in
-                                guard let route = response?.routes.first, error == nil else {
-                                    DispatchQueue.main.async {
-                                        guard scenePhase == .active, meterDirections === directions,
-                                              meterRouteTarget == nil, routePriorityToken == routeToken else { return }
-                                        meterDirections = nil
-                                        routePriorityToken = nil
-                                        routePriorityAnchor = nil
-                                        routeOverlayToken = nil
-                                        routeOverlayAnimationToken = nil
-                                    }
-                                    return
-                                }
-                                DispatchQueue.main.async {
-                                    guard scenePhase == .active, meterDirections === directions,
-                                          meterRouteTarget == nil, routePriorityToken == routeToken else { return }
-                                    meterDirections = nil
-                                    withAnimation {
-                                        showingRoute = true
-                                        routePolyline = route.polyline
-                                        routeAnimationPolyline = simplifiedRoutePolyline(route.polyline, maxPoints: 220)
-                                    }
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-                                        guard showingRoute, routePriorityToken == routeToken else { return }
-                                        routePriorityToken = nil
-                                        routePriorityAnchor = nil
-                                    }
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.1) {
-                                        guard showingRoute, routeOverlayToken == overlayToken else { return }
-                                        routeOverlayAnimationToken = nil
-                                        routeAnimationPolyline = nil
-                                    }
-                                }
-                            }
-                        }
-                    }) {
+                    Button(action: toggleBestRoute) {
                         Label(String(localized: "最優路線按鈕"), systemImage: "map")
                             .font(.body.weight(.medium))
                             .foregroundStyle(fMode ? FModePalette.ink : (Color(hex: bestRouteColorHex) ?? Color(hex: "BCBA1E"))
@@ -5553,14 +5604,14 @@ struct ContentView: View {
             startNavigationToMeter(meter)
             return
         }
-        guard let destination = destinationManager.selectedDestination else { return }
+        guard let destination = routingDestination else { return }
         isRerouting = true
         lastRerouteRequestAt = Date()
         destinationManager.requestRoute(from: coordinate, to: destination.coordinate, force: true) { result in
             DispatchQueue.main.async {
                 defer { isRerouting = false }
                 guard scenePhase == .active, showingRoute, meterRouteTarget == nil, lpgRouteTarget == nil,
-                      destinationManager.selectedDestination?.id == destination.id,
+                      routingDestination?.id == destination.id,
                       let route = result?.route else { return }
                 routeOverlayToken = UUID()
                 routeOverlayAnimationToken = nil
@@ -6582,6 +6633,7 @@ struct ContentView: View {
 
     private func startNavigationToParkingPoint(_ point: ParkingPointRecord) {
         guard scenePhase == .active else { return }
+        if oneTimeDestination != nil { stopBestRoute() }
         lpgRouteTarget = nil
         meterRouteTarget = nil
         meterDirections?.cancel()
@@ -6651,6 +6703,7 @@ struct ContentView: View {
             meterRouteError = String(localized: "尚未取得目前位置")
             return
         }
+        if oneTimeDestination != nil { stopBestRoute() }
         meterManager.dismissNotice()
         meterDirections?.cancel()
         meterRouteTarget = meter
@@ -6766,6 +6819,7 @@ struct ContentView: View {
                                              lpgStation: LPGStation? = nil, rerouting: Bool = false) {
         guard scenePhase == .active else { return }
         guard let currentLocation = locationManager.lastLocation else { return }
+        if !rerouting, oneTimeDestination != nil { stopBestRoute() }
         meterRouteTarget = nil
         lpgRouteTarget = lpgStation
         lastRerouteRequestAt = Date()
@@ -7485,7 +7539,7 @@ struct ContentView: View {
     @State private var lastETASuccessLocation: CLLocation?  // 上次成功計算時嘅位置
 
     private func refreshETA() {
-        guard scenePhase == .active, markerOverview.mode != .airport, let dest = destinationManager.selectedDestination,
+        guard scenePhase == .active, markerOverview.mode != .airport, let dest = routingDestination,
               let loc = locationManager.lastLocation else {
             return
         }
@@ -7509,7 +7563,7 @@ struct ContentView: View {
             to: dest.coordinate
         ) { result in
             DispatchQueue.main.async {
-                guard scenePhase == .active, markerOverview.mode != .airport, destinationManager.selectedDestination?.id == dest.id,
+                guard scenePhase == .active, markerOverview.mode != .airport, routingDestination?.id == dest.id,
                       let result, drivingDistanceUpdatedAt != result.calculatedAt else { return }
                 let distance: Double? = result.route.distance
                 let time: Double? = result.route.expectedTravelTime
@@ -7550,13 +7604,13 @@ struct ContentView: View {
             startNavigationToMeter(meter)
             return
         }
-        guard let destination = destinationManager.selectedDestination,
+        guard let destination = routingDestination,
               let currentLocation = locationManager.lastLocation else { return }
         destinationManager.requestRoute(from: currentLocation.coordinate, to: destination.coordinate, force: true) { result in
             guard let route = result?.route else { return }
             DispatchQueue.main.async {
                 guard scenePhase == .active, showingRoute, meterRouteTarget == nil, lpgRouteTarget == nil,
-                      destinationManager.selectedDestination?.id == destination.id else { return }
+                      routingDestination?.id == destination.id else { return }
                 routeOverlayToken = UUID()
                 routeOverlayAnimationToken = nil
                 withAnimation {
@@ -7569,7 +7623,7 @@ struct ContentView: View {
     }
 
     private var distanceLabel: String {
-        guard let dest = destinationManager.selectedDestination else { return String(localized: "離目的地距離") }
+        guard let dest = routingDestination else { return String(localized: "離目的地距離") }
         let name = dest.name.lowercased()
         if name.contains("home") || name.contains("家") {
             return String(localized: "離家距離")

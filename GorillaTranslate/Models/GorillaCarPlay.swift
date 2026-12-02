@@ -153,7 +153,7 @@ final class GorillaCarPlaySceneDelegate: UIResponder, CPTemplateApplicationScene
             CPInformationItem(title: String(localized: "泊車狀態"), detail: data.statusTitle),
             CPInformationItem(title: String(localized: "泊車計時（時:分）"), detail: data.duration(at: Date())),
             CPInformationItem(title: String(localized: "停車場"), detail: data.location ?? "—"),
-            CPInformationItem(title: String(localized: "樓層"), detail: data.floor ?? String(localized: "未識別樓層")),
+            CPInformationItem(title: String(localized: "樓層"), detail: data.floor ?? "NA/F"),
             CPInformationItem(title: String(localized: "車位號"), detail: data.spot ?? "—")
         ]
         if ParkingMeterManager.shared.isEnabled {

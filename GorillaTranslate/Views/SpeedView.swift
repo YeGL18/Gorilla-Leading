@@ -22,14 +22,19 @@ struct SpeedView: View {
     /// 時速數字逐格滾動插值器（120Hz，獨立物件令只有數字 Text 重繪）
     @StateObject private var speedRoller = NumberRoller()
     @ObservedObject var acTelemetry: ACTelemetry
+    let isSelected: Bool
     var travelState: GorillaActivityState = .stationary
     var parkingEntry: Date? = nil
     private var drivingState: Bool { travelState == .driving }
     @AppStorage("acAutoConnectEnabled") private var acEnabled = false
     @State private var showSpeedSource = false
     @State private var showGameDetails = false
-    @State private var instrumentsHidden = true
-    @State private var instrumentChromeMounted = false
+    @AppStorage("speedStartsWithCardsHidden") private var speedStartsWithCardsHidden = false
+    @AppStorage("hideSpeedCards") private var hideSpeedCards = false
+    @State private var instrumentsHiddenOverride: Bool?
+    @State private var mountedInstrumentChrome: Bool?
+    private var instrumentsHidden: Bool { instrumentsHiddenOverride ?? speedStartsWithCardsHidden }
+    private var instrumentChromeMounted: Bool { mountedInstrumentChrome ?? !instrumentsHidden }
     @State private var fModeDidCheck = false
     @AppStorage("acComputerHost") private var acComputerHost = ""
     private var displaySpeed: Double {
@@ -155,7 +160,7 @@ struct SpeedView: View {
                     partiallyOpen: isDuoPartiallyOpen, foreground: instrumentForeground,
                     accent: Color(hex: dotMatrixColorHex),
                     textColorOverride: usesGrayMapText ? instrumentForeground : nil,
-                    driving: drivingState, showsInstruments: !instrumentsHidden, onBlankTap: toggleInstruments) {
+                    driving: drivingState, showsInstruments: !instrumentsHidden && !hideSpeedCards, onBlankTap: toggleInstruments) {
                         speedCardDisplay
                     }
                     .environment(\.colorScheme, usesGrayMapText ? .light : showMap || colorGroup == .m3Concept || colorGroup == .darkKnight || fMode ? .dark : colorScheme)
@@ -210,7 +215,7 @@ struct SpeedView: View {
             }
         }
         .statusBarHidden(true)
-        .toolbar(instrumentChromeMounted ? .automatic : .hidden, for: .tabBar)
+        .toolbar(isSelected && !instrumentChromeMounted ? .hidden : .automatic, for: .tabBar)
         .task(id: instrumentsHidden) {
             guard instrumentChromeMounted == instrumentsHidden else { return }
             // Let the speed readout move before the tab bar relayout and WebKit setup/teardown.
@@ -219,7 +224,7 @@ struct SpeedView: View {
                 guard !Task.isCancelled else { return }
             }
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
-                instrumentChromeMounted = !instrumentsHidden
+                mountedInstrumentChrome = !instrumentsHidden
             }
         }
         // 令 G 值圖表方向同螢幕對齊。
@@ -253,6 +258,8 @@ struct SpeedView: View {
             }
         }
         .onDisappear {
+            instrumentsHiddenOverride = nil
+            mountedInstrumentChrome = nil
             fModeDidCheck = false
             timePhaseManager.stop()
             gForceMotion.stop()
@@ -471,7 +478,7 @@ struct SpeedView: View {
 
     private func toggleInstruments() {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.28)) {
-            instrumentsHidden.toggle()
+            instrumentsHiddenOverride = !instrumentsHidden
         }
     }
 

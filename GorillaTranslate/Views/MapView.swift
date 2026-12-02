@@ -369,6 +369,7 @@ final class HomeMapHost: UIView {
 
 struct MapView: UIViewRepresentable {
     @AppStorage("trafficCameraEnabled") private var trafficCameraEnabled = true
+    @AppStorage("hideHomeParkingMarkers") private var hideHomeParkingMarkers = false
     @ObservedObject private var markerOverview = MapMarkerOverviewState.shared
     @ObservedObject private var meterManager = ParkingMeterManager.shared
     @Binding var flyTrigger: Int
@@ -393,6 +394,7 @@ struct MapView: UIViewRepresentable {
     var meterNavigationTargetCoordinate: CLLocationCoordinate2D? = nil
     var routeOverlayToken: UUID?
     var routeOverlayAnimationToken: UUID?
+    var routeOverviewLayout: MapCameraMotion.RouteOverviewLayout? = nil
     var mapStyleIndex: Int = 0
     var showSatellite: Bool = false
     var centerOffsetX: CGFloat = 0
@@ -680,12 +682,12 @@ struct MapView: UIViewRepresentable {
             let tokenChanged = context.coordinator.currentRouteToken != routeOverlayToken
             let overlayChanged = context.coordinator.currentRouteOverlay == nil || context.coordinator.currentRouteOverlay !== overlay
             let animOverlay = routeAnimationOverlay
-            let animChanged = context.coordinator.currentRouteAnimationOverlay !== animOverlay
-            if tokenChanged || overlayChanged || animChanged {
+            if tokenChanged || overlayChanged {
                 let coordinator = context.coordinator
-                let shouldAnimateRouteZoom = !coordinator.airportReturnOwnsCamera && tokenChanged &&
-                    routeOverlayToken != nil && routeOverlayToken == routeOverlayAnimationToken
-                let shouldAnimateDraw = animOverlay != nil
+                let startsRouteAnimation = tokenChanged && routeOverlayToken != nil &&
+                    routeOverlayToken == routeOverlayAnimationToken
+                let shouldAnimateRouteZoom = startsRouteAnimation && !coordinator.airportReturnOwnsCamera
+                let shouldAnimateDraw = startsRouteAnimation && animOverlay != nil
                 coordinator.prepareRouteDrawAnimation(shouldAnimate: shouldAnimateDraw)
                 if let cur = coordinator.currentRouteOverlay {
                     mapView.removeOverlay(cur)
@@ -694,7 +696,7 @@ struct MapView: UIViewRepresentable {
                     mapView.removeOverlay(cur)
                 }
                 coordinator.currentRouteOverlay = overlay
-                coordinator.currentRouteAnimationOverlay = animOverlay
+                coordinator.currentRouteAnimationOverlay = shouldAnimateDraw ? animOverlay : nil
                 coordinator.currentRouteToken = routeOverlayToken
                 mapView.addOverlay(overlay)
                 if let animOverlay = animOverlay, shouldAnimateDraw {
@@ -704,90 +706,13 @@ struct MapView: UIViewRepresentable {
                 if shouldAnimateRouteZoom && meterNavigationTargetID != nil && !coordinator.isBoundaryDrawing {
                     coordinator.fitMeterNavigationRoute(overlay)
                 } else if shouldAnimateRouteZoom && !coordinator.meterDetailTracking.isPresented && !coordinator.isBoundaryDrawing {
-                    coordinator.endMeterOverview()
-                    coordinator.manualCameraControl = false
-                    mapView.allowsUserCameraChanges = false
-                    coordinator.meterDetailTracking.resume()
-                    coordinator.freezeAutomaticCamera()
-                    let generation = coordinator.cameraAnimationGeneration
-                    // 用 Timer 手动控制缩放动画，时长 1.5 秒
-                    let targetRect = overlay.boundingMapRect
-                    let startCenter = mapView.camera.centerCoordinate
-                    let startDistance = mapView.camera.centerCoordinateDistance
-                    // 从 MKMapRect 精确计算中心和所需距离
-                    let topLeft = MKMapPoint(x: targetRect.origin.x, y: targetRect.origin.y).coordinate
-                    let bottomRight = MKMapPoint(x: targetRect.origin.x + targetRect.size.width,
-                                                 y: targetRect.origin.y + targetRect.size.height).coordinate
-                    let targetCenter = CLLocationCoordinate2D(
-                        latitude: (topLeft.latitude + bottomRight.latitude) / 2,
-                        longitude: (topLeft.longitude + bottomRight.longitude) / 2
-                    )
-                    let latSpan = abs(topLeft.latitude - bottomRight.latitude)
-                    let lonSpan = abs(topLeft.longitude - bottomRight.longitude)
-                    // centerCoordinateDistance 控制垂直可见范围，需要覆盖最大跨度
-                    let targetDistance = max(latSpan, lonSpan) * 111000 * 4.0
-                    let duration: TimeInterval = 1.5
-                    let startTime = Date()
-                    coordinator.flyTimer?.invalidate()
-                    coordinator.flyTimer = nil
-                    coordinator.autoZoomTimer?.invalidate()
-                    coordinator.autoZoomTimer = nil
-                    coordinator.smoothPanTimer?.invalidate()
-                    coordinator.smoothPanTimer = nil
-                    coordinator.pendingAutoZoom = false
-                    coordinator.isFlying = true
-                    mapView.allowCameraChange = true
-                    context.coordinator.routeZoomTimer = Timer.scheduledTimer(withTimeInterval: 1.0/60.0, repeats: true) { [weak mapView, weak coordinator] timer in
-                        guard let mapView = mapView, let coordinator = coordinator,
-                              coordinator.cameraAnimationGeneration == generation else { timer.invalidate(); return }
-                        let elapsed = Date().timeIntervalSince(startTime)
-                        let t = min(elapsed / duration, 1.0)
-                        let ease = t < 0.5 ? 2 * t * t : 1 - pow(-2 * t + 2, 2) / 2
-                        let lat = startCenter.latitude + (targetCenter.latitude - startCenter.latitude) * ease
-                        let lon = startCenter.longitude + (targetCenter.longitude - startCenter.longitude) * ease
-                        let dist = startDistance + (targetDistance - startDistance) * ease
-                        mapView.allowCameraChange = true
-                        let camera = mapView.camera
-                        camera.centerCoordinate = CLLocationCoordinate2D(latitude: lat, longitude: lon)
-                        camera.centerCoordinateDistance = dist
-                        mapView.camera = camera
-                        if t >= 1.0 {
-                            timer.invalidate()
-                            if coordinator.isDriving,
-                               coordinator.parent.routePriorityToken != nil,
-                               let anchor = mapView.userLocation.location?.coordinate ?? coordinator.parent.routePriorityAnchor {
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                                    guard coordinator.mapView === mapView,
-                                          coordinator.cameraAnimationGeneration == generation else { return }
-                                    let distance = coordinator.trackingDistance(
-                                        for: CLLocation(latitude: anchor.latitude, longitude: anchor.longitude)
-                                    )
-                                    coordinator.flyToCoordinate(
-                                        mapView: mapView,
-                                        coordinate: anchor,
-                                        distance: distance,
-                                        duration: 1.2
-                                    )
-                                }
-                            } else {
-                                coordinator.isFlying = false
-                                mapView.allowCameraChange = false
-                                DispatchQueue.main.async {
-                                    guard coordinator.cameraAnimationGeneration == generation else { return }
-                                    coordinator.pendingAutoZoom = true
-                                    coordinator.scheduleAutoZoom()
-                                }
-                            }
-                        }
-                    }
+                    coordinator.fitHomeNavigationRoute(overlay)
                 }
             }
-            if context.coordinator.currentRouteAnimationOverlay != nil, routeAnimationOverlay == nil {
-                context.coordinator.prepareRouteDrawAnimation(shouldAnimate: false)
-                if let cur = context.coordinator.currentRouteAnimationOverlay {
-                    mapView.removeOverlay(cur)
-                }
-                context.coordinator.currentRouteAnimationOverlay = nil
+            if let animation = coordinator.currentRouteAnimationOverlay, animation !== animOverlay {
+                coordinator.prepareRouteDrawAnimation(shouldAnimate: false)
+                coordinator.currentRouteAnimationOverlay = nil
+                mapView.removeOverlay(animation)
             }
         } else if context.coordinator.currentRouteOverlay != nil {
             if let cur = context.coordinator.currentRouteOverlay {
@@ -799,6 +724,7 @@ struct MapView: UIViewRepresentable {
             context.coordinator.currentRouteOverlay = nil
             context.coordinator.currentRouteAnimationOverlay = nil
             context.coordinator.currentRouteToken = nil
+            context.coordinator.homeRouteReturnNotBefore = nil
             context.coordinator.routeZoomTimer?.invalidate()
             context.coordinator.routeZoomTimer = nil
             context.coordinator.routeReturnTimer?.invalidate()
@@ -903,13 +829,13 @@ struct MapView: UIViewRepresentable {
             guard homeMapUpdatesSuspended != suspended else { return }
             homeMapUpdatesSuspended = suspended
             if suspended {
-                freezeAutomaticCamera(reassertCamera: false)
+                freezeAutomaticCamera(reassertCamera: false, preserveRouteOverview: true)
                 mapView?.showsUserLocation = false
             }
         }
 
         func detachHomeHost() {
-            freezeAutomaticCamera(reassertCamera: false)
+            freezeAutomaticCamera(reassertCamera: false, preserveRouteOverview: true)
             mapView?.showsUserLocation = false
             // Release closures capturing ContentView when its last map host goes away.
             parent.onSelectParkingPoint = { _ in }
@@ -919,15 +845,23 @@ struct MapView: UIViewRepresentable {
         }
 
         func resumeHomeTracking() {
+            if homeRouteReturnNotBefore != nil {
+                resumeFromHomeRouteOverview()
+                return
+            }
             startDrivingTracking()
         }
 #if DEBUG
         let cameraChecksEnabled = ProcessInfo.processInfo.arguments.contains("--map-camera-checks")
+#if targetEnvironment(simulator)
+        private let cameraCheckHeading = ProcessInfo.processInfo.environment["GORILLA_CAMERA_CHECK_HEADING"].flatMap(Double.init)
+#endif
 
         private func updateCameraCheckValue() {
             guard cameraChecksEnabled, let mapView else { return }
             let camera = mapView.camera
-            var value = "latitude=\(camera.centerCoordinate.latitude) longitude=\(camera.centerCoordinate.longitude) zoom=\(camera.centerCoordinateDistance) manual=\(manualCameraControl ? 1 : 0) held=\(isUserInteracting ? 1 : 0) flying=\(isFlying ? 1 : 0) renderer=\(ObjectIdentifier(mapView))"
+            var value = "latitude=\(camera.centerCoordinate.latitude) longitude=\(camera.centerCoordinate.longitude) zoom=\(camera.centerCoordinateDistance) heading=\(camera.heading) routeOverview=\(homeRouteReturnNotBefore == nil ? 0 : 1) manual=\(manualCameraControl ? 1 : 0) held=\(isUserInteracting ? 1 : 0) flying=\(isFlying ? 1 : 0) renderer=\(ObjectIdentifier(mapView))"
+            value += " cameraGeneration=\(cameraAnimationGeneration) routeDrawProgress=\(routeDrawProgress)"
             if MapMarkerOverviewState.shared.mode == .airport, let container, container.bounds.height > 0 {
                 let point = mapView.convert(MapCameraMotion.airportCenter.wgs84ToGCJ02, toPointTo: container)
                 value += " airportY=\(point.y / container.bounds.height)"
@@ -1012,14 +946,19 @@ struct MapView: UIViewRepresentable {
         var meterDetailTracking = MeterDetailTrackingGate()
 
         private var automaticCameraPaused: Bool {
+            homeRouteReturnNotBefore != nil || trackingBlocked
+        }
+
+        private var trackingBlocked: Bool {
             homeMapUpdatesSuspended || TrafficCameraStore.shared.selected != nil || isUserInteracting || manualCameraControl || meterOverviewID != nil || isMeterRouteOverviewActive ||
                 meterDetailTracking.isPaused || parent.hkDetailMode || airportReturnOwnsCamera || isBoundaryDrawing ||
                 parent.selectedParkingPointID != nil ||
                 (parent.homeMapContext.session != nil && parent.homeMapContext.session?.activeHost == nil)
         }
 
-        func freezeAutomaticCamera(reassertCamera: Bool = true) {
+        func freezeAutomaticCamera(reassertCamera: Bool = true, preserveRouteOverview: Bool = false) {
             cameraAnimationGeneration &+= 1
+            if !preserveRouteOverview { homeRouteReturnNotBefore = nil }
             lastTrackingFlightTarget = nil
             stopDrivingTracking()
             stopContinuousHeading()
@@ -1082,6 +1021,130 @@ struct MapView: UIViewRepresentable {
             let horizontal = min(max(container.safeAreaInsets.left, container.safeAreaInsets.right) + 24, viewport.width * 0.25)
             let vertical = max(container.safeAreaInsets.top + 70, container.safeAreaInsets.bottom + 150)
             return viewport.insetBy(dx: horizontal, dy: min(vertical, viewport.height * 0.28))
+        }
+
+        func fitHomeNavigationRoute(_ route: MKPolyline) {
+            guard let mapView, let container, !container.bounds.isEmpty,
+                  !mapView.bounds.isEmpty, route.pointCount > 1 else { return }
+            endMeterOverview(reassertCamera: false)
+            manualCameraControl = false
+            mapView.allowsUserCameraChanges = false
+            meterDetailTracking.resume()
+            freezeAutomaticCamera(reassertCamera: false)
+            let generation = cameraAnimationGeneration
+            let start = mapView.camera.copy() as! MKMapCamera
+            let routeBounds = route.boundingMapRect
+            let minimumSpan = 60 / MKMetersPerMapPointAtLatitude(route.coordinate.latitude)
+            let fitRect = routeBounds.insetBy(
+                dx: -max(0, minimumSpan - routeBounds.width) / 2,
+                dy: -max(0, minimumSpan - routeBounds.height) / 2
+            )
+            var previousViewport = CGRect.null
+            var target = start
+            var layoutBlend: (from: MKMapCamera, started: CFTimeInterval)?
+            let startTime = CACurrentMediaTime()
+            let duration = UIAccessibility.isReduceMotionEnabled ? 0 : MapCameraMotion.routeOverviewFlightDuration
+            let layoutBlendDuration: TimeInterval = 0.42
+            isFlying = true
+            let update: @MainActor @Sendable () -> Void = { [weak self, weak mapView, weak container] in
+                guard let self, let mapView, let container, self.cameraAnimationGeneration == generation else { return }
+                let now = CACurrentMediaTime()
+                let viewport = self.homeRouteViewport(fitting: fitRect, mapView: mapView, container: container)
+                if viewport != previousViewport, now - (layoutBlend?.started ?? -.infinity) >= 1.0 / 12.0 {
+                    // Retarget the same flight as the map resizes. Blend from the
+                    // current target so a late layout change cannot snap the camera.
+                    if !previousViewport.isNull, duration > 0 {
+                        let previousTarget = layoutBlend.map {
+                            self.interpolateRouteCamera(from: $0.from, to: target, progress:
+                                MapCameraMotion.flightProgress((now - $0.started) / layoutBlendDuration))
+                        } ?? target
+                        layoutBlend = (previousTarget, now)
+                    }
+                    previousViewport = viewport
+                    let bounds = mapView.bounds
+                    target = mapView.cameraFitting(fitRect, edgePadding: UIEdgeInsets(
+                        top: viewport.minY - bounds.minY, left: viewport.minX - bounds.minX,
+                        bottom: bounds.maxY - viewport.maxY, right: bounds.maxX - viewport.maxX
+                    ), topDown: true)
+                }
+                let progress = duration == 0 ? 1 : min(1, (now - startTime) / duration)
+                let blendProgress = layoutBlend.map { min(1, (now - $0.started) / layoutBlendDuration) } ?? 1
+                let fitted = layoutBlend.map {
+                    self.interpolateRouteCamera(from: $0.from, to: target, progress: MapCameraMotion.flightProgress(blendProgress))
+                } ?? target
+                mapView.allowCameraChange = true
+                mapView.setCamera(self.interpolateRouteCamera(
+                    from: start, to: fitted, progress: MapCameraMotion.flightProgress(progress)
+                ), animated: false)
+                mapView.allowCameraChange = false
+                guard progress >= 1, blendProgress >= 1 else { return }
+                self.routeZoomTimer?.invalidate()
+                self.routeZoomTimer = nil
+
+                // The settled overview keeps camera ownership while waiting for the return flight.
+                self.homeRouteReturnNotBefore = CACurrentMediaTime() + MapCameraMotion.routeOverviewHoldDuration
+                self.isFlying = false
+                self.resumeFromHomeRouteOverview()
+            }
+            let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { _ in
+                MainActor.assumeIsolated { update() }
+            }
+            routeZoomTimer = timer
+            RunLoop.main.add(timer, forMode: .common)
+        }
+
+        private func interpolateRouteCamera(from start: MKMapCamera, to target: MKMapCamera,
+                                            progress: Double) -> MKMapCamera {
+            guard progress > 0 else { return start }
+            guard progress < 1 else { return target }
+            let camera = start.copy() as! MKMapCamera
+            camera.centerCoordinate = CLLocationCoordinate2D(
+                latitude: start.centerCoordinate.latitude + (target.centerCoordinate.latitude - start.centerCoordinate.latitude) * progress,
+                longitude: start.centerCoordinate.longitude + (target.centerCoordinate.longitude - start.centerCoordinate.longitude) * progress
+            )
+            camera.centerCoordinateDistance = start.centerCoordinateDistance
+                + (target.centerCoordinateDistance - start.centerCoordinateDistance) * progress
+            camera.pitch = start.pitch + (target.pitch - start.pitch) * progress
+            camera.heading = start.heading + MapCameraMotion.headingDelta(from: start.heading, to: target.heading) * progress
+            return camera
+        }
+
+        private func resumeFromHomeRouteOverview() {
+            guard let returnNotBefore = homeRouteReturnNotBefore,
+                  !trackingBlocked, !isFlying, routeReturnTimer == nil,
+                  UIApplication.shared.applicationState == .active,
+                  let mapView, mapView.window != nil else { return }
+
+            let delay = returnNotBefore - CACurrentMediaTime()
+            if delay > 0 {
+                let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        self?.routeReturnTimer = nil
+                        self?.resumeFromHomeRouteOverview()
+                    }
+                }
+                routeReturnTimer = timer
+                RunLoop.main.add(timer, forMode: .common)
+                return
+            }
+            let origin = validTrackingLocation ?? parent.locationManager.mapReferenceLocation
+                ?? parent.routePriorityAnchor.map { CLLocation(latitude: $0.latitude, longitude: $0.longitude) }
+            guard let origin else { return }
+            // Release the overview directly into the flight. Heading follows the
+            // same easing as center and height until the tracking loop can resume.
+            homeRouteReturnNotBefore = nil
+            flyToCoordinate(mapView: mapView, coordinate: origin.coordinate.wgs84ToGCJ02,
+                            distance: trackingDistance(for: origin), duration: MapCameraMotion.routeReturnFlightDuration)
+        }
+
+        private func homeRouteViewport(fitting route: MKMapRect, mapView: MKMapView, container: UIView) -> CGRect {
+            let bounds = mapView.bounds
+            if let window = mapView.window, let layout = parent.routeOverviewLayout {
+                let visible = mapView.convert(layout.visibleFrame(fitting: route), from: window)
+                    .integral.intersection(bounds)
+                if visible.width >= 32, visible.height >= 32 { return visible }
+            }
+            return overviewVisibleRect(mapView: mapView, container: container).intersection(bounds)
         }
 
         func fitMeterNavigationRoute(_ route: MKPolyline) {
@@ -1152,6 +1215,7 @@ struct MapView: UIViewRepresentable {
             guard !meterDetailTracking.isPresented, !isBoundaryDrawing,
                   parent.selectedParkingPointID == nil else { return }
             manualCameraControl = false
+            homeRouteReturnNotBefore = nil
             meterRouteOverviewToken = nil
             mapView?.allowsUserCameraChanges = false
             meterDetailTracking.resume()
@@ -1356,7 +1420,9 @@ struct MapView: UIViewRepresentable {
         
         // 驾驶速度阈值（km/h）
         private let drivingSpeedThreshold: Double = 15
-        fileprivate let drivingTrackingDistance = MapCameraMotion.drivingDistance
+        private var drivingTrackingDistance: CLLocationDistance {
+            MapCameraMotion.drivingDistance(landscape: isLandscape)
+        }
         fileprivate let idleTrackingDistance: CLLocationDistance = 800
         fileprivate let drivingPitch: CGFloat = 42
         fileprivate let idlePitch: CGFloat = 0      // 靜止追蹤平面視角
@@ -1372,10 +1438,12 @@ struct MapView: UIViewRepresentable {
         var currentRouteOverlay: MKPolyline?
         var currentRouteAnimationOverlay: MKPolyline?
         var currentRouteToken: UUID?
+        var homeRouteReturnNotBefore: CFTimeInterval?
         var routeZoomTimer: Timer?
         var routeReturnTimer: Timer?
         private var routeDrawTimer: Timer?
         private weak var routeDrawRenderer: AnimatedPolylineRenderer?
+        private var routeDrawProgress: Double = 1
         private var pendingRouteDrawAnimation = false
         private weak var routeFullRenderer: MKPolylineRenderer?
         private var fullRouteAlpha: Double = 1
@@ -1384,6 +1452,7 @@ struct MapView: UIViewRepresentable {
         private var parkingAnnotationHash: Int = 0
         private var lastParkingInputRevision: Int?
         private var lastParkingInputSelection: UUID?
+        private var lastParkingMarkersHidden = false
         private var parkingAnnotationsByID: [UUID: ParkingPointAnnotation] = [:]
         private var parkingAnnotationsByGroup: [ParkingRecordGroup.ID: ParkingPointAnnotation] = [:]
         private var parkingRepresentativeByPointID: [UUID: UUID] = [:]
@@ -1485,6 +1554,7 @@ struct MapView: UIViewRepresentable {
             routeDrawRenderer?.progress = 1
             routeDrawRenderer?.setNeedsDisplay()
             routeDrawRenderer = nil
+            routeDrawProgress = shouldAnimate ? 0 : 1
             if shouldAnimate {
                 fullRouteAlpha = 0
                 animRouteAlpha = 1
@@ -1500,31 +1570,34 @@ struct MapView: UIViewRepresentable {
         }
 
         func attachRouteDrawRenderer(_ renderer: AnimatedPolylineRenderer) {
+            // MapKit can supply a replacement renderer during zoom. It joins the
+            // in-progress draw at the same position on the route.
+            routeDrawRenderer = renderer
+            renderer.progress = routeDrawProgress
+            renderer.strokeColor = routeColor.withAlphaComponent(animRouteAlpha)
             guard pendingRouteDrawAnimation else { return }
             pendingRouteDrawAnimation = false
             routeDrawTimer?.invalidate()
             routeDrawTimer = nil
-            routeDrawRenderer = renderer
-            renderer.progress = 0
-            renderer.strokeColor = routeColor.withAlphaComponent(animRouteAlpha)
             renderer.setNeedsDisplay()
             if let renderer = routeFullRenderer {
                 renderer.strokeColor = routeColor.withAlphaComponent(fullRouteAlpha)
                 renderer.setNeedsDisplay()
             }
             let duration: TimeInterval = 1.6
-            let start = Date()
+            let start = CACurrentMediaTime()
             routeDrawTimer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
-                guard let self = self, let renderer = self.routeDrawRenderer else { return }
-                let t = min(Date().timeIntervalSince(start) / duration, 1.0)
+                guard let self = self else { return }
+                let t = min((CACurrentMediaTime() - start) / duration, 1.0)
                 let u: Double
                 if t < 0.5 {
                     u = 4 * t * t * t
                 } else {
                     u = 1 - pow(-2 * t + 2, 3) / 2
                 }
-                renderer.progress = u
-                renderer.setNeedsDisplay()
+                self.routeDrawProgress = u
+                self.routeDrawRenderer?.progress = u
+                self.routeDrawRenderer?.setNeedsDisplay()
                 if t >= 1.0 {
                     self.routeDrawTimer?.invalidate()
                     self.routeDrawTimer = nil
@@ -1575,6 +1648,9 @@ struct MapView: UIViewRepresentable {
             // Follow uses exactly the continuous-heading response while driving,
             // including "driving, not departed"; otherwise it settles north-up.
             if !parent.continuousFollow && !(parent.drivingState ?? isDriving) { return 0 }
+#if DEBUG && targetEnvironment(simulator)
+            if cameraChecksEnabled, let cameraCheckHeading { return cameraCheckHeading }
+#endif
             return parent.locationManager.heading
         }
 
@@ -1863,6 +1939,7 @@ struct MapView: UIViewRepresentable {
                           UIApplication.shared.applicationState == .active else { return }
                     self.trafficCameraLayer.sync(mapView, enabled: self.parent.trafficCameraEnabled,
                                                  location: location, mode: MapMarkerOverviewState.shared.mode)
+                    if self.homeRouteReturnNotBefore != nil { self.resumeFromHomeRouteOverview() }
                     guard self.isDriving, !self.isFlying, !self.automaticCameraPaused else { return }
                     let now = Date().timeIntervalSince1970
                     let interval: TimeInterval = UserDefaults.standard.bool(forKey: "highFrequencyTracking") ? 0.12 : 0.5
@@ -1878,6 +1955,7 @@ struct MapView: UIViewRepresentable {
         private func handleSpeedChange(_ speed: Double) {
             let wasDriving = isDriving
             isDriving = speed >= drivingSpeedThreshold
+            if isDriving && !wasDriving { resumeFromHomeRouteOverview() }
             guard !automaticCameraPaused else { return }
             
             if isDriving && !wasDriving {
@@ -1932,7 +2010,7 @@ struct MapView: UIViewRepresentable {
                   let targetCoordinate = meterNavigationTargetCoordinate else {
                 return normalDistance
             }
-            let navigationDistance = drivingTrackingDistance
+            let navigationDistance = isDriving ? drivingTrackingDistance : MapCameraMotion.drivingDistance
 
             let remaining = location.distance(from: CLLocation(
                 latitude: targetCoordinate.latitude,
@@ -2849,7 +2927,8 @@ struct MapView: UIViewRepresentable {
         }
 
         func scheduleAutoZoom() {
-            guard mapView != nil, !meterDetailTracking.isPresented, !isBoundaryDrawing, !airportReturnOwnsCamera,
+            guard mapView != nil, homeRouteReturnNotBefore == nil,
+                  !meterDetailTracking.isPresented, !isBoundaryDrawing, !airportReturnOwnsCamera,
                   parent.selectedParkingPointID == nil,
                   meterOverviewID == nil, !isMeterRouteOverviewActive, !isFlying,
                   (!isDriving || meterDetailTracking.isWaiting || manualCameraControl), !isUserInteracting else { return }
@@ -2982,12 +3061,12 @@ struct MapView: UIViewRepresentable {
             let targetPitchVal: CGFloat = airportOverview ? 0 : (isDriving ? drivingPitch : idlePitch)
             let targetHeading: CLLocationDirection = airportOverview ? 0 : (parent.followHeading ? correctedHeading : 0)
             let generation = cameraAnimationGeneration
-            let startTime = Date()
+            let startTime = CACurrentMediaTime()
             routeReturnTimer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak mapView, weak self] timer in
                 guard let mapView = mapView, let self = self,
                       self.cameraAnimationGeneration == generation else { timer.invalidate(); return }
                 let now = Date()
-                let elapsed = now.timeIntervalSince(startTime)
+                let elapsed = CACurrentMediaTime() - startTime
                 let t = min(elapsed / flightDuration, 1.0)
                 let ease = airportFlight?.progress(at: t) ?? MapCameraMotion.flightProgress(t)
                 let liveTarget = airportOverview ? coordinate : self.trackingFlightTarget(fallback: coordinate, at: now)
@@ -3050,13 +3129,17 @@ struct MapView: UIViewRepresentable {
             }
         }
 
-        func syncParkingAnnotations(parkingPoints: [ParkingPointRecord], titlePrefixesByID: [UUID: String], revision: Int? = nil) {
+        func syncParkingAnnotations(parkingPoints records: [ParkingPointRecord], titlePrefixesByID: [UUID: String], revision: Int? = nil) {
             guard !isParkingPointDragging else { return }
             guard let mapView else { return }
+            let hidesParking = parent.hideHomeParkingMarkers
             if let revision, lastParkingInputRevision == revision,
-               lastParkingInputSelection == parent.selectedParkingPointID { return }
+               lastParkingInputSelection == parent.selectedParkingPointID,
+               lastParkingMarkersHidden == hidesParking { return }
             lastParkingInputRevision = revision
             lastParkingInputSelection = parent.selectedParkingPointID
+            lastParkingMarkersHidden = hidesParking
+            let parkingPoints = hidesParking ? records.filter { !$0.isAutomotive } : records
             let latestPointID = parkingPoints.max(by: { $0.createdAt < $1.createdAt })?.id
             var hasher = Hasher()
             hasher.combine(ParkingFloorStore.shared.floorMode.rawValue)
@@ -3123,8 +3206,8 @@ struct MapView: UIViewRepresentable {
                     ? (p.isManualEntry == true ? String(localized: "手動停車點") : String(localized: "停車點"))
                     : String(localized: "逗留點")
                 if p.isAutomotive {
-                    let floor = p.displayFloor ?? String(localized: "未識別樓層")
-                    let suffix = p.displayFloor == nil ? floor : (floor.contains("/") ? floor : "\(floor)/F")
+                    let floor = p.displayFloor ?? "NA/F"
+                    let suffix = floor.contains("/") ? floor : "\(floor)/F"
                     let prefix = (titlePrefixesByID[p.id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                     if let meterTag = p.meterTag {
                         // 咪錶標注延伸：「HKMU - 牧愛街 7802A咪錶 停車點 3/F」
@@ -3581,7 +3664,7 @@ struct MapView: UIViewRepresentable {
                 if polyline === currentRouteOverlay {
                     let renderer = OutlinedRoutePolylineRenderer(polyline: polyline)
                     renderer.strokeColor = routeColor.withAlphaComponent(fullRouteAlpha)
-                    renderer.lineWidth = 4
+                    renderer.lineWidth = 5
                     renderer.lineCap = .round
                     renderer.lineJoin = .round
                     routeFullRenderer = renderer
@@ -3590,7 +3673,7 @@ struct MapView: UIViewRepresentable {
                 if polyline === currentRouteAnimationOverlay {
                     let renderer = AnimatedPolylineRenderer(polyline: polyline)
                     renderer.strokeColor = routeColor.withAlphaComponent(animRouteAlpha)
-                    renderer.lineWidth = 4
+                    renderer.lineWidth = 5
                     renderer.lineCap = .round
                     renderer.lineJoin = .round
                     attachRouteDrawRenderer(renderer)
@@ -3598,7 +3681,7 @@ struct MapView: UIViewRepresentable {
                 }
                 let renderer = OutlinedRoutePolylineRenderer(polyline: polyline)
                 renderer.strokeColor = routeColor
-                renderer.lineWidth = 4
+                renderer.lineWidth = 5
                 renderer.lineCap = .round
                 renderer.lineJoin = .round
                 return renderer
@@ -3734,7 +3817,7 @@ enum HomeMapSurfaceMotion {
         let trailingSpace = right - address.maxX - gap
         let placeOnLeft = leadingSpace >= trailingSpace
         let bottom = min(address.maxY, safeBounds.maxY - 8)
-        let availableHeight = min(address.height, bottom - safeBounds.minY - 56)
+        let availableHeight = min(capsuleSize.height, address.height, bottom - safeBounds.minY - 56)
         let width = min(placeOnLeft ? leadingSpace : trailingSpace, availableHeight * previewAspect)
         guard width >= 150 else { return nil }
 
@@ -3767,11 +3850,23 @@ enum HomeMapSurfaceMotion {
         )
     }
 
-    static func landscapeGripCenter(full: CGRect, safe: CGRect) -> CGPoint {
+    static func landscapeGripCenter(full: CGRect, safe: CGRect, address: CGRect) -> CGPoint {
         // Keep the whole 44pt button clear of both the system insets and the
         // physical corner, including when landscape has no bottom safe inset.
-        CGPoint(x: min(safe.maxX - 30, full.maxX - 54),
-                y: min(safe.maxY - 28, full.maxY - 44))
+        // The horizontal tab bar occupies the centre of the bottom edge.
+        // Its reserved height must not lift a control in the trailing corner.
+        let corner = CGPoint(x: min(safe.maxX - 30, full.maxX - 54), y: full.maxY - 44)
+        let clearance = address.insetBy(dx: -previewControlInset, dy: -previewControlInset)
+        guard clearance.contains(corner) else { return corner }
+
+        if clearance.maxY <= full.maxY - previewControlInset {
+            return CGPoint(x: corner.x, y: clearance.maxY)
+        }
+        let safeLeading = max(safe.minX + previewControlInset, full.minX + 54)
+        if clearance.minX >= safeLeading {
+            return CGPoint(x: clearance.minX, y: corner.y)
+        }
+        return CGPoint(x: corner.x, y: max(safe.minY + previewControlInset, clearance.minY))
     }
 
     static func gripCenter(in frame: CGRect, preview: CGRect, full: CGRect, fullGrip: CGPoint, expanded: Bool) -> CGPoint {
@@ -3928,8 +4023,9 @@ struct HomeMapSurface<MapContent: View, ToolbarContent: View, AddressOverlay: Vi
     @Binding var expanded: Bool
     let satellite: Bool
     let allowCollapse: Bool
+    let showsPreviewShadow: Bool
     @ViewBuilder var map: () -> MapContent
-    @ViewBuilder var toolbar: () -> ToolbarContent
+    @ViewBuilder var toolbar: (CGFloat) -> ToolbarContent
     @ViewBuilder var addressOverlay: () -> AddressOverlay
     @AppStorage("colorGroupMode") private var colorGroupRaw = -1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -3947,12 +4043,19 @@ struct HomeMapSurface<MapContent: View, ToolbarContent: View, AddressOverlay: Vi
             let full = CGRect(origin: .zero, size: geometry.size)
             let fullCorners = windowCorners(in: geometry, frame: full)
             let restingFrame = expanded ? full : small
+            let exposesMapForChecks: Bool = {
+#if DEBUG
+                ProcessInfo.processInfo.arguments.contains("--map-camera-checks")
+#else
+                false
+#endif
+            }()
             // Keep MapKit at a fixed size. The capsule exposes a centered crop
             // rather than asking the renderer to lay out tiles at every size.
             let renderer = map()
                 .frame(width: full.width, height: full.height)
                 .allowsHitTesting(expanded && !isDragging)
-                .accessibilityHidden(!expanded)
+                .accessibilityHidden(!expanded && !exposesMapForChecks)
             ZStack(alignment: .topLeading) {
                 HomeMapResizeLayer(follower: dragFollower, restingFrame: restingFrame) { rect in
                     ZStack(alignment: .topLeading) {
@@ -3971,6 +4074,15 @@ struct HomeMapSurface<MapContent: View, ToolbarContent: View, AddressOverlay: Vi
                                         .allowsHitTesting(false)
                                 }
                                 .clipShape(shape)
+                                .background {
+                                    if showsPreviewShadow && progress < 1 {
+                                        shape.fill(.black.opacity(0.10 * (1 - progress)))
+                                            .blur(radius: 7)
+                                            .offset(y: 4)
+                                            .allowsHitTesting(false)
+                                            .accessibilityHidden(true)
+                                    }
+                                }
                                 .contentShape(shape)
                                 .position(x: rect.midX, y: rect.midY)
                                 .transition(.opacity)
@@ -3998,9 +4110,8 @@ struct HomeMapSurface<MapContent: View, ToolbarContent: View, AddressOverlay: Vi
                         let toolbarScale = HomeMapSurfaceMotion.mix(previewScale, 1, toolbarProgress)
                         let previewToolbarY = rect.midY + toolbarHeight * toolbarScale / 2
                         let toolbarY = HomeMapSurfaceMotion.mix(previewToolbarY, toolbarRestY - origin.y, toolbarProgress)
-                        toolbar()
+                        toolbar(toolbarScale)
                             .fixedSize()
-                            .scaleEffect(toolbarScale, anchor: landscape ? .leading : .bottomLeading)
                             .frame(maxWidth: .infinity, maxHeight: .infinity,
                                    alignment: landscape ? .leading : .bottomLeading)
                             .offset(x: safe.minX + 16,
@@ -4085,7 +4196,7 @@ struct HomeMapSurface<MapContent: View, ToolbarContent: View, AddressOverlay: Vi
 
     private func fullGripCenter(full: CGRect, safe: CGRect, address: CGRect) -> CGPoint {
         if landscape {
-            return HomeMapSurfaceMotion.landscapeGripCenter(full: full, safe: safe)
+            return HomeMapSurfaceMotion.landscapeGripCenter(full: full, safe: safe, address: address)
         }
 
         let gap = full.maxX - address.maxX
@@ -4161,6 +4272,7 @@ struct VignetteMapView: View {
     var meterNavigationTargetCoordinate: CLLocationCoordinate2D? = nil
     var routeOverlayToken: UUID?
     var routeOverlayAnimationToken: UUID?
+    var routeOverviewLayout: MapCameraMotion.RouteOverviewLayout? = nil
     var mapStyleIndex: Int = 0
     var showSatellite: Bool = false
     var centerOffsetX: CGFloat = 0
@@ -4183,7 +4295,7 @@ struct VignetteMapView: View {
         // HomeMapSurface owns the full-screen layout. Keep the renderer and
         // its vignette in the same fixed frame when the capsule crops it.
         ZStack {
-            MapView(flyTrigger: $flyTrigger, presentationTrackingTrigger: firstFlyTrigger, isLandscape: isLandscape, routeOverlay: routeOverlay, routeAnimationOverlay: routeAnimationOverlay, followHeading: followHeading, continuousFollow: continuousFollow, drivingState: drivingState, northOverrideTrackingToken: northOverrideTrackingToken, parkingPoints: parkingPoints, parkingPointTitlePrefixesByID: parkingPointTitlePrefixesByID, parkingPointsRevision: parkingPointsRevision, selectedParkingPointID: selectedParkingPointID, onSelectParkingPoint: onSelectParkingPoint, onMoveParkingPoint: onMoveParkingPoint, routePriorityToken: routePriorityToken, routePriorityAnchor: routePriorityAnchor, meterNavigationTargetID: meterNavigationTargetID, meterNavigationTargetCoordinate: meterNavigationTargetCoordinate, routeOverlayToken: routeOverlayToken, routeOverlayAnimationToken: routeOverlayAnimationToken, mapStyleIndex: mapStyleIndex, showSatellite: showSatellite, centerOffsetX: centerOffsetX, centerOffsetY: centerOffsetY, hideCompass: hideCompass, compassBridge: compassBridge, softenedEdgeCornerRadius: softenedEdgeCornerRadius, onMapBlankTap: onMapBlankTap, onSelectHKLocation: onSelectHKLocation, boundaryDrawVertices: boundaryDrawVertices, boundaryDrawBridge: boundaryDrawBridge)
+            MapView(flyTrigger: $flyTrigger, presentationTrackingTrigger: firstFlyTrigger, isLandscape: isLandscape, routeOverlay: routeOverlay, routeAnimationOverlay: routeAnimationOverlay, followHeading: followHeading, continuousFollow: continuousFollow, drivingState: drivingState, northOverrideTrackingToken: northOverrideTrackingToken, parkingPoints: parkingPoints, parkingPointTitlePrefixesByID: parkingPointTitlePrefixesByID, parkingPointsRevision: parkingPointsRevision, selectedParkingPointID: selectedParkingPointID, onSelectParkingPoint: onSelectParkingPoint, onMoveParkingPoint: onMoveParkingPoint, routePriorityToken: routePriorityToken, routePriorityAnchor: routePriorityAnchor, meterNavigationTargetID: meterNavigationTargetID, meterNavigationTargetCoordinate: meterNavigationTargetCoordinate, routeOverlayToken: routeOverlayToken, routeOverlayAnimationToken: routeOverlayAnimationToken, routeOverviewLayout: routeOverviewLayout, mapStyleIndex: mapStyleIndex, showSatellite: showSatellite, centerOffsetX: centerOffsetX, centerOffsetY: centerOffsetY, hideCompass: hideCompass, compassBridge: compassBridge, softenedEdgeCornerRadius: softenedEdgeCornerRadius, onMapBlankTap: onMapBlankTap, onSelectHKLocation: onSelectHKLocation, boundaryDrawVertices: boundaryDrawVertices, boundaryDrawBridge: boundaryDrawBridge)
 
             // Minecraft green tint overlay
             if mapStyleIndex == 1 {

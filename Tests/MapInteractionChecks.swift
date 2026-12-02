@@ -185,7 +185,7 @@ final class MapInteractionCheckScene: UIResponder, UIWindowSceneDelegate {
         fflush(stdout)
         check(!edges.isEmpty, "Route outline is translucent")
         check(edges.allSatisfy { rgba[$0] == rgba[$0 + 1] && rgba[$0 + 1] == rgba[$0 + 2] }, "Route outline is white")
-        for zoom in [1.0, 0.25, 0.01, 0.0005] {
+        for zoom in [1.0, 0.25, 0.15, 0.025, 0.01, 0.0005] {
             let canvas = CGContext(data: nil, width: 100, height: 40, bitsPerComponent: 8, bytesPerRow: 400,
                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
             canvas.scaleBy(x: zoom, y: zoom)

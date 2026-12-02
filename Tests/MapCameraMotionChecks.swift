@@ -12,8 +12,28 @@ struct MapCameraMotionChecks {
         }
         let origin = CLLocationCoordinate2D(latitude: 22.3193, longitude: 114.1694)
         check(MapCameraMotion.drivingDistance == 1800, "Normal driving camera distance is 1800m")
+        check(MapCameraMotion.drivingDistance(landscape: false) == 1800, "Portrait retains its driving camera distance")
+        check(MapCameraMotion.drivingDistance(landscape: true) == 1620, "Landscape driving sits ten percent closer")
         check(MapCameraMotion.trackingPointDownshift == 20, "Tracking point is shifted down 20pt")
         check(MapCameraMotion.meterOverviewDuration == 2.4, "Meter overview takes 2.4 seconds")
+        let routeFrame = CGRect(x: 20, y: 100, width: 360, height: 650)
+        let portraitAddress = CGRect(x: 25, y: 570, width: 350, height: 180)
+        let wideRoute = MKMapRect(x: 0, y: 0, width: 8000, height: 2000)
+        let portraitRoute = MapCameraMotion.RouteOverviewLayout(bounds: routeFrame, addressCapsule: portraitAddress)
+        let aboveAddress = portraitRoute.visibleFrame(fitting: wideRoute)
+        check(aboveAddress.width == routeFrame.width && aboveAddress.maxY == portraitAddress.minY - 12,
+              "Portrait route fits above the expanded address capsule with clearance")
+        let landscapeBounds = CGRect(x: 90, y: 68, width: 700, height: 270)
+        let rightAddress = CGRect(x: 430, y: 150, width: 360, height: 170)
+        let landscapeRoute = MapCameraMotion.RouteOverviewLayout(bounds: landscapeBounds, addressCapsule: rightAddress)
+        let tallRoute = MKMapRect(x: 0, y: 0, width: 1500, height: 8000)
+        let besideAddress = landscapeRoute.visibleFrame(fitting: tallRoute)
+        check(besideAddress.height == landscapeBounds.height && besideAddress.maxX == rightAddress.minX - 12,
+              "Landscape route can use the clear space beside a right-aligned address capsule")
+        let previewFrame = CGRect(x: 60, y: 280, width: 280, height: 170)
+        let preview = MapCameraMotion.RouteOverviewLayout(bounds: previewFrame)
+        check(preview.visibleFrame(fitting: tallRoute) == previewFrame,
+              "Preview route fits in the actual visible crop")
         check(MapCameraMotion.flightProgress(-1) == 0 && MapCameraMotion.flightProgress(2) == 1,
               "Flight progress clamps to its endpoints")
         check(MapCameraMotion.flightProgress(0.5) == 0.5, "Flight midpoint is centered")

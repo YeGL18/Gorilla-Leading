@@ -1436,3 +1436,34 @@
 "Waiting to Record Trip" = "Esperando el inicio del trayecto";
 "Replay Session Notice" = "Inicia manualmente cada vez que abras la app. La grabación se detiene en segundo plano. Vuelve a iniciarla al regresar. Las visitas en segundo plano se configuran por separado.";
 "Black & White" = "Blanco y negro";
+
+"搜尋並前往" = "Buscar un lugar e ir";
+"前往" = "Ir";
+"地圖選點" = "Marcador en el mapa";
+"找不到地點" = "No se encontró el lugar";
+"點擊前往以顯示路線" = "Toca Ir para ver la ruta";
+"更新內容" = "Novedades";
+"橫屏行車地圖高度微調，近距離路線加粗。" = "Vista de conducción más baja en horizontal y ruta más gruesa al acercar el mapa.";
+"主頁可搜尋地點，規劃單次最優路線。" = "Busca un lugar en Inicio y crea una ruta para un solo trayecto.";
+"修正橫屏縮放掣及樓層探測時的地圖佈局。" = "Se corrigió el botón de tamaño en horizontal y la vista del mapa al detectar la planta.";
+
+"隱藏主頁地圖停車標記" = "Ocultar marcadores de aparcamiento en el mapa de inicio";
+"進入時速頁時隱藏卡片" = "Ocultar tarjetas al abrir la pantalla de velocidad";
+"最優路線全覽會避開地址膠囊。" = "La vista general de la ruta evita que el panel de dirección la tape.";
+"時速頁預設顯示卡片，可在設定中更改。" = "Las tarjetas de velocidad se muestran de forma predeterminada y se pueden ocultar en los ajustes.";
+"可在地圖設定中隱藏主頁停車標記。" = "Puedes ocultar los marcadores de aparcamiento en los ajustes del mapa.";
+
+"隱藏卡片" = "Ocultar tarjetas";
+"保留圓點動畫與底部分頁列。" = "Mantiene visibles la animación de puntos y la barra de pestañas.";
+"進入時速頁時使用極簡顯示" = "Abrir la pantalla de velocidad en modo minimalista";
+"路線全覽保持朝北，返回定位時才平滑轉向。" = "El mapa mantiene el norte arriba durante la vista general y gira suavemente al volver a tu ubicación.";
+"時速頁可單獨隱藏卡片，保留圓點動畫。" = "Oculta las tarjetas de velocidad y conserva la animación de puntos.";
+
+"今次更新" = "Novedades";
+"知道喇" = "Entendido";
+"最優路線全覽後會返回目前位置。" = "El mapa vuelve a tu ubicación después de mostrar la ruta completa.";
+"縮細地圖的搜尋選單會收回原來大小的按鈕。" = "En el mapa compacto, el menú de búsqueda se cierra hasta recuperar el tamaño original del botón.";
+"最優路線全覽會停留 5 秒，再返回目前位置。" = "La ruta completa se muestra durante 5 segundos antes de que el mapa vuelva a tu ubicación.";
+"路線全覽只播放一次，起步和煞停更平滑。" = "La vista general de la ruta se reproduce una vez, con un inicio y una parada más suaves.";
+"縮放地圖時保持路線線寬。" = "La línea de la ruta mantiene su grosor al usar el zoom.";
+"長距離路線先拉高鏡頭，再平滑飛往全覽或返回目前位置。" = "En rutas largas, la cámara gana altura antes de desplazarse suavemente a la vista general o volver a tu ubicación.";

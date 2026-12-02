@@ -1436,3 +1436,34 @@
 "Waiting to Record Trip" = "Sürüşün başlaması bekleniyor";
 "Replay Session Notice" = "Uygulamayı her açtığınızda elle başlatın. Arka planda kayıt durur. Geri döndüğünüzde yeniden başlatın. Arka planda ziyaret kaydı ayrı ayarlanır.";
 "Black & White" = "Siyah Beyaz";
+
+"搜尋並前往" = "Yer ara ve git";
+"前往" = "Git";
+"地圖選點" = "Harita işareti";
+"找不到地點" = "Yer bulunamadı";
+"點擊前往以顯示路線" = "Rotayı görmek için Git’e dokunun";
+"更新內容" = "Yenilikler";
+"橫屏行車地圖高度微調，近距離路線加粗。" = "Yatay sürüş görünümü alçaltıldı ve yakınlaştırıldığında rota daha kalın gösteriliyor.";
+"主頁可搜尋地點，規劃單次最優路線。" = "Ana ekrandan bir yer arayıp tek seferlik rota planlayın.";
+"修正橫屏縮放掣及樓層探測時的地圖佈局。" = "Yatay boyut düğmesi ve kat algılama sırasındaki harita düzeni düzeltildi.";
+
+"隱藏主頁地圖停車標記" = "Ana ekran haritasında park işaretlerini gizle";
+"進入時速頁時隱藏卡片" = "Hız ekranını kartlar gizli olarak aç";
+"最優路線全覽會避開地址膠囊。" = "Rota görünümü, güzergâhı adres panelinin dışında tutar.";
+"時速頁預設顯示卡片，可在設定中更改。" = "Hız ekranındaki kartlar varsayılan olarak görünür ve ayarlardan gizlenebilir.";
+"可在地圖設定中隱藏主頁停車標記。" = "Ana ekran haritasındaki park işaretlerini harita ayarlarından gizleyebilirsiniz.";
+
+"隱藏卡片" = "Kartları gizle";
+"保留圓點動畫與底部分頁列。" = "Nokta animasyonu ve sekme çubuğu görünür kalır.";
+"進入時速頁時使用極簡顯示" = "Hız ekranını sade görünümde aç";
+"路線全覽保持朝北，返回定位時才平滑轉向。" = "Rota görünümünde kuzey üstte kalır. Harita konumunuza dönerken yumuşakça yön değiştirir.";
+"時速頁可單獨隱藏卡片，保留圓點動畫。" = "Nokta animasyonu görünürken hız kartlarını gizleyebilirsiniz.";
+
+"今次更新" = "Yenilikler";
+"知道喇" = "Anladım";
+"最優路線全覽後會返回目前位置。" = "Harita, rotanın tamamını gösterdikten sonra konumunuza geri döner.";
+"縮細地圖的搜尋選單會收回原來大小的按鈕。" = "Küçük haritada arama menüsü düğmenin özgün boyutuna dönerek kapanır.";
+"最優路線全覽會停留 5 秒，再返回目前位置。" = "Harita konumunuza dönmeden önce rotanın tamamı 5 saniye boyunca görünür.";
+"路線全覽只播放一次，起步和煞停更平滑。" = "Rota özeti bir kez oynatılır ve kamera daha yumuşak başlar ve durur.";
+"縮放地圖時保持路線線寬。" = "Harita yakınlaştırılırken rota çizgisinin kalınlığı sabit kalır.";
+"長距離路線先拉高鏡頭，再平滑飛往全覽或返回目前位置。" = "Uzun rotalarda kamera önce yükselir, ardından rota görünümüne veya konumunuza yumuşakça geçer.";

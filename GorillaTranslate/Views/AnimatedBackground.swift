@@ -8,7 +8,7 @@ struct MonochromeBackground: View {
             if colorScheme == .dark {
                 Color.black
             } else {
-                LinearGradient(colors: [.white, Color(hex: "FFFCF5")],
+                LinearGradient(colors: [Color(hex: "FFFDF8"), Color(hex: "FFF7E7")],
                                startPoint: .top, endPoint: .bottom)
             }
         }

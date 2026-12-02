@@ -154,6 +154,7 @@ private struct GorillaRootView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var loginStore = ParkingCommunityStore()
     @State private var showingLaunchLogin = false
+    @State private var showingUpdateSummary = false
     @State private var offeredLoginThisActivation = false
     @StateObject private var destinationManager = DestinationManager.shared
     @StateObject private var locationManager = LocationManager.shared
@@ -171,7 +172,13 @@ private struct GorillaRootView: View {
     @State private var particleIsHosted = false
     @State private var forcedOnboardingDismissed = false
     @AppStorage("hasCompletedLeadingOnboarding") private var hasCompletedLeadingOnboarding = false
+    @AppStorage("lastSeenUpdateSummary") private var lastSeenUpdateSummary = ""
     @AppStorage("appearanceMode") private var appearanceMode = 0
+    private static let release: String = {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+        return "\(version) (\(build))"
+    }()
 
     private var forceOnboardingForDebug: Bool {
 #if DEBUG
@@ -185,7 +192,7 @@ private struct GorillaRootView: View {
         (!hasCompletedLeadingOnboarding || forceOnboardingForDebug) && !forcedOnboardingDismissed
     }
 
-    private var canOfferLogin: Bool {
+    private var canOfferStartupPresentation: Bool {
         scenePhase == .active && !returningFromBackground && !showSplash && !shouldShowOnboarding
             && !backupController.restoring && !backupController.recoveryRequired
     }
@@ -287,11 +294,16 @@ private struct GorillaRootView: View {
             .sheet(isPresented: $showingLaunchLogin) {
                 CommunityLoginView(store: loginStore)
             }
-            .onChange(of: canOfferLogin, initial: true) { _, ready in
-                guard ready, canOfferLogin, !offeredLoginThisActivation else { return }
-                offeredLoginThisActivation = true
-                // Local credentials remain valid during temporary server outages.
-                showingLaunchLogin = !loginStore.api.signedIn
+            .sheet(isPresented: $showingUpdateSummary, onDismiss: offerStartupPresentation) {
+                GorillaUpdateSummary(release: Self.release)
+                    .presentationDetents([.height(300), .large])
+                    .presentationDragIndicator(.visible)
+                    .presentationContentInteraction(.scrolls)
+                    .preferredColorScheme(launchUsesDarkPalette ? .dark : .light)
+                    .onAppear { lastSeenUpdateSummary = Self.release }
+            }
+            .onChange(of: canOfferStartupPresentation, initial: true) { _, ready in
+                if ready { offerStartupPresentation() }
             }
             .onChange(of: scenePhase, initial: true) { _, phase in
                 if phase == .active {
@@ -324,6 +336,21 @@ private struct GorillaRootView: View {
                     SFXPlayer().playLaunchSound()
                 }
             }
+    }
+
+    private func offerStartupPresentation() {
+        guard canOfferStartupPresentation, !showingLaunchLogin, !showingUpdateSummary else { return }
+        if lastSeenUpdateSummary.isEmpty {
+            lastSeenUpdateSummary = Self.release
+        } else if Self.release.compare(lastSeenUpdateSummary, options: .numeric) == .orderedDescending {
+            showingUpdateSummary = true
+            return
+        }
+        if !offeredLoginThisActivation {
+            offeredLoginThisActivation = true
+            // Local credentials remain valid during temporary server outages.
+            showingLaunchLogin = !loginStore.api.signedIn
+        }
     }
 
     @ViewBuilder
@@ -399,6 +426,134 @@ private struct GorillaRootView: View {
             splashDone = true
             showSplash = false
             hasRevealedInitialScreen = true
+        }
+    }
+}
+
+private struct GorillaUpdateSummary: View {
+    let release: String
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var revealed = false
+
+    private var changes: [(symbol: String, text: LocalizedStringKey)] {
+        switch release {
+        case "1.1 (28)":
+            [
+                ("location.north", "長距離路線先拉高鏡頭，再平滑飛往全覽或返回目前位置。")
+            ]
+        case "1.1 (27)":
+            [
+                ("location.north", "路線全覽只播放一次，起步和煞停更平滑。"),
+                ("road.lanes", "縮放地圖時保持路線線寬。")
+            ]
+        case "1.1 (26)", "1.1 (29)":
+            [
+                ("location", "最優路線全覽會停留 5 秒，再返回目前位置。")
+            ]
+        case "1.1 (25)":
+            [
+                ("location", "最優路線全覽後會返回目前位置。"),
+                ("magnifyingglass", "縮細地圖的搜尋選單會收回原來大小的按鈕。")
+            ]
+        case "1.1 (24)":
+            [
+                ("location.north", "路線全覽保持朝北，返回定位時才平滑轉向。"),
+                ("speedometer", "時速頁可單獨隱藏卡片，保留圓點動畫。")
+            ]
+        case "1.1 (22)", "1.1 (23)":
+            [
+                ("map", "最優路線全覽會避開地址膠囊。"),
+                ("speedometer", "時速頁預設顯示卡片，可在設定中更改。"),
+                ("parkingsign.circle", "可在地圖設定中隱藏主頁停車標記。")
+            ]
+        case "1.1 (20)", "1.1 (21)":
+            [
+                ("map", "橫屏行車地圖高度微調，近距離路線加粗。"),
+                ("location.circle", "主頁可搜尋地點，規劃單次最優路線。"),
+                ("arrow.up.left.and.arrow.down.right", "修正橫屏縮放掣及樓層探測時的地圖佈局。")
+            ]
+        default:
+            []
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("今次更新")
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("appUpdateSummary")
+                Text(release)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.bottom, 8)
+            .modifier(entrance(index: 0))
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(changes.indices, id: \.self) { index in
+                        let change = changes[index]
+                        HStack(alignment: .firstTextBaseline, spacing: 14) {
+                            Image(systemName: change.symbol)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 24)
+                                .accessibilityHidden(true)
+                            Text(change.text)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .padding(.vertical, 8)
+                        .modifier(entrance(index: index + 1))
+                        if index != changes.count - 1 { Divider() }
+                    }
+                }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .accessibilityIdentifier("appUpdateSummaryNotes")
+
+            Button { dismiss() } label: {
+                Text("知道喇")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .padding(.top, 12)
+            .accessibilityIdentifier("dismissAppUpdateSummary")
+            .accessibilityAction(.escape) { dismiss() }
+            .modifier(entrance(index: changes.count + 1))
+        }
+        .frame(maxWidth: 520, maxHeight: .infinity, alignment: .topLeading)
+        .padding(.horizontal, 24)
+        .padding(.top, 24)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity)
+        .task {
+            guard !reduceMotion else { return }
+            do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
+            revealed = true
+        }
+    }
+
+    private func entrance(index: Int) -> UpdateSummaryEntrance {
+        UpdateSummaryEntrance(revealed: revealed, reduceMotion: reduceMotion, index: index)
+    }
+
+    private struct UpdateSummaryEntrance: ViewModifier {
+        let revealed: Bool
+        let reduceMotion: Bool
+        let index: Int
+
+        func body(content: Content) -> some View {
+            let visible = revealed || reduceMotion
+            content
+                .opacity(visible ? 1 : 0)
+                .offset(y: visible ? 0 : 8)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.26).delay(Double(index) * 0.065), value: visible)
         }
     }
 }
