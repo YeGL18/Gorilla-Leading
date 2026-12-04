@@ -115,4 +115,4 @@ GPS、海拔、樓層、車位辨識及目的地預測都有誤差；GPS 海拔�
 
 倉庫公開不會自動改變專案原有的專有授權安排。目前未為 App 原始碼及品牌素材授予一般開源授權；第三方程式、圖標、地圖及資料集依各自條款使用。
 
-香港製作。支援電郵：[lucidtelos.gorilla@gmail.com](mailto:lucidtelos.gorilla@gmail.com)。
+香港製作。支援電郵：[support@lucidtelos.com](mailto:support@lucidtelos.com)。

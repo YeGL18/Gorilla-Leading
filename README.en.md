@@ -47,4 +47,4 @@ Driving/parking features and the account-based community service have different 
 
 Public visibility does not change the project's existing proprietary licensing position. No general open-source license is granted for the app source or brand assets. Third-party components remain governed by their respective licenses.
 
-Built in Hong Kong. Support: [lucidtelos.gorilla@gmail.com](mailto:lucidtelos.gorilla@gmail.com).
+Built in Hong Kong. Support: [support@lucidtelos.com](mailto:support@lucidtelos.com).
