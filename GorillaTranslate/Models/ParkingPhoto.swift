@@ -4,6 +4,82 @@ import SwiftUI
 enum ParkingPhotoLayout {
     static let previewSize = CGSize(width: 46, height: 32)
     static var previewAspectRatio: CGFloat { previewSize.width / previewSize.height }
+
+    static func selectedSize(cameraHeight: CGFloat) -> CGSize {
+        let height = cameraHeight - 24
+        return CGSize(width: height * previewAspectRatio, height: height)
+    }
+}
+
+enum ParkingPhotoRecognitionStatus: Equatable {
+    case queued
+    case ready
+    case recognizing
+    case awaitingOverwriteConfirmation
+    case complete
+    case failed(String)
+    case cancelled
+
+    var isBusy: Bool {
+        self == .queued || self == .ready || self == .recognizing || self == .awaitingOverwriteConfirmation
+    }
+
+    var title: String {
+        switch self {
+        case .queued: String(localized: "等候快捷指令")
+        case .ready: String(localized: "等候啟動快捷指令")
+        case .recognizing: String(localized: "識別中")
+        case .awaitingOverwriteConfirmation: String(localized: "等候確認覆蓋")
+        case .complete: String(localized: "識別完成")
+        case .failed: String(localized: "車位識別未完成")
+        case .cancelled: String(localized: "已取消識別")
+        }
+    }
+}
+
+struct ParkingPhotoRecognitionResult {
+    let photoID: UUID
+    let parkingPointID: UUID?
+    let method: ParkingRecognitionMethod
+    let fields: [String: String]
+
+    static func areaLabel(_ label: String, spot: String?) -> String? {
+        if let spot, label.caseInsensitiveCompare(spot) == .orderedSame { return nil }
+        let colors: Set<String> = [
+            "紅", "红", "橙", "橘", "黃", "黄", "綠", "绿", "青", "藍", "蓝", "紫",
+            "粉紅", "粉红", "灰", "白", "黑", "啡", "棕", "褐",
+            "red", "orange", "yellow", "green", "blue", "purple", "pink", "grey", "gray", "white", "black", "brown"
+        ]
+        let shade = label.lowercased().trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        let words = shade.split { " /／-、".contains($0) }
+        let isOnlyColor = !words.isEmpty && words.allSatisfy { word in
+            colors.contains(String(word.hasSuffix("色") ? word.dropLast() : word))
+        }
+        return isOnlyColor ? nil : label
+    }
+}
+
+struct ParkingPhotoOverwrite {
+    struct Change: Equatable {
+        let field: String
+        let previous: String
+        let replacement: String
+    }
+
+    let result: ParkingPhotoRecognitionResult
+    let changes: [Change]
+
+    var message: String {
+        changes.map { change in
+            let label = switch change.field {
+            case "spot": String(localized: "車位")
+            case "area": String(localized: "區域")
+            default: String(localized: "樓層")
+            }
+            let previous = change.previous.isEmpty ? "—" : change.previous
+            return "\(label)  \(previous) → \(change.replacement)"
+        }.joined(separator: "\n")
+    }
 }
 
 struct ParkingPhoto: Identifiable, Codable {
@@ -51,9 +127,11 @@ class PhotoStorage: ObservableObject {
     static let maxPhotos = 3
     private static let folderName = "parking_photos"
     private static let photosKey = "parking_photos_list"
+    private static let previewFilePrefix = "parking-preview-"
 
     @Published var photos: [ParkingPhoto] = []
     private var hasLoaded = false
+    private let isPreview: Bool
 
     static var directoryURL: URL {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -61,13 +139,16 @@ class PhotoStorage: ObservableObject {
     }
 
     static func fileURL(for fileName: String) -> URL {
-        directoryURL.appendingPathComponent(fileName)
+        let folder = fileName.hasPrefix(previewFilePrefix) ? FileManager.default.temporaryDirectory : directoryURL
+        return folder.appendingPathComponent(fileName)
     }
 
-    init() {}
+    init(isPreview: Bool = false) {
+        self.isPreview = isPreview
+    }
 
     func prepare() {
-        guard !hasLoaded, UIApplication.shared.isProtectedDataAvailable else { return }
+        guard !isPreview, !hasLoaded, UIApplication.shared.isProtectedDataAvailable else { return }
         Self.ensureDirectoryExists()
         load()
         hasLoaded = true
@@ -82,9 +163,10 @@ class PhotoStorage: ObservableObject {
 
     func savePhoto(_ image: UIImage) -> ParkingPhoto? {
         guard photos.count < Self.maxPhotos else { return nil }
-        Self.ensureDirectoryExists()
+        if !isPreview { Self.ensureDirectoryExists() }
 
-        let fileName = "\(UUID().uuidString).jpg"
+        let prefix = isPreview ? Self.previewFilePrefix : ""
+        let fileName = "\(prefix)\(UUID().uuidString).jpg"
         let fileURL = Self.fileURL(for: fileName)
         if let data = image.jpegData(compressionQuality: 0.85) {
             try? data.write(to: fileURL)
@@ -126,6 +208,7 @@ class PhotoStorage: ObservableObject {
     }
 
     private func saveToDefaults() {
+        guard !isPreview else { return }
         if let data = try? JSONEncoder().encode(photos) {
             UserDefaults.standard.set(data, forKey: Self.photosKey)
         }

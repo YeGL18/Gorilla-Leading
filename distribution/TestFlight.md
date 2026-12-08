@@ -1,5 +1,11 @@
 # Gorilla Leading TestFlight
 
+## Update notes for every iOS release
+
+Before building a new iPhone Release or TestFlight archive, add the actual user-facing changes to `GorillaTranslate/Resources/AppUpdateNotes.plist` under the exact version and build, such as `1.1 (57)`. Add the corresponding translations to `Localizable.strings`. The Xcode Release target checks that the current build has notes before packaging it. When sending a build to TestFlight, also fill in its What to Test field in App Store Connect.
+
+Debug builds expose internal tools by long-pressing the version in Settings → About Gorilla Leading. To enable the same tools on an optimized device build, pass `SWIFT_ACTIVE_COMPILATION_CONDITIONS=GORILLA_INTERNAL_TESTING` to the Release `xcodebuild` command. Use the standard Release flags for public TestFlight and App Store builds. For an internal TestFlight archive with the diagnostic flag, use Xcode’s TestFlight Internal Only distribution option.
+
 ## 1.1 (15) — device Release, 2026-11-24
 
 Installed directly on the iPhone 16 Pro for optimized-build comparison. The actual Swift compiler invocation was verified to use `-O` and whole-module optimization, with no `DEBUG` condition or `-Onone`. Release optimization is now explicit in the project. The app and widget both report 1.1 (15), signature validation passed, and the installed app launched successfully. Build products are at `/private/tmp/gorilla-release-1-1-15/Build/Products/Release-iphoneos/`.

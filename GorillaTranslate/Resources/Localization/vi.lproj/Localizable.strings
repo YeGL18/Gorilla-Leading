@@ -962,7 +962,8 @@
 "開始行車路線去這個咪錶位" = "Bắt đầu lái xe chỉ đường đến đồng hồ đỗ xe này";
 "Include Location" = "Bao gồm vị trí";
 "將 %d 筆記錄的樓層修正為 %@？" = "Thay đổi tầng của %d lượt truy cập thành %@ ?";
-"上次是 %@，這次是 %@。只保存這次，還是修正上次的樓層？" = "Lần trước: %@ . Lần này: %@ . Chỉ giữ chuyến thăm này, hay cũng sửa tầng trước?";
+"上次是 %@，這次是 %@。" = "Lần trước: %@. Lần này: %@.";
+"這次選錯樓層" = "Tôi chọn nhầm tầng";
 "登入後發送" = "Đăng nhập để gửi";
 "距離學校" = "Khoảng cách đến trường";
 "旅程與導航" = "Hành trình và Điều hướng";
@@ -1467,3 +1468,122 @@
 "路線全覽只播放一次，起步和煞停更平滑。" = "Chế độ xem toàn tuyến phát một lần, với chuyển động bắt đầu và dừng mượt hơn.";
 "縮放地圖時保持路線線寬。" = "Đường lộ trình giữ độ dày nhất quán khi thu phóng bản đồ.";
 "長距離路線先拉高鏡頭，再平滑飛往全覽或返回目前位置。" = "Với tuyến đường dài, camera nâng cao trước khi chuyển mượt sang chế độ toàn tuyến hoặc quay về vị trí của bạn.";
+
+"前往路線" = "Đi tới tuyến đường";
+"即將" = "Ngay bây giờ";
+"出口 %@" = "Lối ra %@";
+"第 %lld 個出口" = "Lối ra thứ %lld";
+
+"展開路線" = "Mở rộng tuyến đường";
+"收起路線" = "Thu gọn tuyến đường";
+
+/* Route guidance */
+"出發" = "Xuất phát";
+"直行" = "Đi thẳng";
+"向左轉" = "Rẽ trái";
+"向右轉" = "Rẽ phải";
+"稍向左轉" = "Chếch sang trái";
+"稍向右轉" = "Chếch sang phải";
+"分岔靠左" = "Đi nhánh bên trái";
+"分岔靠右" = "Đi nhánh bên phải";
+"向左匯入" = "Nhập vào làn bên trái";
+"向右匯入" = "Nhập vào làn bên phải";
+"左側出口" = "Đi theo lối ra bên trái";
+"右側出口" = "Đi theo lối ra bên phải";
+"掉頭" = "Quay đầu";
+"迴旋處" = "Vòng xuyến";
+"到達目的地" = "Đã đến điểm đến";
+"即將到達目的地" = "Sắp đến nơi";
+"導航語音" = "Giọng nói dẫn đường";
+"導航同交通相機共用朗讀語言同 iOS 聲線。" = "Dẫn đường và cảnh báo camera giao thông dùng chung ngôn ngữ đọc và giọng nói iOS.";
+"沿路線行駛" = "Đi theo tuyến đường";
+"大老山公路 · 馬鞍山、九龍（東）" = "Tate’s Cairn Highway · Ma On Shan, Kowloon (E)";
+"試聽導航語音" = "Nghe thử giọng nói dẫn đường";
+
+"鐵路站" = "Ga tàu";
+
+"Live Activity Lock Screen Style" = "Kiểu Màn hình khóa";
+"Live Activity Style Transparent" = "Trong suốt";
+"Live Activity Style Black Fade" = "Đen chuyển trong suốt";
+"Live Activity Style Glow" = "Phát sáng";
+"Live Activity Style Solid" = "Màu đặc";
+
+/* Recent update summaries */
+"停車點改用原生標記，保留長按拖曳與合併提示。" = "Điểm đỗ xe dùng ghim bản đồ hệ thống và vẫn hỗ trợ nhấn giữ, kéo thả và gợi ý gộp điểm.";
+"加入鎖屏即時動態外觀選項。" = "Chọn giao diện Hoạt động trực tiếp trên Màn hình khóa.";
+"更新深色和淺色 App 圖標。" = "Đã cập nhật biểu tượng ứng dụng sáng và tối.";
+"鎖屏即時動態新增黑色漸透，下方可透出牆紙。" = "Kiểu đen chuyển trong suốt mới để lộ hình nền ở phía dưới.";
+"流光外觀的底色與邊框現在使用相同漸層。" = "Nền và viền của kiểu phát sáng dùng cùng một dải màu.";
+"鎖屏即時動態預設使用黑色漸透。" = "Đen chuyển trong suốt là kiểu mặc định mới cho Hoạt động trực tiếp trên Màn hình khóa.";
+"流光改用柔和青藍與銀灰，底色與邊框同色。" = "Kiểu phát sáng dùng xanh lam ngả lục và xám bạc dịu, đồng nhất giữa nền và viền.";
+"修正升級後「今次更新」內容空白的問題。" = "Đã sửa lỗi mục Có gì mới bị trống sau khi cập nhật.";
+
+/* Destination voice search */
+"語音搜尋" = "Tìm kiếm bằng giọng nói";
+"停止聆聽" = "Dừng nghe";
+"請講目的地" = "Nói tên điểm đến";
+"正在辨認目的地" = "Đang tìm điểm đến";
+"準備聆聽" = "Đang chuẩn bị nghe";
+"聽唔到目的地，請再講一次。" = "Chưa nhận ra điểm đến. Vui lòng nói lại.";
+"「搜尋並前往」新增粵語語音搜尋，講完即可查看地點結果。" = "Tìm và đi hỗ trợ tìm kiếm bằng giọng nói tiếng Quảng Đông và hiện kết quả khi bạn nói xong.";
+"收音時顯示 CuePin 方格粒子字幕，揀啱地點再撳「前往」。" = "Phụ đề hạt CuePin xuất hiện khi bạn nói. Chọn một địa điểm rồi chạm Đi.";
+
+/* Destination confirmation and speech stopping */
+"請先選擇地點" = "Chọn một địa điểm trước";
+"「前往」固定在搜尋頁底部，選好地點即可啟動導航。" = "Nút Đi được giữ ở cuối trang tìm kiếm. Chọn một địa điểm để bắt đầu dẫn đường.";
+"語音搜尋加入「停止聆聽」掣，並改善背景嘈雜時的自動停止。" = "Tìm kiếm bằng giọng nói có nút Dừng nghe và tự động dừng tốt hơn khi có tiếng ồn.";
+
+/* Driving map updates */
+"降低行車追蹤的地圖視角，近處路口更清楚。" = "Góc nhìn khi lái xe gần hơn để thấy rõ các giao lộ lân cận.";
+"加粗地圖上的路線，方便辨認走向。" = "Đường chỉ tuyến trên bản đồ dày hơn để dễ theo dõi hướng đi.";
+
+"改用快捷指令" = "Chuyển sang Phím tắt";
+"已複製" = "Đã sao chép";
+"複製快捷指令設定" = "Sao chép hướng dẫn thiết lập phím tắt";
+"打開快捷指令" = "Mở Phím tắt";
+
+"車位識別新增裝置相容狀態、試相及快捷指令設定。" = "Nhận diện chỗ đỗ xe hiển thị khả năng tương thích của thiết bị, cho phép thử ảnh và thiết lập Phím tắt.";
+"改善泊車照片辨識，分清車牌與車位號。" = "Cải thiện khả năng phân biệt biển số xe với số chỗ đỗ trong ảnh.";
+"泊車記錄、到訪記錄、地點管理及全港咪錶位移至設定。" = "Lịch sử đỗ xe, lịch sử ghé thăm, quản lý địa điểm và đồng hồ đỗ xe Hồng Kông hiện nằm trong Cài đặt.";
+"內部測試工具移至關於頁，長按版本號即可開啟。" = "Nhấn giữ số phiên bản trên trang Giới thiệu để mở công cụ kiểm thử nội bộ.";
+
+/* Parking photo recognition */
+"相片 %d" = "Ảnh %d";
+"重新識別車位資訊" = "Nhận dạng lại vị trí đỗ xe";
+"等候快捷指令" = "Phím tắt đang chờ";
+"等候啟動快捷指令" = "Chạy phím tắt";
+"等候確認樓層" = "Xác nhận tầng";
+"識別完成" = "Nhận dạng hoàn tất";
+"已取消識別" = "Đã hủy nhận dạng";
+"未能讀取相片" = "Không đọc được ảnh";
+"未採用相片識別嘅樓層" = "Đã bỏ qua tầng nhận dạng được";
+"確認覆蓋" = "Xác nhận thay thế";
+"保留原值" = "Giữ giá trị cũ";
+"覆蓋" = "Thay thế";
+"等候確認覆蓋" = "Đang chờ xác nhận";
+
+/* App update 1.1 (63) */
+"由深圳瀏覽香港地圖時，修正機場落客點及其他地標的標點偏移。" = "Sửa lỗi lệch ghim của điểm trả khách tại sân bay và các địa danh khác khi xem bản đồ Hồng Kông từ Thâm Quyến.";
+"泊車相片可以逐張重新識別，並分別顯示識別進度。" = "Nhận dạng lại từng ảnh đỗ xe và xem tiến độ riêng của mỗi ảnh.";
+"識別結果如要改寫已有車位、區域或樓層，會先顯示原值與新值，請你確認。" = "So sánh giá trị cũ và mới trước khi xác nhận thay thế chỗ đỗ, khu vực hoặc tầng đã lưu.";
+"iPhone Duo 外屏的縮細地圖跟隨地址膠囊中線對齊。" = "Bản đồ thu nhỏ trên màn hình ngoài của iPhone Duo căn theo trục giữa của thanh địa chỉ.";
+
+/* App update 1.1 (64) */
+"車位識別保留 A365 這類完整編號，區域只採用清楚的分區文字。" = "Nhận dạng chỗ đỗ giữ mã đầy đủ như A365 và dùng tên khu vực được ghi rõ.";
+"重試掣與狀態對齊相框。開始拍攝時暫藏地圖工具，三張相的進度收成一列。" = "Nút thử lại và trạng thái căn theo ảnh. Máy ảnh ẩn công cụ bản đồ và hiển thị tiến độ trên một hàng.";
+"地址膠囊保持在地圖縮放掣上方，兩步導航加入陰影。" = "Thanh địa chỉ nằm trên nút chỉnh cỡ bản đồ. Chỉ dẫn hai bước có thêm bóng đổ.";
+"深圳搜尋與導航優先顯示對應的中文名稱，淺色搜尋頁按鈕更清楚。" = "Tìm kiếm và chỉ đường tại Thâm Quyến ưu tiên tên tiếng Trung khớp với địa điểm. Nút tìm kiếm rõ hơn trong chế độ sáng.";
+"設定頁改用多色圓角方形圖示。" = "Cài đặt dùng biểu tượng nhiều màu trên ô vuông bo góc.";
+
+/* App update 1.1 (65) */
+"設定圖示改用 iOS 系統配色與白色符號。" = "Biểu tượng Cài đặt dùng màu hệ thống iOS và ký hiệu màu trắng.";
+"識別狀態只在單張泊車相片右下角顯示，採用液態玻璃底色。" = "Trạng thái nhận dạng chỉ hiện ở góc dưới bên phải ảnh đỗ xe đang mở, trên nền Liquid Glass.";
+"重新識別時，入場計時光球接續當前位置與顏色，換色更流暢。" = "Khi nhận dạng lại, các đốm sáng trên bộ hẹn giờ đỗ xe tiếp tục di chuyển và đổi màu mượt mà.";
+"如這次選錯樓層，可以重新選擇，只修正這次泊車記錄。" = "Nếu chọn nhầm tầng, bạn có thể sửa riêng lần đỗ xe này.";
+"重新開啟 App 並確認已泊車後，實時活動會同步顯示泊車中。" = "Khi mở lại ứng dụng và trạng thái đỗ xe được xác nhận, Hoạt động trực tiếp cũng được cập nhật.";
+
+/* App update 1.1 (66) */
+"泊車識別完成音效移除額外的嗶聲，起音更柔和，尾音更長。" = "Âm báo hoàn tất nhận dạng chỗ đỗ xe bắt đầu nhẹ hơn và ngân lâu hơn. Tiếng bíp thừa đã được bỏ.";
+
+/* App update 1.1 (67) */
+"交通相機距離提示會避開兩步導航與鍵盤，空間較窄時顯示圖示及距離。" = "Cảnh báo khoảng cách tới camera giao thông tránh che chỉ dẫn và bàn phím. Khi chỗ trống hạn chế, cảnh báo hiện biểu tượng và khoảng cách.";

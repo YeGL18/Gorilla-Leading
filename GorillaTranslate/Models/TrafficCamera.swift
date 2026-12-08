@@ -262,17 +262,19 @@ struct MapMarkerOverviewMenu: View {
 }
 
 @MainActor
-final class TrafficCameraStore: NSObject, ObservableObject, AVAudioPlayerDelegate {
+final class TrafficCameraStore: NSObject, ObservableObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
     private struct Catalog: Decodable { let cameras: [TrafficCamera] }
     static let shared = TrafficCameraStore()
     let cameras: [TrafficCamera]
     @Published private(set) var nearby: TrafficCamera?
     @Published private(set) var distance = 0
     @Published var selected: TrafficCamera?
+    @Published private(set) var navigationPreview: RouteGuidanceSpeech.Sample?
     private var policy = CameraApproachPolicy()
     private var player: AVAudioPlayer?
     private let speaker = AVSpeechSynthesizer()
     private var pendingSpeech: AVSpeechUtterance?
+    private var navigationUtterance: AVSpeechUtterance?
     private var expiry: Task<Void, Never>?
 
     override init() {
@@ -282,6 +284,7 @@ final class TrafficCameraStore: NSObject, ObservableObject, AVAudioPlayerDelegat
         } else { cameras = [] }
         super.init()
         speaker.usesApplicationAudioSession = true
+        speaker.delegate = self
     }
 
     func update(_ location: CLLocation, driving: Bool) {
@@ -330,28 +333,112 @@ final class TrafficCameraStore: NSObject, ObservableObject, AVAudioPlayerDelegat
             }
         }
         // Match the app's ambient session: respect silent mode, mix with music.
-        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
-        try? AVAudioSession.sharedInstance().setActive(true)
-        guard let url = Bundle.main.url(forResource: "camera_alert", withExtension: "wav"),
-              let audio = try? AVAudioPlayer(contentsOf: url) else { speakPendingAlert(); return }
-        player = audio
-        audio.delegate = self
-        player?.volume = 0.8
-        if !audio.play() { speakPendingAlert() }
+        preparePromptAudioSession()
+        if !playPromptTone("camera_alert", fileExtension: "wav", volume: 0.8) { speakPendingAlert() }
     }
 
     func stopAudio() {
+        navigationUtterance = nil
+        if navigationPreview != nil { navigationPreview = nil }
         pendingSpeech = nil
+        stopPromptTone()
+        speaker.stopSpeaking(at: .immediate)
+    }
+
+    func speakNavigation(_ text: String, voice: AVSpeechSynthesisVoice, approachingDestination: Bool,
+                         preview: RouteGuidanceSpeech.Sample?) -> Bool {
+        guard AVAudioSession.sharedInstance().category != .playAndRecord else { return false }
+        if preview != nil, navigationPreview != nil {
+            stopNavigationPreview()
+        } else if speaker.isSpeaking || navigationUtterance != nil {
+            return false
+        }
+        guard pendingSpeech == nil, player?.isPlaying != true else { return false }
+        preparePromptAudioSession()
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = voice
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.95
+        navigationUtterance = utterance
+        if let preview { navigationPreview = preview }
+        let tone = approachingDestination ? "sfx_navigation_arrival" : "sfx_navigation_prefix"
+        if !playPromptTone(tone, fileExtension: "mp3", volume: 1) {
+            speaker.speak(utterance)
+        }
+        return true
+    }
+
+    func stopNavigationSpeech() {
+        guard navigationUtterance != nil, navigationPreview == nil else { return }
+        stopNavigationPrompt()
+    }
+
+    func stopNavigationPreview() {
+        guard navigationPreview != nil else { return }
+        navigationPreview = nil
+        stopNavigationPrompt()
+    }
+
+    private func stopNavigationPrompt() {
+        navigationUtterance = nil
+        stopPromptTone()
+        speaker.stopSpeaking(at: .immediate)
+    }
+
+    private func preparePromptAudioSession() {
+        let session = AVAudioSession.sharedInstance()
+        // A camera warning can play through the active session while dictation owns the mic.
+        guard session.category != .playAndRecord else { return }
+        try? session.setCategory(.ambient, options: [.mixWithOthers])
+        try? session.setActive(true)
+    }
+
+    private func playPromptTone(_ name: String, fileExtension: String, volume: Float) -> Bool {
+        guard let url = Bundle.main.url(forResource: name, withExtension: fileExtension),
+              let audio = try? AVAudioPlayer(contentsOf: url) else { return false }
+        audio.delegate = self
+        audio.volume = volume
+        player = audio
+        if audio.play() { return true }
+        stopPromptTone()
+        return false
+    }
+
+    private func stopPromptTone() {
+        player?.delegate = nil
         player?.stop()
         player = nil
-        speaker.stopSpeaking(at: .immediate)
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        finishNavigationUtterance(utterance)
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        finishNavigationUtterance(utterance)
+    }
+
+    private nonisolated func finishNavigationUtterance(_ utterance: AVSpeechUtterance) {
+        let identifier = ObjectIdentifier(utterance)
+        Task { @MainActor [weak self] in
+            guard let self, let current = self.navigationUtterance, ObjectIdentifier(current) == identifier else { return }
+            self.navigationUtterance = nil
+            if self.navigationPreview != nil { self.navigationPreview = nil }
+        }
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         let identifier = ObjectIdentifier(player)
         Task { @MainActor [weak self] in
             guard let self, let current = self.player, ObjectIdentifier(current) == identifier else { return }
-            self.speakPendingAlert()
+            self.player = nil
+            guard let utterance = self.navigationUtterance else {
+                self.speakPendingAlert()
+                return
+            }
+            if flag { try? await Task.sleep(for: .milliseconds(200)) }
+            // A camera alert or a cancelled preview can replace the prompt during the pause.
+            guard self.navigationUtterance === utterance else { return }
+            self.speaker.speak(utterance)
         }
     }
 
@@ -362,6 +449,55 @@ final class TrafficCameraStore: NSObject, ObservableObject, AVAudioPlayerDelegat
     }
 }
 
+struct NavigationVoiceSettingsView: View {
+    @AppStorage(RouteGuidanceSpeech.enabledKey) private var enabled = true
+    @AppStorage(CameraSpeechLanguage.preferenceKey) private var language = "app"
+    @ObservedObject private var store = TrafficCameraStore.shared
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("導航語音", isOn: $enabled)
+                Picker("朗讀語言", selection: $language) {
+                    Text("跟隨 App 語言").tag("app")
+                    Text("跟隨系統語言").tag("system")
+                    ForEach(CameraSpeechLanguage.allCases) { Text(verbatim: $0.title).tag($0.rawValue) }
+                }
+                NavigationLink { CameraVoiceHelpView() } label: {
+                    Label("聲線與下載", systemImage: "person.wave.2")
+                }
+            } footer: {
+                Text("導航同交通相機共用朗讀語言同 iOS 聲線。")
+            }
+            Section("試聽導航語音") {
+                ForEach(RouteGuidanceSpeech.Sample.allCases) { sample in
+                    let playing = store.navigationPreview == sample
+                    Button {
+                        RouteGuidanceSpeech.togglePreview(sample)
+                    } label: {
+                        HStack {
+                            Label(String(localized: sample.title), systemImage: playing ? "stop.circle.fill" : "play.circle")
+                            Spacer()
+                            if sample.distance > 0 {
+                                Text(verbatim: "\(sample.distance.formatted(.number.locale(LanguageManager.locale))) m")
+                                    .monospacedDigit()
+                                    .foregroundStyle(.secondary)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                    }
+                    .accessibilityAddTraits(playing ? .isSelected : [])
+                    .accessibilityIdentifier("navigationVoiceSample.\(sample.rawValue)")
+                }
+            }
+        }
+        .navigationTitle("導航語音")
+        .onChange(of: enabled) { _, value in if !value { store.stopNavigationSpeech() } }
+        .onChange(of: language) { _, _ in store.stopNavigationPreview() }
+        .onDisappear { store.stopNavigationPreview() }
+    }
+}
+
 /// Ask iOS for its preferred available voice; do not pin a gender/model or Siri ID.
 enum CameraSystemVoice {
     struct Plan { let language: CameraSpeechLanguage; let voice: AVSpeechSynthesisVoice? }
@@ -369,7 +505,7 @@ enum CameraSystemVoice {
         if let voice = availableVoice(language) { return Plan(language: language, voice: voice) }
         return Plan(language: .english, voice: availableVoice(.english))
     }
-    private static func availableVoice(_ language: CameraSpeechLanguage) -> AVSpeechSynthesisVoice? {
+    static func availableVoice(_ language: CameraSpeechLanguage) -> AVSpeechSynthesisVoice? {
         if let preferred = AVSpeechSynthesisVoice(language: nil), language.acceptsVoice(preferred.language),
            !preferred.voiceTraits.contains(.isNoveltyVoice), !preferred.voiceTraits.contains(.isPersonalVoice) { return preferred }
         for tag in language.voiceTags {
@@ -384,23 +520,33 @@ enum CameraSystemVoice {
 
 final class TrafficCameraAnnotation: NSObject, MKAnnotation {
     let camera: TrafficCamera
-    var coordinate: CLLocationCoordinate2D { camera.coordinate.wgs84ToGCJ02 }
+    let coordinate: CLLocationCoordinate2D
     var title: String? { camera.title }
     var subtitle: String? { camera.localizedName }
-    init(_ camera: TrafficCamera) { self.camera = camera }
+    init(_ camera: TrafficCamera, frame: MapCoordinateFrame) {
+        self.camera = camera
+        coordinate = frame.display(camera.coordinate)
+    }
 }
 
 @MainActor
 final class TrafficCameraMapLayer {
     private var annotations: [String: TrafficCameraAnnotation] = [:]
     private var lastMode: MapMarkerOverviewMode?
+    private var coordinateFrame = MapCoordinateFrame.regional
     private var lastEnabled = false
     private var lastLocation: CLLocation?
     private var nearbySearchCenter: CLLocation?
     private var nearbyCandidates: [TrafficCamera] = []
 
     func sync(_ map: MKMapView, enabled: Bool, location: CLLocation? = nil,
-              mode: MapMarkerOverviewMode = .nearby) {
+              mode: MapMarkerOverviewMode = .nearby, frame: MapCoordinateFrame = .regional) {
+        if frame != coordinateFrame {
+            coordinateFrame = frame
+            map.removeAnnotations(Array(annotations.values))
+            annotations.removeAll()
+            lastMode = nil
+        }
         let nearbyLocation = mode == .nearby && enabled ? location : nil
         guard mode != lastMode || enabled != lastEnabled || nearbyLocation != lastLocation else { return }
         lastMode = mode
@@ -424,7 +570,7 @@ final class TrafficCameraMapLayer {
         let removed = annotations.values.filter { !wanted.contains($0.camera.id) }
         for point in removed { annotations.removeValue(forKey: point.camera.id) }
         if !removed.isEmpty { map.removeAnnotations(removed) }
-        let added = cameras.filter { annotations[$0.id] == nil }.map(TrafficCameraAnnotation.init)
+        let added = cameras.filter { annotations[$0.id] == nil }.map { TrafficCameraAnnotation($0, frame: frame) }
         for point in added { annotations[point.camera.id] = point }
         if !added.isEmpty { map.addAnnotations(added) }
     }
@@ -446,29 +592,111 @@ final class TrafficCameraMapLayer {
     }
 }
 
+struct TrafficCameraWarningObstacles: PreferenceKey {
+    static var defaultValue: [Anchor<CGRect>] { [] }
+
+    static func reduce(value: inout [Anchor<CGRect>], nextValue: () -> [Anchor<CGRect>]) {
+        value.append(contentsOf: nextValue())
+    }
+}
+
+extension View {
+    func reservesTrafficCameraWarningSpace() -> some View {
+        anchorPreference(key: TrafficCameraWarningObstacles.self, value: .bounds) { [$0] }
+    }
+}
+
+enum TrafficCameraWarningPlacement {
+    static func frame(for size: CGSize, in bounds: CGRect, avoiding obstacles: [CGRect]) -> CGRect? {
+        let safe = bounds.insetBy(dx: 16, dy: 8)
+        guard size.width > 0, size.height > 0, safe.width >= size.width, safe.height >= size.height else { return nil }
+
+        let gap: CGFloat = 10
+        let blocked = obstacles.filter { !$0.isEmpty && $0.intersects(bounds) }
+        let center = safe.midX - size.width / 2
+        let top = min(bounds.minY + 70, safe.maxY - size.height)
+        let sideColumns = blocked.flatMap { obstacle -> [CGFloat] in
+            [obstacle.minX - gap - size.width, obstacle.maxX + gap]
+        }
+        let columns = ([center, safe.minX, safe.maxX - size.width] + sideColumns)
+            .sorted { abs($0 - center) < abs($1 - center) }
+        let below = blocked.map { $0.maxY + gap }.sorted()
+        let above = blocked.map { $0.minY - gap - size.height }.sorted(by: >)
+        let rows = [top] + below + above + [safe.minY, safe.maxY - size.height]
+
+        for y in rows where y >= safe.minY && y + size.height <= safe.maxY {
+            for x in columns where x >= safe.minX && x + size.width <= safe.maxX {
+                let frame = CGRect(origin: CGPoint(x: x, y: y), size: size)
+                let clearance = frame.insetBy(dx: -gap, dy: -gap)
+                if !blocked.contains(where: { !$0.intersection(clearance).isEmpty }) {
+                    return frame
+                }
+            }
+        }
+        return nil
+    }
+}
+
+private struct TrafficCameraWarningLayout: Layout {
+    let obstacles: [CGRect]
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let badge = subviews.first else { return }
+        let blocked = obstacles.map { $0.offsetBy(dx: bounds.minX, dy: bounds.minY) }
+        // A narrow proposal measures the icon-and-distance variant in ViewThatFits.
+        for offer in [ProposedViewSize.unspecified, ProposedViewSize(width: 1, height: nil)] {
+            let size = badge.sizeThatFits(offer)
+            if let frame = TrafficCameraWarningPlacement.frame(for: size, in: bounds, avoiding: blocked) {
+                badge.place(at: frame.origin, anchor: .topLeading, proposal: offer)
+                return
+            }
+        }
+        // Keep the audio alert when the visible area has no free space.
+        badge.place(at: CGPoint(x: bounds.minX, y: bounds.maxY), anchor: .topLeading, proposal: .zero)
+    }
+}
+
 struct TrafficCameraWarningView: View {
+    let obstacles: [Anchor<CGRect>]
     @ObservedObject private var store = TrafficCameraStore.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if let camera = store.nearby {
-            HStack(spacing: 12) {
-                Image(systemName: camera.symbol).foregroundStyle(.orange)
-                Text(camera.title).fontWeight(.semibold)
-                Text("\(store.distance) m")
-                    .font(.title3.weight(.semibold).monospacedDigit())
-                    .contentTransition(.numericText(value: Double(store.distance)))
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.24), value: store.distance)
+            GeometryReader { geometry in
+                TrafficCameraWarningLayout(obstacles: obstacles.map { geometry[$0] }) {
+                    ViewThatFits(in: .horizontal) {
+                        label(camera, showsTitle: true)
+                        label(camera, showsTitle: false)
+                    }
+                    .font(.headline)
+                    .padding(.horizontal, 22).padding(.vertical, 14)
+                    .glassEffect(.regular, in: .capsule)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: "\(camera.title), \(store.distance.formatted()) m"))
+                    .accessibilityIdentifier("trafficCameraWarning")
+                }
+                .clipped()
             }
-            .font(.headline)
-            .padding(.horizontal, 22).padding(.vertical, 14)
-            .glassEffect(.regular, in: .capsule)
-            .padding(.horizontal, 16)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("trafficCameraWarning")
             .transition(.opacity)
             .allowsHitTesting(false)
         }
+    }
+
+    private func label(_ camera: TrafficCamera, showsTitle: Bool) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: camera.symbol).foregroundStyle(.orange)
+            if showsTitle { Text(camera.title).fontWeight(.semibold) }
+            Text("\(store.distance) m")
+                .font(.title3.weight(.semibold).monospacedDigit())
+                .contentTransition(.numericText(value: Double(store.distance)))
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.24), value: store.distance)
+        }
+        .fixedSize()
     }
 }
 

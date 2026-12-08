@@ -66,6 +66,7 @@ func prepareAppStoresIfAvailable() -> Bool {
     if persistedDomain[onboardingKey] == nil {
         defaults.set(!persistedDomain.isEmpty, forKey: onboardingKey)
     }
+    GorillaColorGroup.applyMonochromeDefaultIfNeeded(defaults)
     DestinationManager.shared.prepare()
     ParkingFloorStore.shared.prepare()
     TripPredictor.shared.prepare()
@@ -77,7 +78,12 @@ func prepareAppStoresIfAvailable() -> Bool {
 struct GorillaTranslateApp: App {
     init() {
         UserDefaults.standard.register(defaults: [
+            GorillaColorGroup.preferenceKey: GorillaColorGroup.defaultTheme.rawValue,
             "launchAnimationEnabled": false,
+            SFXPreferences.launchKey: SFXPreferences.defaultLaunchVersion,
+            SFXPreferences.movementKey: SFXPreferences.defaultMovementVersion,
+            SFXPreferences.parkingStatusKey: SFXPreferences.defaultParkingStatusVersion,
+            SFXPreferences.recognitionKey: SFXPreferences.defaultRecognitionVersion,
             TripReplayStore.enabledKey: false,
             GorillaActivityManager.enabledKey: false,
             LocationManager.backgroundRecordingKey: true,
@@ -269,7 +275,9 @@ private struct GorillaRootView: View {
                 }
             }
             .background { ParticleLaunchWindowAnchor(presentation: particlePresentation) }
-            .overlay(alignment: .top) { TrafficCameraWarningView().padding(.top, 70) }
+            .overlayPreferenceValue(TrafficCameraWarningObstacles.self) { obstacles in
+                TrafficCameraWarningView(obstacles: obstacles)
+            }
             .overlay { TrafficCameraDetailOverlay() }
             .overlay {
                 if showSplash && !particleIsHosted {
@@ -294,13 +302,15 @@ private struct GorillaRootView: View {
             .sheet(isPresented: $showingLaunchLogin) {
                 CommunityLoginView(store: loginStore)
             }
-            .sheet(isPresented: $showingUpdateSummary, onDismiss: offerStartupPresentation) {
-                GorillaUpdateSummary(release: Self.release)
+            .sheet(isPresented: $showingUpdateSummary, onDismiss: {
+                lastSeenUpdateSummary = Self.release
+                offerStartupPresentation()
+            }) {
+                GorillaUpdateSummary(release: Self.release, changes: GorillaUpdateSummary.changes(for: Self.release))
                     .presentationDetents([.height(300), .large])
                     .presentationDragIndicator(.visible)
                     .presentationContentInteraction(.scrolls)
                     .preferredColorScheme(launchUsesDarkPalette ? .dark : .light)
-                    .onAppear { lastSeenUpdateSummary = Self.release }
             }
             .onChange(of: canOfferStartupPresentation, initial: true) { _, ready in
                 if ready { offerStartupPresentation() }
@@ -342,7 +352,8 @@ private struct GorillaRootView: View {
         guard canOfferStartupPresentation, !showingLaunchLogin, !showingUpdateSummary else { return }
         if lastSeenUpdateSummary.isEmpty {
             lastSeenUpdateSummary = Self.release
-        } else if Self.release.compare(lastSeenUpdateSummary, options: .numeric) == .orderedDescending {
+        } else if Self.release.compare(lastSeenUpdateSummary, options: .numeric) == .orderedDescending,
+                  !GorillaUpdateSummary.changes(for: Self.release).isEmpty {
             showingUpdateSummary = true
             return
         }
@@ -430,53 +441,31 @@ private struct GorillaRootView: View {
     }
 }
 
+private struct GorillaUpdateNote: Decodable {
+    let symbol: String
+    let text: String
+}
+
 private struct GorillaUpdateSummary: View {
     let release: String
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var revealed = false
 
-    private var changes: [(symbol: String, text: LocalizedStringKey)] {
-        switch release {
-        case "1.1 (28)":
-            [
-                ("location.north", "長距離路線先拉高鏡頭，再平滑飛往全覽或返回目前位置。")
-            ]
-        case "1.1 (27)":
-            [
-                ("location.north", "路線全覽只播放一次，起步和煞停更平滑。"),
-                ("road.lanes", "縮放地圖時保持路線線寬。")
-            ]
-        case "1.1 (26)", "1.1 (29)":
-            [
-                ("location", "最優路線全覽會停留 5 秒，再返回目前位置。")
-            ]
-        case "1.1 (25)":
-            [
-                ("location", "最優路線全覽後會返回目前位置。"),
-                ("magnifyingglass", "縮細地圖的搜尋選單會收回原來大小的按鈕。")
-            ]
-        case "1.1 (24)":
-            [
-                ("location.north", "路線全覽保持朝北，返回定位時才平滑轉向。"),
-                ("speedometer", "時速頁可單獨隱藏卡片，保留圓點動畫。")
-            ]
-        case "1.1 (22)", "1.1 (23)":
-            [
-                ("map", "最優路線全覽會避開地址膠囊。"),
-                ("speedometer", "時速頁預設顯示卡片，可在設定中更改。"),
-                ("parkingsign.circle", "可在地圖設定中隱藏主頁停車標記。")
-            ]
-        case "1.1 (20)", "1.1 (21)":
-            [
-                ("map", "橫屏行車地圖高度微調，近距離路線加粗。"),
-                ("location.circle", "主頁可搜尋地點，規劃單次最優路線。"),
-                ("arrow.up.left.and.arrow.down.right", "修正橫屏縮放掣及樓層探測時的地圖佈局。")
-            ]
-        default:
-            []
-        }
+    let changes: [GorillaUpdateNote]
+
+    static func changes(for release: String) -> [GorillaUpdateNote] {
+        guard let changes = releaseNotes[release],
+              changes.allSatisfy({ !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+                                  !$0.symbol.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else { return [] }
+        return changes
     }
+
+    private static let releaseNotes: [String: [GorillaUpdateNote]] = {
+        guard let url = Bundle.main.url(forResource: "AppUpdateNotes", withExtension: "plist"),
+              let data = try? Data(contentsOf: url) else { return [:] }
+        return (try? PropertyListDecoder().decode([String: [GorillaUpdateNote]].self, from: data)) ?? [:]
+    }()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -502,7 +491,7 @@ private struct GorillaUpdateSummary: View {
                                 .foregroundStyle(.secondary)
                                 .frame(width: 24)
                                 .accessibilityHidden(true)
-                            Text(change.text)
+                            Text(LocalizedStringKey(change.text))
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .padding(.vertical, 8)

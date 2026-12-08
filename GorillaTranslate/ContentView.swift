@@ -703,6 +703,47 @@ private struct ParkingPreviewBreathingIcon: View {
     }
 }
 
+private struct ParkingFloorCorrectionSheet: View {
+    let review: ParkingFloorReview
+    let onSave: (Int) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var floor: Int
+
+    init(review: ParkingFloorReview, onSave: @escaping (Int) -> Void) {
+        self.review = review
+        self.onSave = onSave
+        _floor = State(initialValue: review.selectedFloor)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Picker(String(localized: "樓層"), selection: $floor) {
+                    ForEach(-10...30, id: \.self) { index in
+                        Text(ParkingFloorStore.formatFloor(index, coordinate: review.coordinate)).tag(index)
+                    }
+                }
+                .pickerStyle(.wheel)
+            }
+            .navigationTitle(String(localized: "修正樓層"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(String(localized: "取消")) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "儲存")) {
+                        onSave(floor)
+                        dismiss()
+                    }
+                    .disabled(floor == review.selectedFloor)
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+}
+
 private struct FloorCaptureConfirmationView: View {
     let confirmed: Bool
     let onChange: (Int) -> Void
@@ -928,11 +969,10 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var meterManager = ParkingMeterManager.shared
     @AppStorage(GorillaActivityManager.enabledKey) private var liveActivitiesEnabled = false
+    @AppStorage(GorillaLockScreenStyle.preferenceKey) private var liveActivityLockScreenStyle = GorillaLockScreenStyle.defaultStyle
     @AppStorage(LocationManager.backgroundRecordingKey) private var backgroundRecordingEnabled = true
     @State private var meterRouteTarget: ParkingMeter?
-    @State private var meterDirections: MKDirections?
     @State private var meterRouteError: String?
-    @State private var lpgRouteTarget: LPGStation?
     @State private var presentedMeterNotice: MeterNotice?
     @State private var isInForeground = true
     
@@ -970,12 +1010,17 @@ struct ContentView: View {
 
     @State private var homeMapPresentation: MapPresentation = .orb
     @State private var homeMapExpanded = false
+    @State private var compactMapToolbarHidden = false
     @State private var limitsDecorativeRendering = Self.isRenderingConstrained
     private static var isRenderingConstrained: Bool {
         let power = ProcessInfo.processInfo
         return power.isLowPowerModeEnabled || power.thermalState == .serious || power.thermalState == .critical
     }
     private var showsHomeMap: Bool { homeMapPresentation != .orb }
+    private var hasHomeMapSideToolbar: Bool { !hkDetailMode && !usesDuoToolbar }
+    private var hidesCompactHomeMapToolbar: Bool {
+        showsHomeMap && !homeMapExpanded && hasHomeMapSideToolbar && compactMapToolbarHidden
+    }
     private var animatesHomeOrbs: Bool {
         !showingTripReplay && (selectedTab == 1 || (selectedTab == 2 && isDuoInnerDisplay))
     }
@@ -1178,6 +1223,15 @@ struct ContentView: View {
     @State private var showingOneTimeDestinationSearch = false
     @State private var pendingOneTimeDestination: Destination?
     @State private var oneTimeDestination: Destination?
+    @State private var bestRouteRequestsAlternates = false
+    @State private var routeGuidance: RouteGuidanceProgress?
+    @State private var routeGuidanceCue: RouteGuidanceCue?
+    @State private var routeGuidanceOrigin: RouteGuidanceOrigin?
+    @State private var routeGuidanceHeaderBottom: CGFloat = 0
+    @State private var routeGuidanceExpanded = false
+    @State private var addressSideBeforeNavigation: Bool?
+    @State private var addressSideBeforeRouteOverview: Bool?
+    @State private var routeGuidanceRoadTask: Task<Void, Never>?
     private var routingDestination: Destination? { oneTimeDestination ?? destinationManager.selectedDestination }
     @State private var showingRoute = false
     @State private var routeArrivalSince: Date?
@@ -1244,17 +1298,11 @@ struct ContentView: View {
     @State private var timeAdjustText: String?
     @State private var timeAdjustAccumulated: Int = 0
     // OCR Recognition state
-    @State private var recognizedFloorToConfirm: Int? = nil
-    @State private var recognizedFloorText: String? = nil
-    @State private var showFloorConfirm = false
     @State private var parkingRecognizedDisplayText: String? = nil
-    @State private var hasConfirmedFloorThisSession = false
-    /// Barometer-preserved floor index before LLM overwrites — used to revert on "No"
-    @State private var pendingOriginalFloorIndex: Int? = nil
-    /// The LLM-detected floor text that is awaiting user confirmation
-    @State private var pendingFloorText: String? = nil
-    /// The LLM-detected floor index awaiting confirmation
-    @State private var pendingFloorIndex: Int? = nil
+    @State private var pendingParkingRecognitionResults: [ParkingPhotoRecognitionResult] = []
+    @State private var parkingOverwrite: ParkingPhotoOverwrite?
+    @State private var showParkingOverwriteAlert = false
+    @State private var parkingOverwriteIsDismissing = false
     @State private var isRecognizing = false
     // LLM Parking Recognition state
     @State private var llmSpotNumber: String? = nil
@@ -1263,12 +1311,15 @@ struct ContentView: View {
     @State private var hasParkingSpotData: Bool = true  // 默認「泊車記憶」，非純開車時變為「逗留記憶」
     @State private var llmFloorIndex: Int? = nil
     @State private var llmRawResult: String? = nil
-    @State private var llmError: String? = nil
     @State private var llmPollTimer: Timer? = nil
     @State private var llmSoundStopTimer: Timer? = nil
     @State private var showLLMActionPrompt = false
     @State private var showNoDestinationAlert = false
-    @State private var llmShortcutName: String = UserDefaults.standard.string(forKey: "llm_shortcut_name") ?? String(localized: "泊車辨識")
+    @AppStorage("llm_shortcut_name") private var storedLLMShortcutName = String(localized: "泊車辨識")
+    private var llmShortcutName: String {
+        let name = storedLLMShortcutName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? String(localized: "泊車辨識") : name
+    }
     @State private var parkingInfoDisplayMode: Bool = true
     @State private var parkingInfoSwitchTimer: Timer? = nil
     @State private var showRecognitionLogicAlert = false
@@ -1278,14 +1329,19 @@ struct ContentView: View {
     @State private var editSpotNumber: String = ""
     @State private var editAreaCode: String = ""
     @State private var editFloorText: String = ""
+    @State private var editSpotNumberInitial: String = ""
+    @State private var editAreaCodeInitial: String = ""
     @State private var editFloorTextInitial: String = ""  // 開檔時嘅樓層值：冇郁過就唔好保存樓層
     @State private var parkingPhotoContributions: [UUID: [String: String]] = [:]
-    @State private var currentRecognizingPhotoID: UUID? = nil
-    @State private var parkingImageRecognitionTask: Task<Void, Never>?
-    @State private var activeRecognitionMethod = ParkingRecognitionMethod.shortcut
-    @State private var pendingFloorPhotoID: UUID?
-    @State private var parkingOrbBoost: Double = 1.0
-    @State private var orbBoostElapsedOffset: Double = 0
+    @State private var photoRecognitionStatuses: [UUID: ParkingPhotoRecognitionStatus] = [:]
+    @State private var nativePhotoRecognitionTasks: [UUID: Task<Void, Never>] = [:]
+    @State private var shortcutPhotoQueue: [UUID] = []
+    @State private var shortcutRunID: UUID?
+    @State private var shortcutClipboardBaseline = 0
+    @State private var shortcutIsPolling = false
+    @State private var manualParkingFields: [String: String] = [:]
+    private var shortcutPhotoID: UUID? { shortcutPhotoQueue.first }
+    @State private var parkingOrbMotion = ParkingOrbMotion()
     // Floor curve popup (auto-detect garage descent)
     @State private var showFloorCurvePopup = false
     @State private var floorCurveHistory: [CGFloat] = []
@@ -1300,6 +1356,7 @@ struct ContentView: View {
     @State private var floorCurveGateTimer: Timer?
     @State private var floorCurveStopConfirmationID: UUID?
     @State private var showCaptureReferenceFloor = false
+    @State private var correctingParkingFloorReview: ParkingFloorReview?
     @State private var floorCurveDismissTimer: Timer?
     @State private var floorCurveLockAnimating: Bool = false
     @State private var isFloorCurveInCapsule: Bool = false
@@ -1322,8 +1379,6 @@ struct ContentView: View {
         let eased = p * p * p * (p * (p * 6 - 15) + 10)
         return eased
     }
-    @State private var isOrbRecognizingBoost: Bool = false
-    @State private var orbGradualStopTimer: Timer?
     @State private var drivingETASeconds: TimeInterval?
     @State private var visitStatus: String = "已停留"
     @State private var visitSecondaryStatus: String?
@@ -1461,12 +1516,18 @@ struct ContentView: View {
                     if let a = c["area"], mArea == nil { mArea = a }
                     if let f = c["floor"], mFloor == nil { mFloor = f; mFloorIdx = Self.parseFloorIndex(f) }
                 }
-                _llmSpotNumber = State(initialValue: mSpot)
-                _llmAreaCode = State(initialValue: mArea)
+                let savedEdits = defaults.data(forKey: "parkingRecognitionEdits")
+                    .flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
+                _manualParkingFields = State(initialValue: savedEdits)
+                let restoredSpot = savedEdits["spot"] ?? mSpot
+                let restoredArea = savedEdits["area"] ?? mArea
+                _llmSpotNumber = State(initialValue: restoredSpot?.isEmpty == false ? restoredSpot : nil)
+                _llmAreaCode = State(initialValue: restoredArea?.isEmpty == false ? restoredArea : nil)
                 _llmFloorText = State(initialValue: mFloor)
                 _llmFloorIndex = State(initialValue: mFloorIdx)
                 _llmRawResult = State(initialValue: loadedContributions.isEmpty ? nil : "multi-photo")
-                _hasParkingSpotData = State(initialValue: !savedNonAuto || mSpot != nil || mArea != nil || mFloor != nil)
+                _hasParkingSpotData = State(initialValue: !savedNonAuto || restoredSpot?.isEmpty == false ||
+                                            restoredArea?.isEmpty == false || mFloor != nil)
             }
         }
     }
@@ -1607,7 +1668,7 @@ struct ContentView: View {
                                 .visibilityPriority(.low)
                         }
                     }
-                    .toolbar(usesDuoToolbar ? .visible : .hidden, for: .bottomBar)
+                    .toolbar(usesDuoToolbar && !isParkingMemoryExpanded ? .visible : .hidden, for: .bottomBar)
                     .toolbarColorScheme(usesDarkGlass ? .dark : effectiveColorScheme, for: .bottomBar)
                     .toolbarBackground(usesDarkGlass ? Color.black.opacity(GorillaGlassStyle.blackTintOpacity) : .clear, for: .bottomBar)
                     .toolbarBackgroundVisibility(usesDarkGlass ? .visible : .automatic, for: .bottomBar)
@@ -1714,8 +1775,20 @@ struct ContentView: View {
         }
     }
 
-    private var mainTabWithLifecycle: some View {
+    @ViewBuilder private var routeGuidanceOverlay: some View {
+        if let cue = routeGuidanceCue, selectedTab == 1, markerOverview.mode != .airport {
+            RouteGuidancePresentation(cue: cue, origin: routeGuidanceOrigin, expanded: routeGuidanceExpanded,
+                                      onExpand: { setRouteGuidanceExpanded(true) },
+                                      onCollapse: { setRouteGuidanceExpanded(false) })
+                .onChange(of: routeGuidanceOrigin?.phoneLandscape) { _, phoneLandscape in
+                    if routeGuidanceExpanded, let phoneLandscape { adjustAddressForRouteOverview(phoneLandscape: phoneLandscape) }
+                }
+        }
+    }
+
+    private var mainTabWithPresentations: some View {
         mainTabView
+        .accessibilityHidden(routeGuidanceExpanded)
         .ignoresSafeArea(.keyboard, edges: markerOverview.mode == .airport ? .bottom : [])
         .background {
             if #available(iOS 27.1, *) {
@@ -1724,6 +1797,7 @@ struct ContentView: View {
             WindowBoundsReader(bounds: $appWindowBounds)
         }
         .preferredColorScheme(resolvedColorScheme)
+        .overlay { routeGuidanceOverlay }
         .onChange(of: markerOverview.mode) { _, mode in
             if mode == .airport {
                 addressLayoutBeforeAirport = (isCapsuleExpanded, capsuleOnRight)
@@ -1803,6 +1877,10 @@ struct ContentView: View {
         .alert("未能取得路線", isPresented: Binding<Bool>(get: { meterRouteError != nil }, set: { if !$0 { meterRouteError = nil } })) {
             Button("確定", role: .cancel) { meterRouteError = nil }
         } message: { Text(meterRouteError ?? "") }
+    }
+
+    private var mainTabWithLifecycle: some View {
+        mainTabWithPresentations
         .onAppear {
             if LanguageManager.syncSharedLanguage() {
                 WidgetCenter.shared.reloadTimelines(ofKind: "ParkingTimerWidget")
@@ -1840,7 +1918,7 @@ struct ContentView: View {
                  stationaryTimer, parkingReminderTimer, cameraInactivityTimer,
                  headingToastTimer, compactSlotTimer, llmPollTimer,
                  llmSoundStopTimer, parkingInfoSwitchTimer, floorCurveGateTimer,
-                 floorCurveDismissTimer, orbGradualStopTimer].forEach { $0?.invalidate() }
+                 floorCurveDismissTimer].forEach { $0?.invalidate() }
                 [lightEffectDismissWorkItem, tripToastAutoDismiss,
                  adjustHideWorkItem].forEach { $0?.cancel() }
                 meterManager.setActive(false)
@@ -1894,11 +1972,9 @@ struct ContentView: View {
                 parkingInfoSwitchTimer = nil
                 parkingReminderTimer?.invalidate()
                 parkingReminderTimer = nil
-                meterDirections?.cancel()
-                meterDirections = nil
                 routePriorityToken = nil
                 routePriorityAnchor = nil
-                if !showingRoute { clearOneTimeDestination() }
+                if !showingRoute { stopBestRoute() }
                 isRerouting = false
                 stopCapsuleUpdateTimer()
                 refreshBackgroundVisitStatus()
@@ -1916,6 +1992,9 @@ struct ContentView: View {
         .onChange(of: liveActivitiesEnabled, initial: true) { _, enabled in
             if enabled { syncLiveActivity(forceRefresh: true) }
             else { GorillaActivityManager.shared.end() }
+        }
+        .onChange(of: liveActivityLockScreenStyle) { _, _ in
+            if liveActivitiesEnabled { syncLiveActivity() }
         }
         .onChange(of: backgroundRecordingEnabled) { _, enabled in
             locationManager.applyBackgroundRecordingPreference(requestPermission: enabled)
@@ -2021,10 +2100,11 @@ struct ContentView: View {
         .onReceive(locationManager.$lastLocation) { location in
             guard let location = location else { return }
             guard markerOverview.mode != .airport, showingRoute, let polyline = routePolyline else { return }
+            if scenePhase == .active { updateRouteGuidance(from: location) }
             if finishRouteIfArrived(location, polyline: polyline) { return }
             guard scenePhase == .active else { return }
             guard locationManager.speed >= 15 else { return }
-            if isRerouting || meterDirections != nil { return }
+            if isRerouting { return }
             if let last = lastRerouteRequestAt, Date().timeIntervalSince(last) < 8 { return }
             let distance = distanceFromRoute(location: location, polyline: polyline)
             if distance > 40 {
@@ -2067,14 +2147,6 @@ struct ContentView: View {
         .onChange(of: isNonAutomotiveArrival && !hasParkingSpotData) { _, isStay in
             guard isStay else { return }
             cancelParkingImageRecognition()
-            showLLMActionPrompt = false
-            llmPollTimer?.invalidate()
-            llmPollTimer = nil
-            llmSoundStopTimer?.invalidate()
-            llmSoundStopTimer = nil
-            sfxPlayer.stopVLMLoadingImmediately()
-            stopOrbRecognitionBoost(triggerSixColor: false)
-            isRecognizing = false
         }
         .onChange(of: vlmRecognitionEnabled) { _, enabled in
             if !enabled { cancelParkingImageRecognition() }
@@ -2135,17 +2207,14 @@ struct ContentView: View {
 
         Color.clear.frame(width: 0, height: 0)
         .onChange(of: destinationManager.selectedDestination?.id) { _, _ in
-            if oneTimeDestination != nil { stopBestRoute() }
-            if lpgRouteTarget != nil {
-                lpgRouteTarget = nil
-                showingRoute = false
-                routePolyline = nil
-                routeAnimationPolyline = nil
-                isRerouting = false
+            if oneTimeDestination != nil || destinationManager.selectedDestination == nil {
+                stopBestRoute()
+            } else if showingRoute, let destination = destinationManager.selectedDestination {
+                stopBestRoute()
+                startBestRoute(to: destination)
+            } else if routePriorityToken != nil {
+                stopBestRoute()
             }
-            meterRouteTarget = nil
-            meterDirections?.cancel()
-            meterDirections = nil
             resetDestinationETA()
             refreshETA()
             syncLiveActivity()
@@ -2265,6 +2334,7 @@ struct ContentView: View {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
             homeMapPresentation = homeMapPresentation.next
             if homeMapPresentation != .satellite { homeMapExpanded = false }
+            if !showsHomeMap { compactMapToolbarHidden = false }
         }
     }
 
@@ -2280,7 +2350,6 @@ struct ContentView: View {
         if oneTimeDestination != nil { stopBestRoute() }
         destinationManager.selectDestination(destination)
         if isCapsuleExpanded { refreshETA() }
-        if showingRoute { recalculateRoute() }
     }
 
     private func toggleBestRoute() {
@@ -2295,7 +2364,12 @@ struct ContentView: View {
         }
     }
 
-    private func startBestRoute(to destination: Destination, once: Bool = false) {
+    private enum BestRouteSource {
+        case saved, search
+        case mapMarker(meter: ParkingMeter? = nil, requestsAlternateRoutes: Bool = false)
+    }
+
+    private func startBestRoute(to destination: Destination, source: BestRouteSource = .saved) {
         guard scenePhase == .active else { return }
         guard let origin = locationManager.lastLocation,
               (0...100).contains(origin.horizontalAccuracy),
@@ -2305,19 +2379,25 @@ struct ContentView: View {
         }
         if markerOverview.mode == .airport { dismissAirportGuide() }
         stopBestRoute()
-        if once {
+        switch source {
+        case .saved:
+            break
+        case .search:
             oneTimeDestination = destination
             resetDestinationETA()
+        case let .mapMarker(meter, requestsAlternateRoutes):
+            oneTimeDestination = destination
+            meterRouteTarget = meter
+            bestRouteRequestsAlternates = requestsAlternateRoutes
+            resetDestinationETA()
+            showInteractiveHomeMap()
         }
         let token = UUID()
         routePriorityToken = token
         routePriorityAnchor = origin.coordinate
         if !showsHomeMap { showInteractiveHomeMap() }
-        if once && !isParkingMemoryExpanded && !isFloorCurveInCapsule {
-            settleAddressCapsule(expanded: true)
-        }
-
-        destinationManager.requestRoute(from: origin.coordinate, to: destination.coordinate, force: true) { result in
+        destinationManager.requestRoute(from: origin.coordinate, to: destination.coordinate, force: true,
+                                        requestsAlternateRoutes: bestRouteRequestsAlternates) { result in
             guard scenePhase == .active, routePriorityToken == token, routingDestination?.id == destination.id else { return }
             guard let result else {
                 stopBestRoute()
@@ -2325,14 +2405,7 @@ struct ContentView: View {
                 refreshETA()
                 return
             }
-            let polyline = result.route.polyline
-            routeOverlayToken = token
-            routeOverlayAnimationToken = token
-            withAnimation {
-                showingRoute = true
-                routePolyline = polyline
-                routeAnimationPolyline = simplifiedRoutePolyline(polyline, maxPoints: 220)
-            }
+            showBestRoute(result.route, token: token, animated: true)
             refreshETA()
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.1) {
                 guard routeOverlayToken == token else { return }
@@ -2348,31 +2421,119 @@ struct ContentView: View {
     }
 
     private func stopBestRoute() {
+        let hadTemporaryDestination = oneTimeDestination != nil
         routePriorityToken = nil
         routePriorityAnchor = nil
         routeOverlayToken = nil
         routeOverlayAnimationToken = nil
-        meterDirections?.cancel()
-        meterDirections = nil
         meterRouteTarget = nil
-        lpgRouteTarget = nil
+        bestRouteRequestsAlternates = false
         isRerouting = false
         lastRerouteRequestAt = nil
         offRouteStrikeCount = 0
         routeArrivalSince = nil
-        clearOneTimeDestination()
+        oneTimeDestination = nil
+        clearRouteGuidance()
         withAnimation(.easeOut(duration: 0.3)) {
             showingRoute = false
             routePolyline = nil
             routeAnimationPolyline = nil
         }
+        if hadTemporaryDestination {
+            destinationManager.invalidateRoute()
+            resetDestinationETA()
+        }
     }
 
-    private func clearOneTimeDestination() {
-        guard oneTimeDestination != nil else { return }
-        oneTimeDestination = nil
-        destinationManager.invalidateRoute()
-        resetDestinationETA()
+    private func clearRouteGuidance() {
+        guard routeGuidance != nil else { return }
+        routeGuidance = nil
+        routeGuidanceRoadTask?.cancel()
+        routeGuidanceRoadTask = nil
+        let restoreSide = addressSideBeforeRouteOverview ?? addressSideBeforeNavigation
+        addressSideBeforeRouteOverview = nil
+        addressSideBeforeNavigation = nil
+        setRouteGuidanceExpanded(false)
+        if let side = restoreSide {
+            settleAddressCapsule(expanded: true, onRight: side)
+        }
+        TrafficCameraStore.shared.stopNavigationSpeech()
+        withAnimation(.easeOut(duration: 0.20)) {
+            routeGuidanceCue = nil
+        }
+    }
+
+    private func showBestRoute(_ route: MKRoute, token: UUID, animated: Bool) {
+        routeOverlayToken = token
+        routeOverlayAnimationToken = animated ? token : nil
+        routeArrivalSince = nil
+        withAnimation(.easeInOut(duration: 0.2)) {
+            showingRoute = true
+            routePolyline = route.polyline
+            routeAnimationPolyline = animated ? simplifiedRoutePolyline(route.polyline, maxPoints: 220) : nil
+        }
+        installRouteGuidance(route)
+    }
+
+    private func installRouteGuidance(_ route: MKRoute) {
+        guard routeGuidance?.route !== route else { return }
+        routeGuidanceRoadTask?.cancel()
+        let guidance = RouteGuidanceProgress(route: route)
+        routeGuidance = guidance
+        if isCapsuleExpanded, addressSideBeforeNavigation == nil, !isParkingMemoryExpanded, !isFloorCurveInCapsule {
+            addressSideBeforeNavigation = capsuleOnRight
+            settleAddressCapsule(expanded: false)
+        }
+        withAnimation(.easeOut(duration: 0.22)) { routeGuidanceCue = guidance.cue }
+        if let location = locationManager.lastLocation { updateRouteGuidance(from: location) }
+        routeGuidanceRoadTask = Task { @MainActor in
+            let roads = try? await RouteJunctionRoads.load(near: guidance.junctionSteps)
+            guard !Task.isCancelled, routeGuidance === guidance else { return }
+            routeGuidanceRoadTask = nil
+            guard let roads else { return }
+            guidance.apply(roads)
+            routeGuidanceCue = guidance.cue
+        }
+    }
+
+    private func updateRouteGuidance(from location: CLLocation) {
+        guard let routeGuidance, abs(location.timestamp.timeIntervalSinceNow) < 10,
+              let cue = routeGuidance.update(at: MKMapPoint(location.coordinate.wgs84ToGCJ02),
+                                             accuracy: location.horizontalAccuracy, time: location.timestamp,
+                                             speed: location.speed,
+                                             direction: RouteGuidanceDirection(location: location, heading: locationManager.navigationHeading))
+        else { return }
+        if cue != routeGuidanceCue { routeGuidanceCue = cue }
+        routeGuidance.announce(cue, speed: location.speed)
+    }
+
+    private func setRouteGuidanceExpanded(_ expanded: Bool) {
+        guard routeGuidanceExpanded != expanded else { return }
+        if expanded {
+            guard routeGuidanceCue != nil else { return }
+            adjustAddressForRouteOverview(phoneLandscape: routeGuidanceOrigin?.phoneLandscape == true)
+        }
+        let animation: Animation = reduceMotion ? .easeInOut(duration: 0.16)
+            : .spring(duration: expanded ? 0.52 : 0.40, bounce: expanded ? 0.17 : 0.08)
+        withAnimation(animation, completionCriteria: .logicallyComplete) {
+            routeGuidanceExpanded = expanded
+        } completion: {
+            guard !expanded, !routeGuidanceExpanded, let onRight = addressSideBeforeRouteOverview else { return }
+            addressSideBeforeRouteOverview = nil
+            settleAddressCapsule(expanded: true, onRight: onRight)
+        }
+    }
+
+    private func adjustAddressForRouteOverview(phoneLandscape: Bool) {
+        if phoneLandscape {
+            if let onRight = addressSideBeforeRouteOverview {
+                addressSideBeforeRouteOverview = nil
+                settleAddressCapsule(expanded: true, onRight: onRight)
+            }
+        } else if isCapsuleExpanded {
+            addressSideBeforeRouteOverview = capsuleOnRight
+            settleAddressCapsule(expanded: false)
+        }
     }
 
     private func resetDestinationETA() {
@@ -2394,12 +2555,15 @@ struct ContentView: View {
         let mapCoordinate = location.coordinate.wgs84ToGCJ02
         let distance = CLLocation(latitude: mapCoordinate.latitude, longitude: mapCoordinate.longitude)
             .distance(from: CLLocation(latitude: endpoint.latitude, longitude: endpoint.longitude))
-        guard distance <= 45, locationManager.speed <= 8 else {
+        let remaining = routeGuidance?.remainingDistance
+        let arrivalRadius: Double = remaining.map { $0 <= 105 } == true ? 65 : 22
+        let slowEnough = (0...1.7).contains(location.speed) || (location.speed < 0 && locationManager.speed <= 4)
+        guard distance <= arrivalRadius, slowEnough else {
             routeArrivalSince = nil
             return false
         }
         if routeArrivalSince == nil { routeArrivalSince = location.timestamp }
-        guard location.timestamp.timeIntervalSince(routeArrivalSince!) >= 4 else { return false }
+        guard let since = routeArrivalSince, location.timestamp.timeIntervalSince(since) >= 9 else { return false }
         stopBestRoute()
         refreshETA()
         return true
@@ -2666,7 +2830,8 @@ struct ContentView: View {
     }
 
     private func homeMapRenderer(landscape: Bool, centerOffsetX: CGFloat, centerOffsetY: CGFloat,
-                                 routeOverviewLayout: MapCameraMotion.RouteOverviewLayout? = nil) -> some View {
+                                 routeOverviewLayout: MapCameraMotion.RouteOverviewLayout? = nil,
+                                 previewToolbarSwipe: HomeMapPreviewToolbarSwipe? = nil) -> some View {
         let showingAirport = markerOverview.mode == .airport
         return VignetteMapView(
             firstFlyTrigger: $firstMapFlyTrigger,
@@ -2695,6 +2860,10 @@ struct ContentView: View {
             screenIsLandscape: landscape,
             onMapBlankTap: {
                 if markerOverview.mode == .airport { handleAirportBlankTap(); return }
+                if !homeMapExpanded {
+                    showInteractiveHomeMap()
+                    return
+                }
                 guard isCapsuleExpanded || isParkingMemoryExpanded else { return }
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
                     isCapsuleExpanded = false
@@ -2703,7 +2872,7 @@ struct ContentView: View {
                     showDeleteButton = false
                     capsuleOnRight = false
                 }
-            }, onSelectHKLocation: { location in
+            }, previewToolbarSwipe: previewToolbarSwipe, onSelectHKLocation: { location in
                 withAnimation(.easeOut(duration: 0.28)) { selectedHKLocation = location }
             }, boundaryDrawVertices: boundaryDrawLot != nil ? boundaryDrawVertices : nil,
             boundaryDrawBridge: boundaryDrawBridge
@@ -2746,7 +2915,7 @@ struct ContentView: View {
 
     @ViewBuilder
     private func homeMapControls(landscape: Bool, scale: CGFloat) -> some View {
-        if !hkDetailMode && !usesDuoToolbar {
+        if hasHomeMapSideToolbar {
             let buttonSize = HomeMapSurfaceMotion.toolbarButtonSize
             let spacing = HomeMapSurfaceMotion.toolbarSpacing * scale
             VStack(spacing: 0) {
@@ -2816,21 +2985,61 @@ struct ContentView: View {
         }
     }
 
-    private func homeMapPreview(in safeBounds: CGRect, above address: CGRect, landscape: Bool) -> CGRect {
-        let left = safeBounds.minX + homeMapPreviewLeadingInset(landscape: landscape)
-        let right = safeBounds.maxX - 16
-        let top = safeBounds.minY + (landscape ? 56 : 66)
-        let bottom = address.minY - 16
-        let aspect = HomeMapSurfaceMotion.previewAspect
-        let width = max(1, min(HomeMapSurfaceMotion.capsuleSize.width, right - left, (bottom - top) * aspect))
-        let height = width / aspect
-        let x = max(left, min(safeBounds.midX - width / 2, right - width))
-        return CGRect(x: x, y: max(top, bottom - height), width: width, height: height)
+    private func homeMapPreviewLeadingInset(landscape: Bool) -> CGFloat {
+        guard hasHomeMapSideToolbar, !hidesCompactHomeMapToolbar else { return 16 }
+        return 28 + (landscape ? HomeMapSurfaceMotion.toolbarButtonSize.width : HomeMapSurfaceMotion.previewToolbarWidth)
     }
 
-    private func homeMapPreviewLeadingInset(landscape: Bool) -> CGFloat {
-        guard !usesDuoToolbar, !hkDetailMode else { return 16 }
-        return 28 + (landscape ? HomeMapSurfaceMotion.toolbarButtonSize.width : HomeMapSurfaceMotion.previewToolbarWidth)
+    private func routeGuidanceFrames(in bounds: CGRect, landscape: Bool, compact: Bool,
+                                     phoneLandscape: Bool, window: CGRect, address: CGRect,
+                                     preview: CGRect) -> (capsule: CGRect?, preview: CGRect) {
+        guard let cue = routeGuidanceCue, markerOverview.mode != .airport else { return (nil, preview) }
+        let header = max(bounds.minY + 48, routeGuidanceHeaderBottom)
+        if phoneLandscape {
+            let extraTopSpacing: CGFloat = !isDuoDevice && (!showsHomeMap || homeMapExpanded) ? 40 : 0
+            let followsExpandedAddress = !isDuoDevice && showsHomeMap && homeMapExpanded
+                && isCapsuleExpanded && !isParkingMemoryExpanded && !isFloorCurveInCapsule
+            return RouteGuidancePlacement.phoneLandscape(in: bounds, below: header, address: address, preview: preview,
+                                                          mapVisible: showsHomeMap,
+                                                          leadingInset: homeMapPreviewLeadingInset(landscape: true),
+                                                          expandedAddressWidth: HomeMapSurfaceMotion.capsuleSize.width,
+                                                          centerX: window.midX, extraTopSpacing: extraTopSpacing,
+                                                          alignWithAddressWithin: followsExpandedAddress ? window : nil,
+                                                          keepsPreviewCentered: isDuoDevice && !isDuoInnerDisplay && !homeMapExpanded)
+        }
+        var pane = bounds
+        if isDuoInnerDisplay && isDuoPartiallyOpen {
+            if landscape { pane.size.width = bounds.width / 2 - 8 }
+            else { pane.size.height = bounds.height / 2 - 8 }
+        }
+        var obstacles = [address]
+        if showsHomeMap && homeMapExpanded && (landscape || isDuoDevice || UIDevice.current.userInterfaceIdiom != .phone) {
+            let compass = CGRect(x: bounds.maxX - 68, y: bounds.minY + (landscape ? 70 : 150),
+                                 width: 58, height: 44)
+            obstacles.append(compass)
+        }
+        let hidesPreview = !showsHomeMap || homeMapExpanded
+        let occupied = hidesPreview ? obstacles : obstacles + [preview]
+        let hasFollowingStep = !cue.upcoming.isEmpty
+        if let frame = RouteGuidancePlacement.frame(in: pane, below: header, avoiding: occupied, compact: compact,
+                                                   hasFollowingStep: hasFollowingStep) {
+            return (frame, preview)
+        }
+        if !hidesPreview,
+           let frame = RouteGuidancePlacement.frame(in: pane, below: header, avoiding: obstacles, compact: compact,
+                                                   hasFollowingStep: hasFollowingStep) {
+            let adjusted = RouteGuidancePlacement.mapPreview(preview, below: frame)
+            if adjusted.width >= 128 { return (frame, adjusted) }
+        }
+        if landscape && compact {
+            let toolbar = CGRect(x: bounds.minX, y: bounds.minY, width: usesDuoToolbar ? 0 : 84, height: bounds.height)
+            let reserved = usesDuoToolbar ? occupied : occupied + [toolbar]
+            if let frame = RouteGuidancePlacement.frame(in: pane, below: header, avoiding: reserved,
+                                                       compact: true, narrow: true) {
+                return (frame, preview)
+            }
+        }
+        return (nil, preview)
     }
 
     // MARK: - Home Content
@@ -2840,9 +3049,11 @@ struct ContentView: View {
             let geometryLooksLikeDuoInner = UIDevice.current.userInterfaceIdiom == .phone
                 && min(geo.size.width, geo.size.height) >= 560
             let innerLandscape = isDuoInnerDisplay && newLandscape
-            let outerLandscape = isDuoDevice && !isDuoInnerDisplay && newLandscape
+            let duoCoverScreen = isDuoDevice && !isDuoInnerDisplay
+            let outerLandscape = duoCoverScreen && newLandscape
             let globalFrame = geo.frame(in: .global)
-            let windowMidX = appWindowBounds.isEmpty ? globalFrame.midX : appWindowBounds.midX
+            let window = appWindowBounds.isEmpty ? globalFrame : appWindowBounds
+            let windowMidX = window.midX
             let physicalCenterShift = isDuoDevice
                 ? windowMidX - globalFrame.midX : 0
             let isInnerPortraitDuo = isDuoInnerDisplay && !newLandscape
@@ -2886,7 +3097,7 @@ struct ContentView: View {
             let originalAddress = CGRect(x: globalFrame.midX + originalCapsuleOffset - originalCapsuleWidth / 2,
                                          y: capsuleBottom - restingAddressCapsuleHeight,
                                          width: originalCapsuleWidth, height: restingAddressCapsuleHeight)
-            let allowsAdjacentMap = newLandscape && showsHomeMap && (isCapsuleExpanded || isFloorCurveInCapsule)
+            let allowsAdjacentMap = newLandscape && !duoCoverScreen && showsHomeMap && (isCapsuleExpanded || isFloorCurveInCapsule)
                 && !isParkingMemoryExpanded && boundaryDrawLot == nil
             // Duo keeps its existing system-bar alignment. On other phones the
             // address can shift right, but its frame and contents keep their size.
@@ -2899,7 +3110,34 @@ struct ContentView: View {
                 : nil
             let shiftsAddressForMap = !isDuoDevice && adjacentMap != nil && !homeMapExpanded
             let addressBounds = shiftsAddressForMap ? adjacentAddress : originalAddress
-            let previewBounds = adjacentMap ?? homeMapPreview(in: globalFrame, above: originalAddress, landscape: newLandscape)
+            let preferredPreview = adjacentMap ?? HomeMapSurfaceMotion.stackedPreview(
+                in: globalFrame, above: originalAddress, landscape: newLandscape,
+                leadingInset: homeMapPreviewLeadingInset(landscape: newLandscape), alignWithAddress: duoCoverScreen
+            )
+            let compactGuidance = newLandscape && (globalFrame.height < 460 || outerLandscape)
+                || globalFrame.width < 350
+            let guidancePhoneLandscape = newLandscape && UIDevice.current.userInterfaceIdiom == .phone
+                && !(isDuoInnerDisplay && isDuoPartiallyOpen)
+            let fullPhoneNavigationMap = guidancePhoneLandscape && !isDuoDevice && showsHomeMap && homeMapExpanded
+            let currentAddress = CGRect(x: addressBounds.minX, y: addressBounds.maxY - addressCapsuleHeight,
+                                        width: addressBounds.width, height: addressCapsuleHeight)
+            let guidance = routeGuidanceFrames(in: globalFrame, landscape: newLandscape, compact: compactGuidance,
+                                              phoneLandscape: guidancePhoneLandscape, window: window,
+                                              address: addressBounds.union(currentAddress), preview: preferredPreview)
+            let guidanceOrigin = guidance.capsule.map { frame in
+                let overviewColumn = fullPhoneNavigationMap
+                    ? frame.offsetBy(dx: max(0, globalFrame.maxX - 16 - frame.maxX), dy: 0) : nil
+                return RouteGuidanceOrigin(frame: frame, compact: compactGuidance || guidancePhoneLandscape,
+                                           phoneLandscape: guidancePhoneLandscape, overviewColumn: overviewColumn)
+            }
+            let previewBounds = guidance.preview
+            let previewToolbarSwipe: HomeMapPreviewToolbarSwipe? = showsHomeMap && !homeMapExpanded && hasHomeMapSideToolbar
+                ? HomeMapPreviewToolbarSwipe(width: previewBounds.width, isHidden: compactMapToolbarHidden) {
+                    guard showsHomeMap && !homeMapExpanded && hasHomeMapSideToolbar else { return }
+                    withAnimation(reduceMotion ? nil : HomeMapSurfaceMotion.toolbarSpring) {
+                        compactMapToolbarHidden.toggle()
+                    }
+                } : nil
             let routeTopInset = min(newLandscape ? 72 : 92, globalFrame.height * 0.22)
             let routeLeadingInset = newLandscape ? homeMapPreviewLeadingInset(landscape: true) : 20
             let routeSafeBounds = CGRect(x: globalFrame.minX + routeLeadingInset, y: globalFrame.minY + routeTopInset,
@@ -2918,15 +3156,21 @@ struct ContentView: View {
                 return 0
             }()
             let duoSafeTopBase: CGFloat = duoBaseSafeTop > 0 ? duoBaseSafeTop : geo.safeAreaInsets.top
-            // 地圖已有 .ignoresSafeArea() 覆蓋全屏，唔需要 physicalCenterShift 調整 frame。
-            // 只保留膠囊偏移（避免膠囊遮住用戶位置）。
-            let mapCenterOffsetX: CGFloat = (newLandscape && capsuleOnRight
+            let addressMapOffsetX: CGFloat = (newLandscape && capsuleOnRight
                 ? (isParkingMemoryExpanded ? 420.0 : 300.0)
                 : 0)
+            // The renderer shifts its center left by half of the requested offset.
+            let mapCenterOffsetX = fullPhoneNavigationMap && guidance.capsule != nil
+                ? max(addressMapOffsetX, 2 * globalFrame.width * 0.14) + 2 * 20
+                : addressMapOffsetX
             // The map capsule crops the full renderer around its center. Use
             // the same tracking offset in both sizes to keep the dot below it.
             let upperPaneOffset = homeMapExpanded && isDuoSeatedMode ? geo.size.height / 2 : 0
-            let mapCenterOffsetY = upperPaneOffset - 2 * MapCameraMotion.trackingPointDownshift
+            let guidanceLookAhead: CGFloat = routeGuidanceCue != nil && homeMapExpanded && !isDuoSeatedMode
+                ? (newLandscape ? 17 : 34) : 0
+            let mapCenterOffsetY = upperPaneOffset - 2 * (MapCameraMotion.trackingPointDownshift + guidanceLookAhead)
+            let guidanceCompassTop = !newLandscape && !isDuoDevice && UIDevice.current.userInterfaceIdiom == .phone
+                ? guidance.capsule.map { $0.maxY - globalFrame.minY + 9 } : nil
             let hingeUpperOffsetY: CGFloat = isDuoSeatedMode ? -geo.size.height / 4 : 0
             let hingeLowerOffsetY: CGFloat = isDuoSeatedMode ? geo.size.height / 4 : 0
             let meterPopupRegion: MeterPopupRegion = isDuoInnerDisplay && isDuoPartiallyOpen
@@ -3028,9 +3272,12 @@ struct ContentView: View {
                 toolbarRestY: toolbarRestY,
                 landscape: newLandscape,
                 compassBridge: isDuoDevice ? nil : mapCompassBridge,
+                fullCompassTopOverride: guidanceCompassTop,
                 glassTint: colorGroupRaw == GorillaColorGroup.m3Concept.rawValue
                     ? Color(hex: M3ConceptPalette.gray).opacity(0.25) : .clear,
                 expanded: $homeMapExpanded,
+                hidesSideToolbar: hidesCompactHomeMapToolbar,
+                hidesMapControls: isParkingMemoryExpanded,
                 satellite: showSatellite,
                 allowCollapse: boundaryDrawLot == nil && markerOverview.mode != .airport,
                 showsPreviewShadow: colorGroup == .monochrome && effectiveColorScheme == .light
@@ -3039,7 +3286,8 @@ struct ContentView: View {
                     landscape: newLandscape,
                     centerOffsetX: homeMapExpanded ? mapCenterOffsetX : 0,
                     centerOffsetY: mapCenterOffsetY,
-                    routeOverviewLayout: routeOverviewLayout
+                    routeOverviewLayout: routeOverviewLayout,
+                    previewToolbarSwipe: previewToolbarSwipe
                 )
             } toolbar: { scale in
                 homeMapControls(landscape: newLandscape, scale: scale)
@@ -3047,6 +3295,7 @@ struct ContentView: View {
                 addressCapsule
                     .blur(radius: capsuleAppeared ? 0 : 30)
                     .opacity(capsuleAppeared ? 1 : 0)
+                    .reservesTrafficCameraWarningSpace()
                     .scaleEffect(capsuleAppeared || reduceMotion ? 1 : 0.94, anchor: .bottom)
                     .padding(.bottom, capsuleBottomPadding)
                     .offset(x: addressBounds.midX - globalFrame.midX)
@@ -3090,6 +3339,10 @@ struct ContentView: View {
                             }
                             .offset(y: 20)
                         }
+                        .reservesTrafficCameraWarningSpace()
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY + 20 } action: {
+                            routeGuidanceHeaderBottom = $0
+                        }
                         .padding(.horizontal, 20)
                         .padding(.top, 6)
                         .frame(height: 104, alignment: .top)
@@ -3099,6 +3352,10 @@ struct ContentView: View {
                             gorillaTitleView
                             Spacer()
                             homeStatusControls
+                        }
+                        .reservesTrafficCameraWarningSpace()
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
+                            routeGuidanceHeaderBottom = $0
                         }
                         .padding(.horizontal, isDuoDevice ? 20 : 16)
                         .padding(.top, isDuoDevice ? (duoSafeTopBase + 16) : (isLandscape ? 43 : 30))
@@ -3266,26 +3523,10 @@ struct ContentView: View {
                     .zIndex(25)
             }
 
-            if showFloorConfirm, let floor = recognizedFloorToConfirm {
-                floorConfirmCard(floorIndex: floor, floorText: recognizedFloorText ?? ParkingFloorStore.formatFloor(floor))
-                    .frame(maxWidth: min(400, geo.size.width - 44))
-                    .transition(
-                        .asymmetric(
-                            insertion: .modifier(
-                                active: BlurSlideModifier(blur: 28, y: 18, scale: 0.96),
-                                identity: BlurSlideModifier(blur: 0, y: 0, scale: 1)
-                            ),
-                            removal: .modifier(
-                                active: BlurSlideModifier(blur: 28, y: 8, scale: 0.96),
-                                identity: BlurSlideModifier(blur: 0, y: 0, scale: 1)
-                            )
-                        )
-                    )
-                    .zIndex(27)
-            }
 
         }
         .frame(width: geo.size.width, height: geo.size.height)
+        .onChange(of: guidanceOrigin, initial: true) { _, origin in routeGuidanceOrigin = origin }
         }
         .ignoresSafeArea(.keyboard, edges: markerOverview.mode == .airport ? .bottom : [])
         .task(id: showsHomeMap) {
@@ -3322,7 +3563,7 @@ struct ContentView: View {
         .sheet(isPresented: $showingOneTimeDestinationSearch, onDismiss: {
             guard let destination = pendingOneTimeDestination else { return }
             pendingOneTimeDestination = nil
-            startBestRoute(to: destination, once: true)
+            startBestRoute(to: destination, source: .search)
         }) {
             AddDestinationView(onNavigate: { name, coordinate in
                 pendingOneTimeDestination = Destination(name: name, coordinate: coordinate, colorHex: bestRouteColorHex)
@@ -3330,15 +3571,24 @@ struct ContentView: View {
             .environmentObject(destinationManager)
             .environmentObject(locationManager)
         }
-        .sheet(isPresented: $showSpotEditor) {
+        .sheet(isPresented: $showSpotEditor, onDismiss: { reviewParkingRecognitionResults() }) {
             SpotEditorSheet(
                 spotNumber: $editSpotNumber,
                 areaCode: $editAreaCode,
                 floorText: $editFloorText,
                 coordinate: activeParkingPoint?.coordinate,
                 onSave: {
-                    llmSpotNumber = editSpotNumber.isEmpty ? nil : editSpotNumber
-                    llmAreaCode = editAreaCode.isEmpty ? nil : editAreaCode
+                    let current = currentParkingRecognitionFields
+                    if editSpotNumber != editSpotNumberInitial {
+                        manualParkingFields["spot"] = editSpotNumber
+                    }
+                    if editAreaCode != editAreaCodeInitial {
+                        manualParkingFields["area"] = editAreaCode
+                    }
+                    let spot = manualParkingFields["spot"] ?? current["spot"]
+                    let area = manualParkingFields["area"] ?? current["area"]
+                    llmSpotNumber = spot?.isEmpty == false ? spot : nil
+                    llmAreaCode = area?.isEmpty == false ? area : nil
                     // 樓層只喺**真係郁過**嗰陣先保存 —— 唔係嘅話，淨係改車位／區域，
                     // 一個默認 0 嘅樓層值會寫埋落去，B3 就咁變咗 G
                     if editFloorText != editFloorTextInitial {
@@ -3351,13 +3601,35 @@ struct ContentView: View {
                             floorText: llmFloorText, floorIndex: idx, userConfirmedFloor: true
                         )
                     } else {
+                        if let point = activeParkingPoint { llmFloorText = point.llmFloorText }
                         parkingFloorStore.updateLLMData(
                             spotNumber: llmSpotNumber, areaCode: llmAreaCode,
                             floorText: llmFloorText, floorIndex: nil
                         )
                     }
+                    saveParkingContributions()
                 }
             )
+        }
+        .background {
+            Color.clear.frame(width: 0, height: 0)
+                .alert(String(localized: "確認覆蓋"), isPresented: $showParkingOverwriteAlert, presenting: parkingOverwrite) { proposal in
+                    Button(String(localized: "保留原值"), role: .cancel) {
+                        resolveParkingOverwrite(proposal, accepting: false)
+                    }
+                    Button(String(localized: "覆蓋"), role: .destructive) {
+                        resolveParkingOverwrite(proposal, accepting: true)
+                    }
+                } message: { proposal in
+                    let photoNumber = photoStorage.photos.firstIndex { $0.id == proposal.result.photoID }.map { $0 + 1 }
+                    let heading = photoNumber.map { String(format: String(localized: "相片 %d"), $0) + "\n\n" } ?? ""
+                    Text(heading + proposal.message)
+                }
+                .onChange(of: showParkingOverwriteAlert) { _, showing in
+                    if !showing, let proposal = parkingOverwrite {
+                        resolveParkingOverwrite(proposal, accepting: false)
+                    }
+                }
         }
         .overlay(alignment: .top) {
             if let p = tripToastPrediction {
@@ -3467,103 +3739,6 @@ struct ContentView: View {
         tripPredictor.pendingConfirm = nil
     }
 
-    // MARK: - Floor Confirmation Card
-    private func floorConfirmCard(floorIndex: Int, floorText: String) -> some View {
-        let tintColor = Color(hex: parkingTimerColorHex) ?? Color(hex: "46ADB8") ?? .teal
-        return HStack(spacing: 0) {
-            // Left: icon + floor info
-            HStack(spacing: 12) {
-                Image(systemName: "building.2.fill")
-                    .font(.system(size: 24))
-                    .foregroundStyle(tintColor)
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(floorText)
-                            .font(.title3.weight(.bold))
-                            .foregroundStyle(.white)
-                        FloorConventionBadge(onDark: true)
-                    }
-                    Text(String(localized: "樓層指數：") + "\(floorIndex)")
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.68))
-                }
-            }
-            .padding(.leading, 18)
-
-            Spacer()
-
-            // Right: confirm / reject buttons
-            HStack(spacing: 10) {
-                Button {
-                    // User confirmed — write the deferred floor now
-                    let confirmedFloorText = ParkingFloorStore.cleanFloorText(pendingFloorText ?? floorText)
-                    llmFloorText = confirmedFloorText
-                    llmFloorIndex = pendingFloorIndex ?? floorIndex
-                    parkingFloorStore.updateLLMData(
-                        spotNumber: llmSpotNumber, areaCode: llmAreaCode,
-                        floorText: confirmedFloorText,
-                        floorIndex: pendingFloorIndex ?? floorIndex, userConfirmedFloor: true
-                    )
-                    if let photoID = pendingFloorPhotoID {
-                        parkingPhotoContributions[photoID, default: [:]]["floor"] = confirmedFloorText ?? floorText
-                        parkingPhotoContributions[photoID, default: [:]]["method"] = activeRecognitionMethod.rawValue
-                        saveParkingContributions()
-                    }
-                    pendingFloorPhotoID = nil
-                    pendingOriginalFloorIndex = nil
-                    pendingFloorText = nil
-                    pendingFloorIndex = nil
-                    withAnimation(.easeIn(duration: 0.18)) {
-                        showFloorConfirm = false
-                        hasConfirmedFloorThisSession = true
-                    }
-                } label: {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 22))
-                        .foregroundStyle(Color.white)
-                }
-                .buttonStyle(.plain)
-
-                Button {
-                    // User rejected — revert to original barometer floor
-                    pendingFloorPhotoID = nil
-                    if let orig = pendingOriginalFloorIndex {
-                        llmFloorIndex = orig
-                        llmFloorText = nil
-                        parkingFloorStore.updateLLMData(
-                            spotNumber: llmSpotNumber, areaCode: llmAreaCode,
-                            floorText: nil, floorIndex: orig
-                        )
-                    }
-                    pendingOriginalFloorIndex = nil
-                    pendingFloorText = nil
-                    pendingFloorIndex = nil
-                    withAnimation(.easeIn(duration: 0.18)) {
-                        showFloorConfirm = false
-                        hasConfirmedFloorThisSession = true
-                    }
-                } label: {
-                    Image(systemName: "xmark.circle")
-                        .font(.system(size: 22))
-                        .foregroundStyle(Color.white.opacity(0.6))
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(.trailing, 18)
-        }
-        .padding(.vertical, 14)
-        .glassEffect(.regular, in: .capsule)
-        .clipShape(.capsule)
-        .borderBeam(
-            size: .large,
-            palette: .senshackDark,
-            cornerRadius: 30,
-            enableRotate: false,
-            enablePulse: true,
-            showSurface: false
-        )
-    }
-
     // MARK: - Floor Curve Popup (Auto Garage Detection)
 
     private func handleVisitUpdates(_ visits: [LocationManager.VisitRecord]) {
@@ -3593,7 +3768,7 @@ struct ContentView: View {
                     content.title = String(localized: "Gorilla 記憶")
                     content.body = String(localized: "記憶已退出")
                 }
-                content.sound = UNNotificationSound(named: UNNotificationSoundName("gorilla_parking_status_notifi.mp3"))
+                content.sound = UNNotificationSound(named: UNNotificationSoundName(SFXPreferences.parkingStatusFile(arrived: false)))
                 let req = UNNotificationRequest(identifier: "parking-departed-\(UUID().uuidString)", content: content, trigger: nil)
                 UNUserNotificationCenter.current().add(req, withCompletionHandler: nil)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 30) {
@@ -3640,7 +3815,7 @@ struct ContentView: View {
                     content.title = String(localized: "Gorilla 記憶")
                     content.body = String(localized: "記憶已開啟")
                 }
-                content.sound = UNNotificationSound(named: UNNotificationSoundName("gorilla_parking_status_notifi.mp3"))
+                content.sound = UNNotificationSound(named: UNNotificationSoundName(SFXPreferences.parkingStatusFile(arrived: true)))
                 let req = UNNotificationRequest(identifier: "parking-arrived-\(UUID().uuidString)", content: content, trigger: nil)
                 UNUserNotificationCenter.current().add(req, withCompletionHandler: nil)
                 // 車藍牙斷聯：優化泊車點坐標 + 咪錶標注（每個斷聯事件只用一次）
@@ -3685,11 +3860,23 @@ struct ContentView: View {
                 Button(String(localized: "上次記錯了，一併修正")) {
                     parkingFloorStore.resolveFloorReview(correctPrevious: true)
                 }
+                Button(String(localized: "這次選錯樓層")) {
+                    correctingParkingFloorReview = parkingFloorStore.floorReview
+                    parkingFloorStore.resolveFloorReview(correctPrevious: false)
+                }
             } message: {
                 if let review = parkingFloorStore.floorReview {
-                    Text(String(format: String(localized: "上次是 %@，這次是 %@。只保存這次，還是修正上次的樓層？"),
+                    Text(String(format: String(localized: "上次是 %@，這次是 %@。"),
                         ParkingFloorStore.formatFloor(review.previousFloor, coordinate: review.coordinate),
                         ParkingFloorStore.formatFloor(review.selectedFloor, coordinate: review.coordinate)))
+                }
+            }
+            .sheet(item: $correctingParkingFloorReview) { review in
+                ParkingFloorCorrectionSheet(review: review) { floor in
+                    parkingFloorStore.correctCurrentFloor(for: review, to: floor)
+                    if floorCurveCaptureID == review.captureID {
+                        floorCurveLockedFloor = floor
+                    }
                 }
             }
             .onReceive(parkingFloorStore.barometer.$stopConfirmationID.removeDuplicates()) { id in
@@ -4630,13 +4817,8 @@ struct ContentView: View {
                 onConfirm: {}
             ))
             .modifier(VLMActionPrompt(isPresented: $showLLMActionPrompt, shortcutName: llmShortcutName,
-                onReady: { startLLMPollingAfterAction() }, onCancel: {
-                    llmSoundStopTimer?.invalidate()
-                    llmSoundStopTimer = nil
-                    sfxPlayer.stopVLMLoadingImmediately()
-                    stopOrbRecognitionBoost(triggerSixColor: false)
-                    isRecognizing = false
-                }))
+                photoNumber: photoStorage.photos.firstIndex(where: { $0.id == shortcutPhotoID }).map { $0 + 1 },
+                onReady: { startLLMPollingAfterAction() }, onCancel: { skipShortcutPhoto() }))
     }
 
     private var addressCapsuleFloorCurve: some View {
@@ -5227,13 +5409,6 @@ struct ContentView: View {
                 deletingIndex = nil
                 deletingImage = nil
                 parkingRecognizedDisplayText = nil
-                hasConfirmedFloorThisSession = false
-                showFloorConfirm = false
-                recognizedFloorToConfirm = nil
-                pendingOriginalFloorIndex = nil
-                pendingFloorText = nil
-                pendingFloorIndex = nil
-                llmPollTimer?.invalidate()
                 parkingInfoSwitchTimer?.invalidate()
             }
         }) {
@@ -5312,7 +5487,7 @@ struct ContentView: View {
     }
 
     private func parkingOrbBackground(width: CGFloat, height: CGFloat, orbBaseSize: CGFloat) -> some View {
-        parkingOrbCanvas(width: width, height: height, orbBaseSize: orbBaseSize)
+        parkingOrbCanvas(orbBaseSize: orbBaseSize)
             .frame(width: width, height: height)
             .clipShape(.rect(cornerRadius: 25))
             .overlay(
@@ -5325,36 +5500,32 @@ struct ContentView: View {
             )
     }
 
-    private func parkingOrbCanvas(width: CGFloat, height: CGFloat, orbBaseSize: CGFloat) -> some View {
+    private func parkingOrbCanvas(orbBaseSize: CGFloat) -> some View {
         ClockDrivenContent(clock: animationClock) { elapsed in
-        GeometryReader { geo in
-            let w = geo.size.width
-            let h = geo.size.height
-            parkingOrbCircles(w: w, h: h, orbBaseSize: orbBaseSize, elapsed: elapsed)
-        }
+            GeometryReader { geo in
+                parkingOrbCircles(w: geo.size.width, h: geo.size.height, orbBaseSize: orbBaseSize, elapsed: elapsed)
+            }
         }
     }
 
     private func parkingOrbCircles(w: CGFloat, h: CGFloat, orbBaseSize: CGFloat, elapsed: TimeInterval) -> some View {
-        let orbElapsed = orbBoostElapsedOffset > 0 ? (elapsed - orbBoostElapsedOffset) : elapsed
-        let t = orbElapsed * 0.3 * parkingOrbBoost
-        let isBoosted = !isOrbRecognizingBoost && parkingOrbBoost > 1.01
-        let boostFactor = min(max((parkingOrbBoost - 1.0) / 1.0, 0), 1)
-        let threeColorOp = isOrbRecognizingBoost ? 0.5 : (isBoosted ? 0.5 * (1 - boostFactor) : 0.5)
-        let sixColorOp = isOrbRecognizingBoost ? 0 : (isBoosted ? 0.5 * boostFactor : 0)
+        let motion = parkingOrbMotion.sample(at: elapsed)
+        let t = motion.phase * 0.3
         let baseColor = Color(hex: parkingTimerColorHex) ?? Color(hex: "46ADB8")
+        let teal = baseColor.mix(with: Color(hex: "F79B1C"), by: motion.colorMix)
+        let blue = Color(hex: "0098FF").mix(with: Color(hex: "03AAF6"), by: motion.colorMix)
+        let lavender = Color(hex: "BCBAE1").mix(with: Color(hex: "DB7FFB"), by: motion.colorMix)
 
         return ZStack {
-            parkingSingleOrb(color: baseColor, opacity: threeColorOp, size: orbBaseSize, w: w, h: h, t: t, freqX: 0.5, freqY: 0.4, ampX: 0.35, ampY: 0.35, phaseX: 0, phaseY: 0)
-            parkingSingleOrb(color: Color(hex: "0098FF"), opacity: threeColorOp, size: orbBaseSize + 10, w: w, h: h, t: t, freqX: 0.4, freqY: 0.35, ampX: 0.3, ampY: 0.3, phaseX: 2, phaseY: 2)
-            parkingSingleOrb(color: Color(hex: "BCBAE1"), opacity: threeColorOp, size: orbBaseSize - 10, w: w, h: h, t: t, freqX: 0.6, freqY: 0.45, ampX: 0.33, ampY: 0.33, phaseX: 4, phaseY: 4)
-            boostOrbs(w: w, h: h, t: t, isBoosted: isBoosted, orbSize: orbBaseSize, sixColorOpacity: sixColorOp)
+            parkingSingleOrb(color: teal, size: orbBaseSize, w: w, h: h, t: t, freqX: 0.5, freqY: 0.4, ampX: 0.35, ampY: 0.35, phaseX: 0, phaseY: 0)
+            parkingSingleOrb(color: blue, size: orbBaseSize + 10, w: w, h: h, t: t, freqX: 0.4, freqY: 0.35, ampX: 0.3, ampY: 0.3, phaseX: 2, phaseY: 2)
+            parkingSingleOrb(color: lavender, size: orbBaseSize - 10, w: w, h: h, t: t, freqX: 0.6, freqY: 0.45, ampX: 0.33, ampY: 0.33, phaseX: 4, phaseY: 4)
         }
     }
 
-    private func parkingSingleOrb(color: Color, opacity: Double, size: CGFloat, w: CGFloat, h: CGFloat, t: Double, freqX: Double, freqY: Double, ampX: Double, ampY: Double, phaseX: Double, phaseY: Double) -> some View {
+    private func parkingSingleOrb(color: Color, size: CGFloat, w: CGFloat, h: CGFloat, t: Double, freqX: Double, freqY: Double, ampX: Double, ampY: Double, phaseX: Double, phaseY: Double) -> some View {
         Circle()
-            .fill(color.opacity(opacity))
+            .fill(color.opacity(0.5))
             .blur(radius: 16)
             .frame(width: size, height: size)
             .offset(
@@ -5594,33 +5765,18 @@ struct ContentView: View {
     }
 
     private func reroute(from coordinate: CLLocationCoordinate2D) {
-        guard scenePhase == .active else { return }
-        if let station = lpgRouteTarget {
-            startNavigationToHKLocation(station.coordinate, lpgStation: station, rerouting: true)
-            return
-        }
-        if let meter = meterRouteTarget {
-            lastRerouteRequestAt = Date()
-            startNavigationToMeter(meter)
-            return
-        }
-        guard let destination = routingDestination else { return }
+        guard scenePhase == .active, showingRoute, let token = routeOverlayToken,
+              let destination = routingDestination else { return }
         isRerouting = true
-        lastRerouteRequestAt = Date()
-        destinationManager.requestRoute(from: coordinate, to: destination.coordinate, force: true) { result in
-            DispatchQueue.main.async {
-                defer { isRerouting = false }
-                guard scenePhase == .active, showingRoute, meterRouteTarget == nil, lpgRouteTarget == nil,
-                      routingDestination?.id == destination.id,
-                      let route = result?.route else { return }
-                routeOverlayToken = UUID()
-                routeOverlayAnimationToken = nil
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    routePolyline = route.polyline
-                    routeAnimationPolyline = nil
-                    showingRoute = true
-                }
-            }
+        let requestedAt = Date()
+        lastRerouteRequestAt = requestedAt
+        destinationManager.requestRoute(from: coordinate, to: destination.coordinate, force: true,
+                                        requestsAlternateRoutes: bestRouteRequestsAlternates) { result in
+            guard routeOverlayToken == token, lastRerouteRequestAt == requestedAt else { return }
+            isRerouting = false
+            guard scenePhase == .active, showingRoute, routingDestination?.id == destination.id,
+                  let route = result?.route else { return }
+            showBestRoute(route, token: UUID(), animated: false)
         }
     }
 
@@ -6632,60 +6788,8 @@ struct ContentView: View {
     }
 
     private func startNavigationToParkingPoint(_ point: ParkingPointRecord) {
-        guard scenePhase == .active else { return }
-        if oneTimeDestination != nil { stopBestRoute() }
-        lpgRouteTarget = nil
-        meterRouteTarget = nil
-        meterDirections?.cancel()
-        meterDirections = nil
-        guard let currentLocation = locationManager.lastLocation else { return }
-        let routeToken = UUID()
-        routePriorityToken = routeToken
-        routePriorityAnchor = currentLocation.coordinate
-        let overlayToken = UUID()
-        routeOverlayToken = overlayToken
-        routeOverlayAnimationToken = overlayToken
-        showInteractiveHomeMap()
-        
-        let request = MKDirections.Request()
-        request.source = MKMapItem(placemark: MKPlacemark(coordinate: currentLocation.coordinate.wgs84ToGCJ02))
-        request.destination = MKMapItem(placemark: MKPlacemark(coordinate: point.coordinate.wgs84ToGCJ02))
-        request.transportType = .automobile
-        request.requestsAlternateRoutes = false
-        let directions = MKDirections(request: request)
-        meterDirections = directions
-        directions.calculate { response, error in
-            guard let route = response?.routes.first, error == nil else {
-                DispatchQueue.main.async {
-                    guard scenePhase == .active, meterDirections === directions, routePriorityToken == routeToken else { return }
-                    meterDirections = nil
-                    routePriorityToken = nil
-                    routePriorityAnchor = nil
-                    routeOverlayToken = nil
-                    routeOverlayAnimationToken = nil
-                }
-                return
-            }
-            DispatchQueue.main.async {
-                guard scenePhase == .active, meterDirections === directions, routePriorityToken == routeToken else { return }
-                meterDirections = nil
-                withAnimation {
-                    showingRoute = true
-                    routePolyline = route.polyline
-                    routeAnimationPolyline = simplifiedRoutePolyline(route.polyline, maxPoints: 220)
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-                    guard showingRoute, routePriorityToken == routeToken else { return }
-                    routePriorityToken = nil
-                    routePriorityAnchor = nil
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.1) {
-                    guard showingRoute, routeOverlayToken == overlayToken else { return }
-                    routeOverlayAnimationToken = nil
-                    routeAnimationPolyline = nil
-                }
-            }
-        }
+        let name = point.address.isEmpty ? String(localized: "停車點") : point.address
+        startMapNavigation(to: name, coordinate: point.coordinate)
     }
 
     // MARK: - 香港地點彈窗
@@ -6699,54 +6803,9 @@ struct ContentView: View {
     private func startNavigationToMeter(_ meter: ParkingMeter) {
         guard scenePhase == .active else { return }
         dismissMeterDetail()
-        guard let location = locationManager.lastLocation else {
-            meterRouteError = String(localized: "尚未取得目前位置")
-            return
-        }
-        if oneTimeDestination != nil { stopBestRoute() }
         meterManager.dismissNotice()
-        meterDirections?.cancel()
-        meterRouteTarget = meter
-        lpgRouteTarget = nil
-        lastRerouteRequestAt = Date()
-        let token = UUID()
-        routePriorityToken = token
-        routePriorityAnchor = location.coordinate
-        showInteractiveHomeMap()
-        let request = MKDirections.Request()
-        request.source = MKMapItem(placemark: MKPlacemark(coordinate: location.coordinate.wgs84ToGCJ02))
-        request.destination = MKMapItem(placemark: MKPlacemark(coordinate: meter.coordinate.wgs84ToGCJ02))
-        request.transportType = .automobile
-        request.requestsAlternateRoutes = true
-        let directions = MKDirections(request: request)
-        meterDirections = directions
-        directions.calculate { response, error in
-            DispatchQueue.main.async {
-                guard scenePhase == .active, meterDirections === directions, meterRouteTarget?.id == meter.id else { return }
-                meterDirections = nil
-                guard let route = response?.routes.min(by: { $0.expectedTravelTime < $1.expectedTravelTime }), error == nil else {
-                    meterRouteError = error?.localizedDescription ?? "暫時找不到可行駕駛路線"
-                    routePriorityToken = nil
-                    routePriorityAnchor = nil
-                    meterRouteTarget = nil
-                    return
-                }
-                routeOverlayToken = token
-                routeOverlayAnimationToken = token
-                withAnimation {
-                    showingRoute = true
-                    routePolyline = route.polyline
-                    routeAnimationPolyline = simplifiedRoutePolyline(route.polyline, maxPoints: 220)
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-                    guard routeOverlayToken == token else { return }
-                    routePriorityToken = nil
-                    routePriorityAnchor = nil
-                    routeOverlayAnimationToken = nil
-                    routeAnimationPolyline = nil
-                }
-            }
-        }
+        startMapNavigation(to: meter.displayStreet, coordinate: meter.coordinate, meter: meter,
+                           requestsAlternateRoutes: true)
     }
 
     private func hkLocationCapsule(title: String, coordinate: CLLocationCoordinate2D) -> some View {
@@ -6769,7 +6828,7 @@ struct ContentView: View {
 
                 HStack(spacing: 14) {
                     Button {
-                        startNavigationToHKLocation(coordinate)
+                        startMapNavigation(to: title, coordinate: coordinate)
                         withAnimation(.easeIn(duration: 0.18)) {
                             selectedHKLocation = nil
                         }
@@ -6800,86 +6859,17 @@ struct ContentView: View {
 
     private func startNavigationToLPGStation(_ station: LPGStation) {
         guard scenePhase == .active, station.canNavigate else { return }
-        guard let location = locationManager.lastLocation, location.horizontalAccuracy >= 0,
-              abs(location.timestamp.timeIntervalSinceNow) < 30 else {
-            meterRouteError = String(localized: "尚未取得目前位置")
-            return
-        }
         dismissLPGStation()
         markerOverview.mode = .nearby
         gpsDetailsPinned = false
-        showingRoute = false
-        routePolyline = nil
-        routeAnimationPolyline = nil
-        offRouteStrikeCount = 0
-        startNavigationToHKLocation(station.coordinate, lpgStation: station)
+        startMapNavigation(to: station.name(language: LanguageManager.languageCode), coordinate: station.coordinate,
+                           requestsAlternateRoutes: true)
     }
 
-    private func startNavigationToHKLocation(_ coordinate: CLLocationCoordinate2D,
-                                             lpgStation: LPGStation? = nil, rerouting: Bool = false) {
-        guard scenePhase == .active else { return }
-        guard let currentLocation = locationManager.lastLocation else { return }
-        if !rerouting, oneTimeDestination != nil { stopBestRoute() }
-        meterRouteTarget = nil
-        lpgRouteTarget = lpgStation
-        lastRerouteRequestAt = Date()
-        isRerouting = rerouting
-        meterDirections?.cancel()
-        meterDirections = nil
-        let routeToken = UUID()
-        routePriorityToken = rerouting ? nil : routeToken
-        routePriorityAnchor = rerouting ? nil : currentLocation.coordinate
-        let overlayToken = UUID()
-        routeOverlayToken = overlayToken
-        routeOverlayAnimationToken = rerouting ? nil : overlayToken
-        if !rerouting || !showsHomeMap { showInteractiveHomeMap() }
-
-        let request = MKDirections.Request()
-        request.source = MKMapItem(placemark: MKPlacemark(coordinate: currentLocation.coordinate.wgs84ToGCJ02))
-        request.destination = MKMapItem(placemark: MKPlacemark(coordinate: coordinate.wgs84ToGCJ02))
-        request.transportType = .automobile
-        request.requestsAlternateRoutes = lpgStation != nil
-        let directions = MKDirections(request: request)
-        meterDirections = directions
-        directions.calculate { response, error in
-            guard let route = response?.routes.min(by: { $0.expectedTravelTime < $1.expectedTravelTime }), error == nil else {
-                DispatchQueue.main.async {
-                    guard scenePhase == .active, meterDirections === directions else { return }
-                    meterDirections = nil
-                    isRerouting = false
-                    routePriorityToken = nil
-                    routePriorityAnchor = nil
-                    routeOverlayToken = nil
-                    routeOverlayAnimationToken = nil
-                    if lpgStation != nil && !rerouting {
-                        lpgRouteTarget = nil
-                        meterRouteError = String(localized: "暫時找不到可行駕駛路線")
-                    }
-                }
-                return
-            }
-            DispatchQueue.main.async {
-                guard scenePhase == .active, meterDirections === directions else { return }
-                meterDirections = nil
-                isRerouting = false
-                withAnimation {
-                    showingRoute = true
-                    routePolyline = route.polyline
-                    routeAnimationPolyline = rerouting ? nil : simplifiedRoutePolyline(route.polyline, maxPoints: 220)
-                }
-                guard !rerouting else { return }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-                    guard showingRoute, routePriorityToken == routeToken else { return }
-                    routePriorityToken = nil
-                    routePriorityAnchor = nil
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.1) {
-                    guard showingRoute, routeOverlayToken == overlayToken else { return }
-                    routeOverlayAnimationToken = nil
-                    routeAnimationPolyline = nil
-                }
-            }
-        }
+    private func startMapNavigation(to name: String, coordinate: CLLocationCoordinate2D,
+                                    meter: ParkingMeter? = nil, requestsAlternateRoutes: Bool = false) {
+        let destination = Destination(name: name, coordinate: coordinate, colorHex: bestRouteColorHex)
+        startBestRoute(to: destination, source: .mapMarker(meter: meter, requestsAlternateRoutes: requestsAlternateRoutes))
     }
 
     private func resetParkingTimeAdjustment() {
@@ -6988,6 +6978,7 @@ struct ContentView: View {
 
         // 動畫：喺縮略圖位置原位放大 + 旋轉
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) {
+            guard animatingPhotoID == tempID else { return }
             withAnimation(.timingCurve(0.4, 0.0, 0.2, 1.0, duration: 0.45)) {
                 animatingPhotoPhase = 1
                 animatingPhotoRotation = saved.rotation
@@ -6996,6 +6987,7 @@ struct ContentView: View {
 
         // Clean up
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
+            guard animatingPhotoID == tempID else { return }
             animatingPhotoID = nil
             animatingPhotoImage = nil
             animatingPhotoPhase = 0
@@ -7017,140 +7009,300 @@ struct ContentView: View {
     }
 
     private func recognizeParkingWithLLM(image: UIImage, photoID: UUID) {
-        guard !(isNonAutomotiveArrival && !hasParkingSpotData) else { return }
-        cancelParkingImageRecognition()
-        currentRecognizingPhotoID = photoID
-        activeRecognitionMethod = ParkingRecognitionMethod(rawValue: parkingRecognitionMethod) ?? .shortcut
-        llmRawResult = nil
-        llmError = nil
-        parkingInfoSwitchTimer?.invalidate()
-        if activeRecognitionMethod == .foundationModels {
-            guard #available(iOS 27.0, *), ParkingImageRecognition.isAvailable else {
-                llmError = ParkingImageRecognition.status
-                currentRecognizingPhotoID = nil
-                return
-            }
-            isRecognizing = true
-            sfxPlayer.playVLMLoading()
-            startOrbRecognitionBoost()
-            parkingImageRecognitionTask = Task { @MainActor in
-                do {
-                    let text = try await ParkingImageRecognition.recognize(image)
-                    guard !Task.isCancelled, currentRecognizingPhotoID == photoID else { return }
-                    finishParkingRecognition(text)
-                    parkingImageRecognitionTask = nil
-                } catch {
-                    guard !Task.isCancelled, currentRecognizingPhotoID == photoID else { return }
-                    cancelParkingImageRecognition()
-                    llmError = error.localizedDescription
-                }
-            }
+        guard !(isNonAutomotiveArrival && !hasParkingSpotData),
+              photoRecognitionStatuses[photoID]?.isBusy != true else { return }
+        let method = ParkingRecognitionMethod(rawValue: parkingRecognitionMethod) ?? .shortcut
+        if method == .shortcut {
+            photoRecognitionStatuses[photoID] = .queued
+            shortcutPhotoQueue.append(photoID)
+            offerNextShortcutPhoto()
             return
         }
-        UIPasteboard.general.image = image
-        showLLMActionPrompt = true
+        guard #available(iOS 27.0, *), ParkingImageRecognition.isAvailable else {
+            photoRecognitionStatuses[photoID] = .failed(ParkingImageRecognition.status)
+            return
+        }
+
+        photoRecognitionStatuses[photoID] = .recognizing
+        nativePhotoRecognitionTasks[photoID] = Task { @MainActor in
+            do {
+                let text = try await ParkingImageRecognition.recognize(image)
+                guard !Task.isCancelled else { return }
+                nativePhotoRecognitionTasks.removeValue(forKey: photoID)
+                let succeeded = finishParkingRecognition(text, photoID: photoID, method: method)
+                updateRecognitionFeedback(succeeded: succeeded)
+            } catch {
+                guard !Task.isCancelled else { return }
+                nativePhotoRecognitionTasks.removeValue(forKey: photoID)
+                photoRecognitionStatuses[photoID] = .failed(error.localizedDescription)
+                updateRecognitionFeedback()
+            }
+        }
+        updateRecognitionFeedback()
+    }
+
+    private func updateRecognitionFeedback(succeeded: Bool = false) {
+        let running = !nativePhotoRecognitionTasks.isEmpty || shortcutIsPolling
+        guard running != isRecognizing else { return }
+        isRecognizing = running
+        if running {
+            sfxPlayer.playVLMLoading()
+            parkingOrbMotion.transition(to: .recognizing, at: animationClock.elapsed)
+        } else if succeeded {
+            sfxPlayer.stopVLMLoadingGracefully()
+            sfxPlayer.playVLMDone()
+            parkingOrbMotion.transition(to: .success, at: animationClock.elapsed)
+        } else {
+            sfxPlayer.stopVLMLoadingImmediately()
+            parkingOrbMotion.transition(to: .idle, at: animationClock.elapsed)
+        }
     }
 
     private func cancelParkingImageRecognition() {
-        parkingImageRecognitionTask?.cancel()
-        parkingImageRecognitionTask = nil
-        currentRecognizingPhotoID = nil
+        for task in nativePhotoRecognitionTasks.values { task.cancel() }
+        nativePhotoRecognitionTasks.removeAll()
+        for (id, status) in photoRecognitionStatuses where status.isBusy {
+            photoRecognitionStatuses[id] = .cancelled
+        }
+        pendingParkingRecognitionResults.removeAll()
+        parkingOverwrite = nil
+        showParkingOverwriteAlert = false
+        shortcutPhotoQueue.removeAll()
+        stopShortcutRecognition()
+        updateRecognitionFeedback()
+    }
+
+    private func cancelRecognition(for photoID: UUID) {
+        nativePhotoRecognitionTasks.removeValue(forKey: photoID)?.cancel()
+        pendingParkingRecognitionResults.removeAll { $0.photoID == photoID }
+        if let proposal = parkingOverwrite, proposal.result.photoID == photoID {
+            resolveParkingOverwrite(proposal, accepting: false)
+        }
+        if shortcutPhotoID == photoID {
+            skipShortcutPhoto()
+        } else {
+            shortcutPhotoQueue.removeAll { $0 == photoID }
+        }
+        photoRecognitionStatuses.removeValue(forKey: photoID)
+        updateRecognitionFeedback()
+    }
+
+    private func offerNextShortcutPhoto() {
+        guard shortcutRunID == nil, !showSpotEditor, parkingOverwrite == nil,
+              !parkingOverwriteIsDismissing, pendingParkingRecognitionResults.isEmpty else { return }
+        while let id = shortcutPhotoID {
+            guard let image = photoStorage.photos.first(where: { $0.id == id })?.image else {
+                photoRecognitionStatuses[id] = .failed(String(localized: "未能讀取相片"))
+                shortcutPhotoQueue.removeFirst()
+                continue
+            }
+            UIPasteboard.general.image = image
+            shortcutClipboardBaseline = UIPasteboard.general.changeCount
+            shortcutRunID = UUID()
+            photoRecognitionStatuses[id] = .ready
+            showLLMActionPrompt = true
+            return
+        }
+    }
+
+    private func stopShortcutRecognition() {
         llmPollTimer?.invalidate()
         llmPollTimer = nil
         llmSoundStopTimer?.invalidate()
         llmSoundStopTimer = nil
+        shortcutRunID = nil
+        shortcutIsPolling = false
         showLLMActionPrompt = false
-        pendingFloorPhotoID = nil
-        showFloorConfirm = false
-        if isRecognizing {
-            sfxPlayer.stopVLMLoadingImmediately()
-            stopOrbRecognitionBoostGradually(triggerSixColor: false)
-        }
-        isRecognizing = false
     }
 
-    private func finishParkingRecognition(_ text: String) {
-        let photoID = currentRecognizingPhotoID
-        llmSoundStopTimer?.invalidate()
-        llmSoundStopTimer = nil
-        sfxPlayer.stopVLMLoadingGracefully()
-        sfxPlayer.playVLMDone()
-        stopOrbRecognitionBoost()
-        llmRawResult = text
-        isRecognizing = false
-        parseParkingLLMResponse(text)
-        if activeRecognitionMethod == .foundationModels,
-           let photoID,
-           parkingPhotoContributions[photoID] == nil, !showFloorConfirm {
-            llmError = String(localized: "未能確認車位、區域或樓層。請靠近標示再拍攝，或手動編輯車位資訊。") + "\n\n" + text
+    private func skipShortcutPhoto() {
+        guard let id = shortcutPhotoID else { return }
+        if shortcutIsPolling || UIPasteboard.general.changeCount != shortcutClipboardBaseline {
+            // A stopped run may still write to the shared clipboard.
+            for photoID in shortcutPhotoQueue { photoRecognitionStatuses[photoID] = .cancelled }
+            shortcutPhotoQueue.removeAll()
+            stopShortcutRecognition()
+        } else {
+            photoRecognitionStatuses[id] = .cancelled
+            shortcutPhotoQueue.removeFirst()
+            stopShortcutRecognition()
         }
+        updateRecognitionFeedback()
+        resumeParkingRecognitionReviewAfterDismissal()
     }
 
     private func startLLMPollingAfterAction() {
-        guard !(isNonAutomotiveArrival && !hasParkingSpotData) else {
-            showLLMActionPrompt = false
+        guard !shortcutIsPolling, let runID = shortcutRunID, let id = shortcutPhotoID else { return }
+        photoRecognitionStatuses[id] = .recognizing
+        shortcutIsPolling = true
+        showLLMActionPrompt = false
+        updateRecognitionFeedback()
+        resumeParkingRecognitionReviewAfterDismissal()
+
+        llmSoundStopTimer?.invalidate()
+        llmSoundStopTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: false) { _ in
+            Task { @MainActor in
+                guard self.shortcutRunID == runID, self.nativePhotoRecognitionTasks.isEmpty else { return }
+                self.sfxPlayer.stopVLMLoadingGracefully()
+                self.parkingOrbMotion.transition(to: .idle, at: self.animationClock.elapsed)
+            }
+        }
+
+        let timeout = Date().addingTimeInterval(120)
+        llmPollTimer?.invalidate()
+        llmPollTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
+            Task { @MainActor in
+                self.pollParkingShortcut(runID: runID, timeout: timeout)
+            }
+        }
+    }
+
+    private func pollParkingShortcut(runID: UUID, timeout: Date) {
+        guard shortcutRunID == runID, shortcutIsPolling, let photoID = shortcutPhotoID else { return }
+        if UIPasteboard.general.changeCount != shortcutClipboardBaseline,
+           let text = UIPasteboard.general.string,
+           text.range(of: #"(?m)^\s*[-*•]*\s*(車位|车位|區域|区域|樓層|楼层)[^：:\n]*[：:]"#,
+                      options: .regularExpression) != nil {
+            stopShortcutRecognition()
+            shortcutPhotoQueue.removeFirst()
+            let succeeded = finishParkingRecognition(text, photoID: photoID, method: .shortcut)
+            updateRecognitionFeedback(succeeded: succeeded)
+            if !succeeded { reviewParkingRecognitionResults() }
+        } else if Date() >= timeout {
+            skipShortcutPhoto()
+            photoRecognitionStatuses[photoID] = .failed(String(localized: "等待超時（2分鐘）。請確認快捷指令名稱是否正確，或手動運行一次快捷指令後重試。"))
+        }
+    }
+
+    private var currentParkingRecognitionFields: [String: String] {
+        let point = parkingFloorStore.currentPoint
+        let values = [
+            "spot": manualParkingFields["spot"] ?? (point == nil ? llmSpotNumber : point?.llmSpotNumber),
+            "area": manualParkingFields["area"] ?? (point == nil ? llmAreaCode : point?.llmAreaCode),
+            "floor": point?.displayFloor ?? llmFloorText
+        ]
+        return values.compactMapValues { $0 }
+    }
+
+    @discardableResult
+    private func finishParkingRecognition(_ text: String, photoID: UUID, method: ParkingRecognitionMethod) -> Bool {
+        guard photoStorage.photos.contains(where: { $0.id == photoID }) else { return false }
+        llmRawResult = text
+        let fields = parseParkingLLMResponse(text)
+        guard !fields.isEmpty else {
+            photoRecognitionStatuses[photoID] = .failed(
+                String(localized: "未能確認車位、區域或樓層。請靠近標示再拍攝，或手動編輯車位資訊。"))
+            return false
+        }
+        pendingParkingRecognitionResults.append(.init(photoID: photoID,
+            parkingPointID: parkingFloorStore.currentPoint?.id, method: method, fields: fields))
+        photoRecognitionStatuses[photoID] = .awaitingOverwriteConfirmation
+        reviewParkingRecognitionResults()
+        return true
+    }
+
+    private func overwriteChanges(for result: ParkingPhotoRecognitionResult) -> [ParkingPhotoOverwrite.Change] {
+        let current = currentParkingRecognitionFields
+        let previousPhoto = parkingPhotoContributions[result.photoID]
+        return ["spot", "area", "floor"].compactMap { field in
+            guard let replacement = result.fields[field],
+                  let previous = current[field] ?? previousPhoto?[field], previous != replacement else { return nil }
+            return .init(field: field, previous: previous, replacement: replacement)
+        }
+    }
+
+    private func reviewParkingRecognitionResults() {
+        guard !showSpotEditor, !showLLMActionPrompt, parkingOverwrite == nil,
+              !parkingOverwriteIsDismissing else { return }
+
+        while !pendingParkingRecognitionResults.isEmpty {
+            let result = pendingParkingRecognitionResults.removeFirst()
+            guard photoStorage.photos.contains(where: { $0.id == result.photoID }) else { continue }
+            guard result.parkingPointID == nil || result.parkingPointID == parkingFloorStore.currentPoint?.id else {
+                photoRecognitionStatuses[result.photoID] = .cancelled
+                continue
+            }
+            let changes = overwriteChanges(for: result)
+            if !changes.isEmpty {
+                parkingOverwrite = .init(result: result, changes: changes)
+                showParkingOverwriteAlert = true
+                return
+            }
+            applyParkingRecognition(result)
+        }
+        offerNextShortcutPhoto()
+    }
+
+    private func resolveParkingOverwrite(_ proposal: ParkingPhotoOverwrite, accepting: Bool) {
+        guard parkingOverwrite?.result.photoID == proposal.result.photoID else { return }
+        parkingOverwrite = nil
+        showParkingOverwriteAlert = false
+        resumeParkingRecognitionReviewAfterDismissal()
+
+        let result = proposal.result
+        guard photoStorage.photos.contains(where: { $0.id == result.photoID }) else { return }
+        guard accepting, result.parkingPointID == nil || result.parkingPointID == parkingFloorStore.currentPoint?.id else {
+            photoRecognitionStatuses[result.photoID] = .cancelled
             return
         }
-        isRecognizing = true
-        showLLMActionPrompt = false
-        sfxPlayer.playVLMLoading()
-        startOrbRecognitionBoost()
-        startLLMPollingClipboard()
 
-        // 1 分鐘後自動停止 loading 音效 + 光球漸進回歸正常速度（不觸發六色）
-        llmSoundStopTimer?.invalidate()
-        llmSoundStopTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: false) { [weak sfxPlayer] _ in
-            sfxPlayer?.stopVLMLoadingGracefully()
-            DispatchQueue.main.async {
-                stopOrbRecognitionBoostGradually(triggerSixColor: false)
-            }
+        // Compare again if the active record changed while the alert was presented.
+        let changes = overwriteChanges(for: result)
+        if changes != proposal.changes {
+            pendingParkingRecognitionResults.insert(result, at: 0)
+            return
+        }
+        applyParkingRecognition(result, approvedChanges: changes)
+    }
+
+    private func resumeParkingRecognitionReviewAfterDismissal() {
+        guard !parkingOverwriteIsDismissing else { return }
+        parkingOverwriteIsDismissing = true
+        Task { @MainActor in
+            // The next alert needs to wait until the current one has dismissed.
+            try? await Task.sleep(for: .milliseconds(350))
+            parkingOverwriteIsDismissing = false
+            reviewParkingRecognitionResults()
         }
     }
 
-    private func startLLMPollingClipboard() {
-        guard let photoID = currentRecognizingPhotoID else { return }
-        llmPollTimer?.invalidate()
-        var attempts = 0
-        let maxAttempts = 120 // 2 minutes max (1s interval)
-        let initialChangeCount = UIPasteboard.general.changeCount
-
-        llmPollTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { timer in
-            guard self.currentRecognizingPhotoID == photoID else { timer.invalidate(); return }
-            attempts += 1
-
-            let currentChangeCount = UIPasteboard.general.changeCount
-            if currentChangeCount != initialChangeCount,
-               let text = UIPasteboard.general.string,
-               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-
-                timer.invalidate()
-                self.llmPollTimer = nil
-
-                DispatchQueue.main.async {
-                    guard self.currentRecognizingPhotoID == photoID else { return }
-                    self.finishParkingRecognition(text)
-                }
-            } else if attempts >= maxAttempts {
-                timer.invalidate()
-                self.llmPollTimer = nil
-
-                DispatchQueue.main.async {
-                    self.llmSoundStopTimer?.invalidate()
-                    self.llmSoundStopTimer = nil
-                    if self.isRecognizing {
-                        self.sfxPlayer.stopVLMLoadingImmediately()
-                        self.stopOrbRecognitionBoostGradually(triggerSixColor: false)
-                        self.llmError = String(localized: "等待超時（2分鐘）。請確認快捷指令名稱是否正確，或手動運行一次快捷指令後重試。")
-                        self.isRecognizing = false
-                    }
-                }
-            }
+    private func applyParkingRecognition(_ result: ParkingPhotoRecognitionResult,
+                                         approvedChanges: [ParkingPhotoOverwrite.Change] = []) {
+        let current = currentParkingRecognitionFields
+        for change in approvedChanges where change.field != "floor" {
+            // An explicitly chosen value takes precedence over earlier photos.
+            manualParkingFields[change.field] = change.replacement
         }
+        var contribution = result.fields
+        contribution["method"] = result.method.rawValue
+        parkingPhotoContributions[result.photoID, default: [:]].merge(contribution) { _, new in new }
+
+        let spot = result.fields["spot"] ?? current["spot"]
+        let area = result.fields["area"] ?? current["area"]
+        let point = parkingFloorStore.currentPoint
+        let newFloor = result.fields["floor"]
+        let replacesFloor = approvedChanges.contains { $0.field == "floor" }
+        let index = newFloor.flatMap { ParkingFloorStore.parseFloorIndex($0, coordinate: point?.coordinate) }
+        llmSpotNumber = spot?.isEmpty == false ? spot : nil
+        llmAreaCode = area?.isEmpty == false ? area : nil
+        let storedFloorText = point == nil ? llmFloorText : point?.llmFloorText
+        llmFloorText = newFloor ?? storedFloorText
+        if newFloor != nil {
+            llmFloorIndex = index
+        }
+        parkingFloorStore.updateLLMData(
+            spotNumber: llmSpotNumber, areaCode: llmAreaCode,
+            floorText: llmFloorText, floorIndex: index, userConfirmedFloor: replacesFloor
+        )
+        photoRecognitionStatuses[result.photoID] = .complete
+        hasParkingSpotData = true
+        startParkingInfoSwitchTimer()
+        saveParkingContributions()
     }
 
-    private func parseParkingLLMResponse(_ text: String) {
+    private func parseParkingLLMResponse(_ text: String) -> [String: String] {
         let lines = text.components(separatedBy: .newlines)
-        var needsFloorConfirm = false
+        let coordinate = parkingFloorStore.currentPoint?.coordinate
         var contribution: [String: String] = [:]
         for line in lines {
             let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -7185,71 +7337,20 @@ struct ContentView: View {
                 return true
             }
 
-            // Extract spot number — simplified "车位号" / traditional "車位號"
-            if let val = extractValue(from: trimmed, keywords: ["车位号", "車位號", "车位", "車位"]) {
-                llmSpotNumber = val
-                contribution["spot"] = val
-                hasParkingSpotData = true
+            if let value = extractValue(from: trimmed, keywords: ["车位号", "車位號", "车位", "車位"]) {
+                contribution["spot"] = value
             }
-
-            // Extract area code — simplified "区域号" / traditional "區域號"
-            if let val = extractValue(from: trimmed, keywords: ["区域号", "區域號", "区域", "區域"]) {
-                llmAreaCode = val
-                contribution["area"] = val
-                hasParkingSpotData = true
+            if let value = extractValue(from: trimmed, keywords: ["区域号", "區域號", "区域", "區域"]) {
+                contribution["area"] = value
             }
-
-            // Extract floor — simplified "楼层" / traditional "樓層"
-            if let rawFloorStr = extractValue(from: trimmed, keywords: ["楼层", "樓層"]) {
-                hasParkingSpotData = true
-                // 正規化 VLM 文字（「地面1」→「1」）—— 唔清走「地面」雜字會跟住落地圖標籤
-                let floorStr = ParkingFloorStore.cleanFloorText(rawFloorStr) ?? rawFloorStr
-                if let index = Self.parseFloorIndex(floorStr) {
-                    // 與氣壓計預測比較，觸發確認彈窗
-                    if let current = parkingFloorStore.allPoints.first,
-                       let barometerFloor = current.predictedFloorIndex,
-                       index != barometerFloor,
-                       !hasConfirmedFloorThisSession {
-                        // Defer: save pending floor, don't write to store yet
-                        pendingOriginalFloorIndex = barometerFloor
-                        pendingFloorText = floorStr
-                        pendingFloorIndex = index
-                        recognizedFloorToConfirm = index
-                        recognizedFloorText = floorStr
-                        showFloorConfirm = true
-                        pendingFloorPhotoID = currentRecognizingPhotoID
-                        needsFloorConfirm = true
-                    } else {
-                        // No confirmation needed — write floor immediately
-                        llmFloorText = floorStr
-                        llmFloorIndex = index
-                        contribution["floor"] = floorStr
-                    }
-                } else {
-                    llmFloorText = floorStr
-                    contribution["floor"] = floorStr
-                }
+            if let floor = extractValue(from: trimmed, keywords: ["楼层", "樓層"]), floor.uppercased() != "B" {
+                contribution["floor"] = ParkingFloorStore.cleanFloorText(floor, coordinate: coordinate) ?? floor
             }
         }
-
-        // Save this photo's contribution
-        if let photoID = currentRecognizingPhotoID {
-            if !contribution.isEmpty {
-                contribution["method"] = activeRecognitionMethod.rawValue
-                parkingPhotoContributions[photoID] = contribution
-            }
-            currentRecognizingPhotoID = nil
+        if let area = contribution["area"] {
+            contribution["area"] = ParkingPhotoRecognitionResult.areaLabel(area, spot: contribution["spot"])
         }
-
-        // Merge all contributions and display —
-        // if floor is pending confirmation, merge spot/area only (skip floor)
-        if needsFloorConfirm {
-            mergeParkingInfoExcludingFloor()
-        } else {
-            mergeAndDisplayParkingInfo()
-        }
-        saveParkingContributions()
-        // triggerOrbSpeedBoost 已由 stopOrbRecognitionBoost() 處理
+        return contribution
     }
 
     private func startParkingInfoSwitchTimer() {
@@ -7280,117 +7381,6 @@ struct ContentView: View {
         }
     }
 
-    private func boostOrbs(w: CGFloat, h: CGFloat, t: Double, isBoosted: Bool, orbSize: CGFloat, sixColorOpacity: Double = 0) -> some View {
-        let ax: CGFloat = w * 0.3
-        let ay: CGFloat = h * 0.3
-        let baseX: CGFloat = w * 0.5 - orbSize / 2
-        let baseY: CGFloat = h * 0.5 - orbSize / 2
-        let op: CGFloat = sixColorOpacity > 0 ? CGFloat(sixColorOpacity) : (isBoosted ? 0.5 : 0)
-        return ZStack {
-            boostOrb(hex: "F79B1C", op: op, orbSize: orbSize, baseX: baseX, baseY: baseY, t: t, sx: 0.7, sxMul: 1.3, cy: 0.5, cyMul: 1.1, phase: 0.0, ax: ax, ay: ay)
-            boostOrb(hex: "DB7FFB", op: op, orbSize: orbSize, baseX: baseX, baseY: baseY, t: t, sx: 0.6, sxMul: 1.5, cy: 0.8, cyMul: 1.2, phase: 1.0, ax: ax, ay: ay)
-            boostOrb(hex: "FFFFFF", op: sixColorOpacity > 0 ? CGFloat(sixColorOpacity * 0.8) : (isBoosted ? 0.4 : 0), orbSize: orbSize, baseX: baseX, baseY: baseY, t: t, sx: 0.5, sxMul: 1.7, cy: 0.7, cyMul: 1.0, phase: 2.0, ax: ax, ay: ay)
-            boostOrb(hex: "03AAF6", op: op, orbSize: orbSize, baseX: baseX, baseY: baseY, t: t, sx: 0.8, sxMul: 1.1, cy: 0.6, cyMul: 1.4, phase: 3.0, ax: ax, ay: ay)
-            boostOrb(hex: "ED75FA", op: op, orbSize: orbSize, baseX: baseX, baseY: baseY, t: t, sx: 0.65, sxMul: 1.4, cy: 0.55, cyMul: 1.6, phase: 4.0, ax: ax, ay: ay)
-            boostOrb(hex: "F62B6A", op: op, orbSize: orbSize, baseX: baseX, baseY: baseY, t: t, sx: 0.75, sxMul: 1.2, cy: 0.65, cyMul: 1.5, phase: 5.0, ax: ax, ay: ay)
-        }
-    }
-
-    private func boostOrb(hex: String, op: CGFloat, orbSize: CGFloat, baseX: CGFloat, baseY: CGFloat, t: Double, sx: Double, sxMul: Double, cy: Double, cyMul: Double, phase: Double, ax: CGFloat, ay: CGFloat) -> some View {
-        let ox = baseX + CGFloat(sin(t * sx + phase) + 0.3 * sin(t * sxMul + phase * 0.5)) * ax
-        let oy = baseY + CGFloat(cos(t * cy + phase) + 0.3 * cos(t * cyMul + phase * 0.5)) * ay
-        return Circle()
-            .fill(Color(hex: hex).opacity(Double(op)))
-            .blur(radius: 16)
-            .frame(width: orbSize, height: orbSize)
-            .offset(x: ox, y: oy)
-    }
-
-    private func triggerOrbSpeedBoost() {
-        // Phase 1: ramp up 1.0 → 1.5 (slow start)
-        withAnimation(.easeIn(duration: 1.0)) {
-            parkingOrbBoost = 1.5
-        }
-        // Phase 2: accelerate 1.5 → 2.6
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-            withAnimation(.easeIn(duration: 0.8)) {
-                self.parkingOrbBoost = 2.6
-            }
-        }
-        // Phase 3: hold at 2.6, then ramp down 2.6 → 1.0（延長六色動畫時長）
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
-            withAnimation(.easeOut(duration: 3.0)) {
-                self.parkingOrbBoost = 1.0
-            }
-        }
-    }
-
-    // MARK: - Orb Recognition Boost (識別中加速)
-
-    private func startOrbRecognitionBoost() {
-        // 取消正在進行的漸進停止
-        orbGradualStopTimer?.invalidate()
-        orbGradualStopTimer = nil
-        isOrbRecognizingBoost = true
-        // 確保 speedMultiplier 重置，避免同 entrance effect 疊加
-        animationClock.speedMultiplier = 1.0
-        // 記錄當前 elapsed 作為基準，識別期間用相對時間
-        orbBoostElapsedOffset = animationClock.elapsed
-        withAnimation(.easeInOut(duration: 3.0)) {
-            parkingOrbBoost = 5.0
-        }
-    }
-
-    /// 漸進停止：光球速度慢慢回歸正常（保持 isOrbRecognizingBoost=true 避免跳變）
-    private func stopOrbRecognitionBoostGradually(triggerSixColor: Bool, duration: TimeInterval = 3.0) {
-        // 保持 isOrbRecognizingBoost = true，orbElapsed 繼續用相對時間
-        // 只漸降 parkingOrbBoost：5.0 → 1.0
-        let startBoost = parkingOrbBoost
-        let startTime = Date()
-        orbGradualStopTimer?.invalidate()
-        orbGradualStopTimer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { timer in
-            let elapsed = Date().timeIntervalSince(startTime)
-            let progress = min(elapsed / duration, 1.0)
-            // easeInOut 曲線
-            let eased = progress < 0.5
-                ? 2 * progress * progress
-                : 1 - pow(-2 * progress + 2, 2) / 2
-            let newBoost = startBoost + (1.0 - startBoost) * eased
-            DispatchQueue.main.async {
-                parkingOrbBoost = newBoost
-                if progress >= 1.0 {
-                    timer.invalidate()
-                    orbGradualStopTimer = nil
-                    parkingOrbBoost = 1.0
-                    // boost 已到 1.0，切 flag 回正常
-                    // offset 保留唔歸零，避免 orbElapsed 跳變
-                    isOrbRecognizingBoost = false
-                    // orbBoostElapsedOffset 唔歸零：trig 係週期性，永久 offset 只 shift phase 不跳位置
-                    if triggerSixColor {
-                        triggerOrbSpeedBoost()
-                    }
-                }
-            }
-        }
-        RunLoop.main.add(orbGradualStopTimer!, forMode: .common)
-    }
-
-    private func stopOrbRecognitionBoost(triggerSixColor: Bool = true) {
-        // 取消正在進行的漸進停止
-        orbGradualStopTimer?.invalidate()
-        orbGradualStopTimer = nil
-        // offset 保留唔歸零（trig 週期性，永久 offset 只 shift phase 不跳位置）
-        // 立即重置（取消正在跑的 easeInOut 動畫）
-        withTransaction(Transaction(animation: .none)) {
-            parkingOrbBoost = 1.0
-        }
-        isOrbRecognizingBoost = false
-        // 只有識別成功時才觸發六色 ramp up
-        if triggerSixColor {
-            triggerOrbSpeedBoost()
-        }
-    }
-
     private static func parseFloorIndex(_ text: String) -> Int? {
         // 統一交俾 ParkingFloorStore：牌面樓層文字按當前樓層慣例（香港/內地）換算成內部指數
         ParkingFloorStore.parseFloorIndex(text)
@@ -7417,8 +7407,11 @@ struct ContentView: View {
 
     /// 開編輯器：樓層欄初始值用**當前顯示緊嘅樓層**（牌面文字優先，其次手動／預測指數格式化）
     private func openSpotEditor() {
-        editSpotNumber = llmSpotNumber ?? ""
-        editAreaCode = llmAreaCode ?? ""
+        let current = currentParkingRecognitionFields
+        editSpotNumber = current["spot"] ?? ""
+        editAreaCode = current["area"] ?? ""
+        editSpotNumberInitial = editSpotNumber
+        editAreaCodeInitial = editAreaCode
         editFloorText = activeParkingPoint?.displayFloor ?? llmFloorText ?? ""
         editFloorTextInitial = editFloorText
         showSpotEditor = true
@@ -7442,67 +7435,41 @@ struct ContentView: View {
         return lines.joined(separator: "\n")
     }
 
-    /// Merge contributions but skip floor if pending confirmation.
-    /// Called immediately so spot/area update live, while floor waits for user OK.
-    private func mergeParkingInfoExcludingFloor() {
-        var spot: String? = nil
-        var area: String? = nil
-        for (_, contribution) in parkingPhotoContributions {
-            if let s = contribution["spot"], spot == nil { spot = s }
-            if let a = contribution["area"], area == nil { area = a }
-        }
-        llmSpotNumber = spot
-        llmAreaCode = area
-        if spot != nil || area != nil {
-            hasParkingSpotData = true
-        }
-        // Don't write floor — it's pending confirmation
-        parkingFloorStore.updateLLMData(
-            spotNumber: spot, areaCode: area,
-            floorText: nil, floorIndex: nil
-        )
-        if spot != nil || area != nil {
-            startParkingInfoSwitchTimer()
-        }
-    }
-
     private func mergeAndDisplayParkingInfo() {
-        var spot: String? = nil
-        var area: String? = nil
-        var floor: String? = nil
-        var floorIdx: Int? = nil
-
-        for (_, contribution) in parkingPhotoContributions {
-            if let s = contribution["spot"], spot == nil { spot = s }
-            if let a = contribution["area"], area == nil { area = a }
-            if let f = contribution["floor"], floor == nil {
-                floor = f
-                floorIdx = Self.parseFloorIndex(f)
-            }
+        let ordered = photoStorage.photos.compactMap { parkingPhotoContributions[$0.id] }
+        let spot = manualParkingFields["spot"] ?? ordered.lazy.compactMap { $0["spot"] }.first
+        let area = manualParkingFields["area"] ?? ordered.lazy.compactMap { $0["area"] }.first
+        let point = parkingFloorStore.currentPoint
+        let floor: String?
+        if point?.isFloorConfirmed == true {
+            floor = point?.llmFloorText
+        } else {
+            floor = ordered.lazy.compactMap { $0["floor"] }.first
         }
-
-        llmSpotNumber = spot
-        llmAreaCode = area
+        llmSpotNumber = spot?.isEmpty == false ? spot : nil
+        llmAreaCode = area?.isEmpty == false ? area : nil
         llmFloorText = floor
-        llmFloorIndex = floorIdx
-        if spot != nil || area != nil || floor != nil {
+        llmFloorIndex = floor.flatMap(Self.parseFloorIndex)
+        if llmSpotNumber != nil || llmAreaCode != nil || floor != nil {
             hasParkingSpotData = true
         }
 
-        // 同步到 ParkingFloorStore（統一數據源）
         parkingFloorStore.updateLLMData(
-            spotNumber: spot, areaCode: area, floorText: floor, floorIndex: floorIdx
+            spotNumber: llmSpotNumber, areaCode: llmAreaCode, floorText: floor,
+            floorIndex: llmFloorIndex
         )
-
-        if hasLLMResult {
-            startParkingInfoSwitchTimer()
-        }
+        if hasLLMResult { startParkingInfoSwitchTimer() }
     }
 
     private func saveParkingContributions() {
         let d = Self.appGroupDefaults ?? .standard
         if let data = try? JSONEncoder().encode(parkingPhotoContributions) {
             d.set(data, forKey: "parkingPhotoContributions")
+        }
+        if manualParkingFields.isEmpty {
+            d.removeObject(forKey: "parkingRecognitionEdits")
+        } else if let data = try? JSONEncoder().encode(manualParkingFields) {
+            d.set(data, forKey: "parkingRecognitionEdits")
         }
         d.synchronize()
     }
@@ -7523,14 +7490,14 @@ struct ContentView: View {
         llmFloorText = nil
         llmFloorIndex = nil
         llmRawResult = nil
-        llmError = nil
+        photoRecognitionStatuses.removeAll()
+        manualParkingFields.removeAll()
         hasParkingSpotData = false
-        llmPollTimer?.invalidate()
-        llmPollTimer = nil
         parkingInfoSwitchTimer?.invalidate()
         parkingInfoSwitchTimer = nil
         let d = Self.appGroupDefaults ?? .standard
         d.removeObject(forKey: "parkingPhotoContributions")
+        d.removeObject(forKey: "parkingRecognitionEdits")
         d.synchronize()
         // 清除 ParkingFloorStore 中的 LLM 數據
         parkingFloorStore.updateLLMData(spotNumber: nil, areaCode: nil, floorText: nil, floorIndex: nil)
@@ -7560,7 +7527,8 @@ struct ContentView: View {
 
         destinationManager.requestRoute(
             from: loc.coordinate,
-            to: dest.coordinate
+            to: dest.coordinate,
+            requestsAlternateRoutes: bestRouteRequestsAlternates
         ) { result in
             DispatchQueue.main.async {
                 guard scenePhase == .active, markerOverview.mode != .airport, routingDestination?.id == dest.id,
@@ -7589,34 +7557,6 @@ struct ContentView: View {
                         etaText = "\(h)h \(m)m"
                     }
                     lastETASuccessLocation = CLLocation(latitude: result.source.latitude, longitude: result.source.longitude)
-                }
-            }
-        }
-    }
-
-    private func recalculateRoute() {
-        guard scenePhase == .active else { return }
-        if let station = lpgRouteTarget {
-            startNavigationToHKLocation(station.coordinate, lpgStation: station, rerouting: true)
-            return
-        }
-        if let meter = meterRouteTarget {
-            startNavigationToMeter(meter)
-            return
-        }
-        guard let destination = routingDestination,
-              let currentLocation = locationManager.lastLocation else { return }
-        destinationManager.requestRoute(from: currentLocation.coordinate, to: destination.coordinate, force: true) { result in
-            guard let route = result?.route else { return }
-            DispatchQueue.main.async {
-                guard scenePhase == .active, showingRoute, meterRouteTarget == nil, lpgRouteTarget == nil,
-                      routingDestination?.id == destination.id else { return }
-                routeOverlayToken = UUID()
-                routeOverlayAnimationToken = nil
-                withAnimation {
-                    showingRoute = true
-                    routePolyline = route.polyline
-                    routeAnimationPolyline = nil
                 }
             }
         }
@@ -7676,6 +7616,13 @@ struct ContentView: View {
                     && !$0.walking && !$0.running && !$0.cycling
             } ?? false
             if stationaryFix || stationaryMotion { pending?.stopped = true }
+        }
+        // Once the foreground has resumed an accepted parking visit, discard its
+        // temporary stopped override so the Live Activity stays parked on relock.
+        if pending?.stopped == true, isInForeground, timerRunning,
+           lastKnownArrivalDate == visit.arrivalDate,
+           !ParkingEntryClock.ignoresVisit(arrival: visit.arrivalDate, dismissedThrough: parkingVisitsDismissedThrough) {
+            pending = nil
         }
         if pendingVisitDeparture != pending { pendingVisitDeparture = pending }
     }
@@ -7965,30 +7912,13 @@ struct ContentView: View {
             ParkingRecognitionToggle(enabled: Binding(
                 get: { vlmRecognitionEnabled && !(isNonAutomotiveArrival && !hasParkingSpotData) },
                 set: { vlmRecognitionEnabled = $0 }))
-            .alert(String(localized: "車位識別未完成"), isPresented: Binding(
-                get: { llmError != nil }, set: { if !$0 { llmError = nil } }
-            )) {
-                Button(String(localized: "確定"), role: .cancel) { llmError = nil }
-            } message: {
-                Text(llmError ?? "")
-            }
             .disabled(isNonAutomotiveArrival && !hasParkingSpotData)
             .position(x: 26, y: camH - 26)
 
-            // Delete button on selected photo (positioned at photo's top-left corner)
-            if let idx = selectedPhotoIndex, idx < photoStorage.photos.count,
-               showDeleteButton, deletingPhotoID == nil {
-                Button {
-                    triggerSmokyDissolve(index: idx)
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 30, height: 30)
-                        .glassEffect(.regular, in: .circle)
-                }
-                .position(x: 40, y: 34)
-                .transition(.opacity)
+            if deletingPhotoID == nil, showDeleteButton, !isSwipingPhoto,
+               let index = selectedPhotoIndex, photoStorage.photos.indices.contains(index) {
+                selectedPhotoControls(index: index, cameraSize: CGSize(width: camW, height: camH))
+                    .transition(.opacity)
             }
 
             // Thumbnail-only tap area for expanding (top-left, matching thumb position)
@@ -8005,6 +7935,108 @@ struct ContentView: View {
             }
         }
         .frame(width: camW, height: camH)
+    }
+
+    private func selectedPhotoControls(index: Int, cameraSize: CGSize) -> some View {
+        let photo = photoStorage.photos[index]
+        let photoSize = ParkingPhotoLayout.selectedSize(cameraHeight: cameraSize.height)
+        let fields = parkingPhotoContributions[photo.id] ?? [:]
+        let status = photoRecognitionStatuses[photo.id] ?? (fields.isEmpty ? nil : .complete)
+        let area = fields["area"].flatMap { ParkingPhotoRecognitionResult.areaLabel($0, spot: fields["spot"]) }
+        let values = [fields["spot"], area, fields["floor"]].compactMap { $0 }
+        return ZStack {
+            HStack(spacing: 8) {
+                Button {
+                    triggerSmokyDissolve(index: index)
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 32, height: 32)
+                        .glassEffect(.clear.interactive(), in: .circle)
+                        .frame(width: 44, height: 44, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "刪除"))
+
+                Spacer(minLength: 6)
+
+                Button {
+                    if let image = photo.image {
+                        recognizeParkingWithLLM(image: image, photoID: photo.id)
+                    } else {
+                        photoRecognitionStatuses[photo.id] = .failed(String(localized: "未能讀取相片"))
+                    }
+                } label: {
+                    Label(String(localized: "重新識別車位資訊"), systemImage: "arrow.clockwise")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.45), radius: 1, y: 1)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 36)
+                        .glassEffect(.clear.interactive(), in: .capsule)
+                        .frame(minHeight: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .disabled(status?.isBusy == true || (isNonAutomotiveArrival && !hasParkingSpotData))
+                .accessibilityIdentifier("parkingPhotoRecognizeAgain")
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 7)
+            .frame(maxHeight: .infinity, alignment: .top)
+
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 5) {
+                    photoStatusIcon(status)
+                    Text(String(format: String(localized: "相片 %d"), index + 1))
+                        .fontWeight(.semibold)
+                }
+                Text(status?.title ?? String(localized: "尚未進行識別"))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                if case let .failed(message) = status {
+                    Text(message).lineLimit(2)
+                } else if !values.isEmpty {
+                    Text(values.joined(separator: " · ")).lineLimit(1)
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .glassEffect(.regular, in: .rect(cornerRadius: 12))
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("parkingPhotoStatus.\(index + 1)")
+            .frame(maxWidth: min(190, photoSize.width - 54), alignment: .trailing)
+            .padding([.trailing, .bottom], 12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            .allowsHitTesting(false)
+        }
+        .frame(width: photoSize.width, height: photoSize.height)
+        .frame(width: cameraSize.width, height: cameraSize.height)
+    }
+
+    @ViewBuilder
+    private func photoStatusIcon(_ status: ParkingPhotoRecognitionStatus?) -> some View {
+        if status == .recognizing {
+            ProgressView().tint(.primary).controlSize(.mini)
+        } else {
+            let symbol = switch status {
+            case .queued, .ready: "clock"
+            case .awaitingOverwriteConfirmation: "ellipsis.circle"
+            case .complete: "checkmark.circle.fill"
+            case .failed: "exclamationmark.circle"
+            case .cancelled: "minus.circle"
+            default: "circle.dashed"
+            }
+            Image(systemName: symbol)
+                .font(.caption2.weight(.semibold))
+                .accessibilityHidden(true)
+        }
     }
 
     private var cameraDimOverlay: some View {
@@ -8145,7 +8177,7 @@ struct ContentView: View {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                         let camH: CGFloat = parkingMemoryUsesLandscapeLayout ? 211 : 235
                         let expandedH: CGFloat = 32 * 3.8
-                        let fullScale: CGFloat = (camH - 24) / expandedH
+                        let fullScale = ParkingPhotoLayout.selectedSize(cameraHeight: camH).height / expandedH
                         isSwipingPhoto = true
                         swipePhotoScale = fullScale
 
@@ -8200,7 +8232,8 @@ struct ContentView: View {
         Group {
             if deletingPhotoID != nil, let img = deletingImage {
                 let expandedH: CGFloat = 32 * 3.8
-                let selectedScale: CGFloat = ((parkingMemoryUsesLandscapeLayout ? 211 : 235) - 24) / expandedH
+                let cameraHeight: CGFloat = parkingMemoryUsesLandscapeLayout ? 211 : 235
+                let selectedScale = ParkingPhotoLayout.selectedSize(cameraHeight: cameraHeight).height / expandedH
                 let delTiltX = tiltAngleX[deletingIndex ?? -1] ?? 0
                 let delTiltY = tiltAngleY[deletingIndex ?? -1] ?? 0
                 let delTiltScale: CGFloat = 1.0 + abs(delTiltX) * 0.003
@@ -8636,7 +8669,7 @@ struct ContentView: View {
             withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) {
                 // Remove photo from storage
                 photoStorage.deletePhoto(photo)
-                if self.currentRecognizingPhotoID == targetID { self.cancelParkingImageRecognition() }
+                self.cancelRecognition(for: targetID)
                 // Remove this photo's parking info contribution
                 self.parkingPhotoContributions.removeValue(forKey: targetID)
                 self.mergeAndDisplayParkingInfo()
@@ -8699,10 +8732,23 @@ extension Notification.Name {
 
 // MARK: - Camera Preview
 struct CameraPreviewView: UIViewRepresentable {
+    enum CaptureChannel {
+        case parking, recognitionPreview
+
+        var request: Notification.Name {
+            self == .parking ? .captureParkingPhoto : Notification.Name("captureParkingPreviewPhoto")
+        }
+
+        var result: Notification.Name {
+            self == .parking ? .parkingPhotoCaptured : Notification.Name("parkingPreviewPhotoCaptured")
+        }
+    }
+
     var isLandscape: Bool = false
     var sessionRunning: Bool = true
     var onPausedFrame: ((UIImage?) -> Void)? = nil
     var onPreviewReady: (() -> Void)? = nil
+    var captureChannel: CaptureChannel = .parking
     
     func makeUIView(context: Context) -> UIView {
         let view = CameraPreviewSurface(frame: .zero)
@@ -8803,7 +8849,7 @@ struct CameraPreviewView: UIViewRepresentable {
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator()
+        Coordinator(channel: captureChannel)
     }
 
     static func dismantleUIView(_ uiView: UIView, coordinator: Coordinator) {
@@ -8824,6 +8870,7 @@ struct CameraPreviewView: UIViewRepresentable {
         private var generation = 0
         private var pendingFreeze: ((UIImage?) -> Void)?
         private var pendingReady: (() -> Void)?
+        private let photoDelegate: CameraPhotoDelegate
 
         func setRunning(_ running: Bool, onPausedFrame: ((UIImage?) -> Void)?, onReady: (() -> Void)?) {
             guard requestedRunning != running else { return }
@@ -8921,12 +8968,13 @@ struct CameraPreviewView: UIViewRepresentable {
 
         deinit { NotificationCenter.default.removeObserver(self) }
 
-        override init() {
+        init(channel: CaptureChannel) {
+            photoDelegate = CameraPhotoDelegate(result: channel.result)
             super.init()
             NotificationCenter.default.addObserver(
                 self,
                 selector: #selector(handleCapture),
-                name: .captureParkingPhoto,
+                name: channel.request,
                 object: nil
             )
         }
@@ -8943,7 +8991,7 @@ struct CameraPreviewView: UIViewRepresentable {
                     connection.videoOrientation = landscape ? .landscapeRight : .portrait
                 }
                 let settings = AVCapturePhotoSettings()
-                output.capturePhoto(with: settings, delegate: CameraPhotoDelegate.shared)
+                output.capturePhoto(with: settings, delegate: photoDelegate)
             }
         }
     }
@@ -8958,17 +9006,20 @@ private final class CameraPreviewSurface: UIView {
 }
 
 class CameraPhotoDelegate: NSObject, AVCapturePhotoCaptureDelegate {
-    static let shared = CameraPhotoDelegate()
-    var photoCaptured: ((UIImage) -> Void)?
+    private let result: Notification.Name
+
+    init(result: Notification.Name) {
+        self.result = result
+    }
 
     func photoOutput(_ output: AVCapturePhotoOutput,
                      didFinishProcessingPhoto photo: AVCapturePhoto,
                      error: Error?) {
         guard let data = photo.fileDataRepresentation(),
               let image = UIImage(data: data) else { return }
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [result] in
             NotificationCenter.default.post(
-                name: .parkingPhotoCaptured,
+                name: result,
                 object: image
             )
         }
@@ -9023,7 +9074,7 @@ struct CameraPhotoItem: View {
         if let img = photo.image {
             let photoW = isExpanded ? expandedW : baseW
             let photoH = isExpanded ? expandedH : baseH
-            let selectedScale: CGFloat = (cameraHeight - 24) / expandedH
+            let selectedScale = ParkingPhotoLayout.selectedSize(cameraHeight: cameraHeight).height / expandedH
             // Swipe scale: if this photo is being swiped, use explicit swipePhotoScale
             let isThisSwiping = isSelected && isSwipingPhoto
             let photoScale: CGFloat = {

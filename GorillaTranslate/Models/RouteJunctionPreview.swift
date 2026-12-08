@@ -3,7 +3,8 @@ import MapKit
 struct RouteJunctionStep: Identifiable {
     enum Symbol {
         case start, arrive, straight, left, right, slightLeft, slightRight
-        case forkLeft, forkRight, mergeLeft, mergeRight, exitLeft, exitRight, uTurn, unknown
+        case forkLeft, forkRight, mergeLeft, mergeRight, exitLeft, exitRight, unknown
+        case uTurn(left: Bool)
         case roundabout(exit: Int?, layout: RoundaboutLayout?, clockwise: Bool?)
     }
 
@@ -21,6 +22,8 @@ struct RouteJunctionStep: Identifiable {
         let clockwise: Bool
         var twoLanes = false
         var oppositeEntranceLane: Int? = nil
+        var entrySite: MKMapPoint? = nil
+        var exitSite: MKMapPoint? = nil
 
         var alternativeExits: [Int] {
             arms.indices.filter { arms[$0].canExit && $0 != entrance && $0 != departure && $0 != oppositeEntranceLane }
@@ -36,8 +39,20 @@ struct RouteJunctionStep: Identifiable {
     let approach: [MKMapPoint]
     let departure: [MKMapPoint]
     let following: [MKMapPoint]
+    let signedExit: String?
+    private let bilingualRoadNames: [String: MapDisplayLanguage.BilingualName]
+
+    // TD Route 9 diagram and Road Centreline, Tolo Highway southbound divergence.
+    private static let toloExit3A = MKMapPoint(CLLocationCoordinate2D(latitude: 22.4128755, longitude: 114.2127569))
 
     var highwayExit: String? {
+        if let signedExit { return signedExit }
+        if case .roundabout = symbol { return nil }
+        if let marker = instruction.range(of: #"(?:第\s*)?([0-9]{1,3}[A-Z]?)\s*(?:號|号)?\s*出口|出口\s*([0-9]{1,3}[A-Z]?)(?![0-9A-Z])"#,
+                                          options: [.regularExpression, .caseInsensitive]),
+           let code = instruction[marker].range(of: #"[0-9]{1,3}[A-Z]?"#, options: [.regularExpression, .caseInsensitive]) {
+            return instruction[code].uppercased()
+        }
         let prefix = #"^(?:(?:take|use)\s+(?:the\s+)?)?exit\s+"#
         guard let marker = instruction.range(of: prefix, options: [.regularExpression, .caseInsensitive]),
               let number = instruction[marker.upperBound...].range(of: #"^\d{1,3}[A-Z]?\b"#,
@@ -46,6 +61,87 @@ struct RouteJunctionStep: Identifiable {
     }
 
     var displayInstruction: String {
+        roadName() ?? maneuverTitle()
+    }
+
+    var isHighwayExit: Bool {
+        switch symbol {
+        case .start, .arrive, .roundabout, .uTurn: false
+        case .exitLeft, .exitRight: true
+        default: highwayExit != nil
+        }
+    }
+
+    func spokenNames(language: String) -> (road: String?, direction: String?) {
+        let names = roadName(language: language)?.components(separatedBy: " · ") ?? []
+        if signedExit == "3A" { return (names.first, names.dropFirst().first) }
+
+        guard let sourceDirection = providerSignpostedDirection else { return (names.first, nil) }
+        let sourceRoad = providerRoadName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let namesOnlyDirection = sourceRoad == sourceDirection ||
+            (sourceRoad?.hasSuffix(sourceDirection) == true &&
+             sourceRoad?.range(of: #"^(?:前往|通往|往|朝向)"#, options: .regularExpression) != nil)
+        let road = namesOnlyDirection ? nil : names.first
+        let direction = MapDisplayLanguage.normalize(sourceDirection, language: language)
+        guard MapDisplayLanguage.isChinese(language), !MapDisplayLanguage.containsHan(direction),
+              site.map({ MapRegionJudge.isHongKongGeometric($0.coordinate) }) == true else { return (road, direction) }
+
+        // Match every name on the sign before announcing its direction.
+        let namesOnSign = sourceDirection.replacingOccurrences(of: #"(?i)\s+and\s+|\s*/\s*"#,
+                                                                with: ",", options: .regularExpression)
+            .split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        let localized = namesOnSign.compactMap { MapDisplayLanguage.hongKongPlaceName($0, language: language) }
+        let destination = !localized.isEmpty && localized.count == namesOnSign.count ? localized.joined(separator: "、") : nil
+        return (road, destination)
+    }
+
+    private var providerSignpostedDirection: String? {
+        let patterns = [
+            #"(?i)\btowards?\s+"#,
+            #"(?i)\bexit\s+[0-9]{1,3}[A-Z]?\s+to\s+"#,
+            #"(?:^|(?<=出口)|(?<=駛出)|(?<=驶出)|(?<=[左右][轉转])|(?<=[，,；;]))\s*(?:前往|通往|往|朝向)\s*"#
+        ]
+        for pattern in patterns {
+            guard let marker = instruction.range(of: pattern, options: .regularExpression) else { continue }
+            let direction = instruction[marker.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+            if !direction.isEmpty { return direction }
+        }
+        return nil
+    }
+
+    func roadName(language: String = LanguageManager.languageCode) -> String? {
+        if signedExit == "3A" {
+            return String(localized: "大老山公路 · 馬鞍山、九龍（東）", bundle: LanguageManager.bundle(for: language),
+                          locale: Locale(identifier: language))
+        }
+        guard let name = providerRoadName?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !name.isEmpty else { return nil }
+        // MapKit sometimes describes an unnamed link instead of supplying a street name.
+        if name.range(of: #"(?i)^(?:(?:the|a|an)\s+)?(?:road|ramp|slip road|motorway|highway|exit)\.?$"#,
+                      options: .regularExpression) != nil { return nil }
+        let inHongKong = site.map { MapRegionJudge.isHongKongGeometric($0.coordinate) } == true
+        if !inHongKong && bilingualRoadNames.isEmpty {
+            if let site, MapRegionJudge.isMainland(site.coordinate) {
+                return name.components(separatedBy: " · ").map { part in
+                    let localized = MapDisplayLanguage.mainlandSearchLabel(part, language: language)
+                    return localized.range(of: #"[A-Za-z]"#, options: .regularExpression) == nil
+                        ? localized : MapDisplayLanguage.normalize(part, language: language)
+                }.joined(separator: " · ")
+            }
+            return MapDisplayLanguage.normalize(name, language: language)
+        }
+        return name.components(separatedBy: " · ").map { part in
+            let matched = bilingualRoadNames[MapDisplayLanguage.roadKey(part)]?.name(for: language)
+            let bundled = inHongKong && matched == nil ? MapDisplayLanguage.hongKongRoadName(part, language: language) : nil
+            return matched ?? bundled ?? MapDisplayLanguage.normalize(part, language: language)
+        }.joined(separator: " · ")
+    }
+
+    fileprivate var providerRoadName: String? {
+        switch symbol {
+        case .start, .arrive: return nil
+        default: break
+        }
         let englishManeuver = #"^(?:at (?:the )?roundabout[,，]?\s+)?(?:turn|keep|merge|bear|continue|take|exit|stay|head)\b"#
         if let maneuver = instruction.range(of: englishManeuver, options: [.regularExpression, .caseInsensitive]) {
             let remainder = instruction[maneuver.upperBound...]
@@ -68,6 +164,11 @@ struct RouteJunctionStep: Identifiable {
                 return String(remainder[direction.upperBound...])
             }
         }
+        let chineseRoadSuffix = #"(?<=駛入|驶入|進入|进入|轉入|转入|匯入|汇入|併入|并入)\s*[^，,。；;]+[。.]?$"#
+        if let match = instruction.range(of: chineseRoadSuffix, options: .regularExpression) {
+            let road = instruction[match].trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+            if !road.isEmpty { return road }
+        }
         let chineseRoadPrefix = #"^(?:在(?:迴旋處|回旋處|環島|环岛|圓環|圆环)[，,、]?\s*)?(?:從第[^，,。]{1,8}出口|从第[^，,。]{1,8}出口|取第[^，,。]{1,8}出口|(?:稍?向|靠|往)?[左右](?:轉彎|转弯|轉|转)?|繼續直行|继续直行|直行)[，,、]?\s*(?:駛入|驶入|進入|进入|轉入|转入|匯入|汇入|併入|并入|到|上)?\s*"#
         if let prefix = instruction.range(of: chineseRoadPrefix, options: .regularExpression) {
             let road = instruction[prefix.upperBound...]
@@ -77,12 +178,35 @@ struct RouteJunctionStep: Identifiable {
                 return String(road)
             }
         }
-        return instruction
+        return nil
+    }
+
+    func maneuverTitle(language: String = LanguageManager.languageCode) -> String {
+        let key: String.LocalizationValue = switch symbol {
+        case .start: "出發"
+        case .arrive: "到達目的地"
+        case .straight: "直行"
+        case .unknown: "沿路線行駛"
+        case .left: "向左轉"
+        case .right: "向右轉"
+        case .slightLeft: "稍向左轉"
+        case .slightRight: "稍向右轉"
+        case .forkLeft: "分岔靠左"
+        case .forkRight: "分岔靠右"
+        case .mergeLeft: "向左匯入"
+        case .mergeRight: "向右匯入"
+        case .exitLeft: "左側出口"
+        case .exitRight: "右側出口"
+        case .uTurn: "掉頭"
+        case .roundabout: "迴旋處"
+        }
+        return String(localized: key, bundle: LanguageManager.bundle(for: language), locale: Locale(identifier: language))
     }
 
     init(id: Int, instruction: String, distance: CLLocationDistance?, symbol: Symbol,
          branches: [Double] = [], site: MKMapPoint? = nil,
-         approach: [MKMapPoint] = [], departure: [MKMapPoint] = [], following: [MKMapPoint] = []) {
+         approach: [MKMapPoint] = [], departure: [MKMapPoint] = [], following: [MKMapPoint] = [],
+         signedExit: String? = nil, bilingualRoadNames: [String: MapDisplayLanguage.BilingualName] = [:]) {
         self.id = id
         self.instruction = instruction
         self.distance = distance
@@ -92,6 +216,8 @@ struct RouteJunctionStep: Identifiable {
         self.approach = approach
         self.departure = departure
         self.following = following
+        self.signedExit = signedExit
+        self.bilingualRoadNames = bilingualRoadNames
     }
 
     static func make(from route: MKRoute) -> [Self] {
@@ -104,7 +230,9 @@ struct RouteJunctionStep: Identifiable {
             let instruction = step.instructions.trimmingCharacters(in: .whitespacesAndNewlines)
             let incoming = index > 0 ? Array(paths[index - 1].reversed()) : []
             let approach = Array(nearby(incoming, limit: 155).reversed())
-            let symbol = classify(instruction, approach: approach, departure: paths[index])
+            let site = paths[index].first ?? approach.last
+            let mainland = site.map { MapRegionJudge.isMainland($0.coordinate) } ?? false
+            let symbol = classify(instruction, approach: approach, departure: paths[index], mainland: mainland)
             if !instruction.isEmpty {
                 let departure: [MKMapPoint]
                 let following: [MKMapPoint]
@@ -116,9 +244,18 @@ struct RouteJunctionStep: Identifiable {
                     following = []
                 }
                 // The distance covers the segment governed by this instruction.
-                result.append(Self(id: index + 1, instruction: instruction, distance: step.distance,
-                                   symbol: symbol, site: departure.first ?? approach.last,
-                                   approach: approach, departure: departure, following: following))
+                var maneuver = Self(id: index + 1, instruction: instruction, distance: step.distance,
+                                    symbol: symbol, site: site,
+                                    approach: approach, departure: departure, following: following)
+                if maneuver.highwayExit == "7", Self.usesToloExit3A(approach: approach, departure: paths[index]) {
+                    // MapKit can describe the Route 2 exit for the parallel ramp to the same road.
+                    // Keep the signed Route 9 exit, at the actual Tolo Highway divergence.
+                    if result.last?.highwayExit == "3A" { result.removeLast() }
+                    maneuver = Self(id: maneuver.id, instruction: instruction, distance: step.distance,
+                                    symbol: .exitLeft, site: Self.toloExit3A, approach: approach,
+                                    departure: departure, following: following, signedExit: "3A")
+                }
+                result.append(maneuver)
             }
         }
         if case .arrive = result.last?.symbol {} else {
@@ -126,6 +263,16 @@ struct RouteJunctionStep: Identifiable {
                                distance: nil, symbol: .arrive))
         }
         return result
+    }
+
+    private static func usesToloExit3A(approach: [MKMapPoint], departure: [MKMapPoint]) -> Bool {
+        let upstream = MKMapPoint(CLLocationCoordinate2D(latitude: 22.41405, longitude: 114.21298))
+        let ramp = MKMapPoint(CLLocationCoordinate2D(latitude: 22.41155, longitude: 114.21275))
+        guard let start = departure.first, start.distance(to: toloExit3A) <= 58 else { return false }
+        let incoming = sampled(approach, spacing: 8)
+        let outgoing = sampled(nearby(departure, limit: 250), spacing: 8)
+        return incoming.contains { $0.distance(to: upstream) <= 26 }
+            && outgoing.contains { $0.distance(to: ramp) <= 20 }
     }
 
     private static func nearby(_ points: [MKMapPoint], limit: Double) -> [MKMapPoint] {
@@ -147,7 +294,7 @@ struct RouteJunctionStep: Identifiable {
         return selected
     }
 
-    fileprivate static func sampled(_ points: [MKMapPoint], spacing: Double) -> [MKMapPoint] {
+    static func sampled(_ points: [MKMapPoint], spacing: Double) -> [MKMapPoint] {
         guard let first = points.first else { return [] }
         var result = [first]
         var remaining = spacing
@@ -179,7 +326,7 @@ struct RouteJunctionStep: Identifiable {
         return Self.bearing(from: upstream, to: end)
     }
 
-    private static func classify(_ instruction: String, approach: [MKMapPoint], departure: [MKMapPoint]) -> Symbol {
+    static func classify(_ instruction: String, approach: [MKMapPoint], departure: [MKMapPoint], mainland: Bool) -> Symbol {
         let text = instruction.lowercased()
         func has(_ phrases: [String]) -> Bool { phrases.contains { text.contains($0) } }
         if has(["arrive", "destination is", "目的地を", "到達目的地", "到达目的地", "抵達目的地", "抵达目的地"]) {
@@ -189,9 +336,12 @@ struct RouteJunctionStep: Identifiable {
                 "圆环", "ロータリー", "ラウンドアバウト", "회전교차로", "rond-point", "kreisel",
                 "kreisverkehr", "rotonda", "rotatória", "rotonde", "rondo", "кругов", "วงเวียน",
                 "bùng binh", "bulatan"]) {
-            return .roundabout(exit: exitOrdinal(text), layout: nil, clockwise: nil)
+            return .roundabout(exit: exitOrdinal(text), layout: nil, clockwise: !mainland)
         }
-        if has(["u-turn", "u turn", "掉頭", "掉头", "迴轉", "调头", "uターン"]) { return .uTurn }
+        if has(["u-turn", "u turn", "掉頭", "掉头", "迴轉", "回转", "调头", "調頭", "uターン"]) {
+            let explicitSide = text.range(of: #"[左右](?:轉|转)?(?:掉[頭头]|調頭|调头|迴轉|回转)"#, options: .regularExpression)
+            return .uTurn(left: explicitSide.map { text[$0].first == "左" } ?? mainland)
+        }
         if text.range(of: #"^turn\s+left\b|^(?:向|往)?左(?:轉|转)"#, options: .regularExpression) != nil { return .left }
         if text.range(of: #"^turn\s+right\b|^(?:向|往)?右(?:轉|转)"#, options: .regularExpression) != nil { return .right }
 
@@ -217,7 +367,7 @@ struct RouteJunctionStep: Identifiable {
             switch abs(turn) {
             case ..<23: return left != right ? (left ? .slightLeft : .slightRight) : .straight
             case ..<58: return turn < 0 ? .slightLeft : .slightRight
-            case 155...: return left != right ? (left ? .left : .right) : .uTurn
+            case 155...: return left != right ? (left ? .left : .right) : .uTurn(left: mainland)
             default: return (direction ?? (turn < 0)) ? .left : .right
             }
         }
@@ -240,9 +390,11 @@ struct RouteJunctionStep: Identifiable {
         return nil
     }
 
-    fileprivate func replacing(symbol: Symbol, branches: [Double] = []) -> Self {
+    fileprivate func replacing(symbol: Symbol, branches: [Double] = [],
+                               roadNames: [String: MapDisplayLanguage.BilingualName] = [:]) -> Self {
         Self(id: id, instruction: instruction, distance: distance, symbol: symbol, branches: branches,
-             site: site, approach: approach, departure: departure, following: following)
+             site: site, approach: approach, departure: departure, following: following,
+             signedExit: signedExit, bilingualRoadNames: roadNames)
     }
 }
 
@@ -300,43 +452,82 @@ struct RouteJunctionRoads {
         }
 
         let geometry: Geometry?
-        let properties: [String: Int?]
+        struct Property: Decodable {
+            let number: Int?
+            let text: String?
 
-        func property(_ key: String) -> Int? { properties[key] ?? nil }
+            init(from decoder: Decoder) throws {
+                let value = try decoder.singleValueContainer()
+                number = try? value.decode(Int.self)
+                text = try? value.decode(String.self)
+            }
+        }
+
+        let properties: [String: Property]
+
+        func property(_ key: String) -> Int? { properties[key]?.number }
+
+        var streetName: MapDisplayLanguage.BilingualName? {
+            guard let english = properties["STREET_ENAME"]?.text?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  let chinese = properties["STREET_CNAME"]?.text?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !MapDisplayLanguage.roadKey(english).isEmpty, !MapDisplayLanguage.roadKey(chinese).isEmpty else { return nil }
+            return .init(english: english.capitalized, chinese: chinese)
+        }
     }
 
     private let circles: [Circle]
     private let roads: [Road]
+    private let roadNames: [String: MapDisplayLanguage.BilingualName]
 
     static func covers(_ point: MKMapPoint) -> Bool {
         let coordinate = point.coordinate
         return (22.135...22.565).contains(coordinate.latitude) &&
-            (113.825...114.5).contains(coordinate.longitude)
+            (113.825...114.5).contains(coordinate.longitude) && !MapRegionJudge.isMainland(coordinate)
     }
 
     static func load(near steps: [RouteJunctionStep]) async throws -> Self? {
-        let points = steps.flatMap { step -> [MKMapPoint] in
-            if case .roundabout = step.symbol {
+        let samples = steps.flatMap { step -> [MKMapPoint] in
+            switch step.symbol {
+            case .start, .arrive, .unknown, .uTurn: return []
+            case .roundabout:
                 // MapKit can describe the next roundabout before reaching it.
                 return RouteJunctionStep.sampled(step.departure, spacing: 125)
+            default:
+                return step.site.map { [$0] } ?? []
             }
-            return step.site.map { [$0] } ?? []
-        }.filter(covers)
+        }
+        // Both screens request the same coarse neighborhoods around the route's junctions.
+        var seen: Set<String> = []
+        let points = samples.filter(covers).compactMap { point -> MKMapPoint? in
+            let lat = (point.coordinate.latitude * 1000).rounded()
+            let lon = (point.coordinate.longitude * 1000).rounded()
+            guard seen.insert("\(lat),\(lon)").inserted else { return nil }
+            return MKMapPoint(.init(latitude: lat / 1000, longitude: lon / 1000))
+        }
+        return try await load(aroundJunctions: points)
+    }
+
+    private static func load(aroundJunctions points: [MKMapPoint]) async throws -> Self? {
         guard !points.isEmpty else { return nil }
-        // One pair of bounded, public road-network requests per batch, only on the test page.
         var circleFeatures: [Feature] = []
         var roadFeatures: [Feature] = []
         for start in stride(from: 0, to: points.count, by: 48) {
             try Task.checkCancellation()
             let batch = Array(points[start..<min(start + 48, points.count)])
-            async let circles = query(layer: 4, near: batch, distance: 125,
+            async let circles = query(layer: 4, near: batch, distance: 150,
                                       fields: "R_ABOUT_TYPE," + (1...10).map { "RD_ID_\($0)" }.joined(separator: ","))
-            async let roads = query(layer: 10, near: batch, distance: 155,
-                                    fields: "ROUTE_ID,TRAVEL_DIRECTION,ELEVATION,ST_CODE")
+            async let roads = query(layer: 10, near: batch, distance: 210,
+                                    fields: "ROUTE_ID,TRAVEL_DIRECTION,ELEVATION,ST_CODE,STREET_ENAME,STREET_CNAME")
             let (circleBatch, roadBatch) = try await (circles, roads)
             circleFeatures += circleBatch
             roadFeatures += roadBatch
         }
+        var candidates: [String: Set<MapDisplayLanguage.BilingualName>] = [:]
+        for name in roadFeatures.compactMap(\.streetName) {
+            candidates[MapDisplayLanguage.roadKey(name.english), default: []].insert(name)
+            candidates[MapDisplayLanguage.roadKey(name.chinese), default: []].insert(name)
+        }
+        let roadNames = candidates.compactMapValues { $0.count == 1 ? $0.first : nil }
         return Self(circles: circleFeatures.compactMap { feature in
             guard let raw = feature.geometry?.point, let center = mapPoint(raw) else { return nil }
             let ids = Set((1...10).compactMap { feature.property("RD_ID_\($0)") })
@@ -351,7 +542,7 @@ struct RouteJunctionRoads {
                 return Road(id: id, points: points, oneWay: feature.property("TRAVEL_DIRECTION") == 3,
                             elevation: elevation, streetCode: feature.property("ST_CODE"))
             }
-        })
+        }, roadNames: roadNames)
     }
 
     private static func mapPoint(_ coordinate: [Double]) -> MKMapPoint? {
@@ -387,15 +578,22 @@ struct RouteJunctionRoads {
     private struct Multipoint: Encodable { let points: [[Double]] }
 
     func annotate(_ step: RouteJunctionStep) -> RouteJunctionStep {
-        guard let site = step.site else { return step }
+        guard let site = step.site, Self.covers(site) else { return step }
+        var matchedNames: [String: MapDisplayLanguage.BilingualName] = [:]
+        for part in step.providerRoadName?.components(separatedBy: " · ") ?? [] {
+            let key = MapDisplayLanguage.roadKey(part)
+            matchedNames[key] = roadNames[key]
+        }
         switch step.symbol {
         case let .roundabout(exit, _, _):
-            guard let layout = roundabout(for: step) else { return step }
-            return step.replacing(symbol: .roundabout(exit: exit, layout: layout, clockwise: true))
+            let layout = roundabout(for: step)
+            let symbol = layout.map { RouteJunctionStep.Symbol.roundabout(exit: exit, layout: $0, clockwise: true) }
+                ?? step.symbol
+            return step.replacing(symbol: symbol, roadNames: matchedNames)
         case .start, .arrive, .unknown, .uTurn:
-            return step
+            return step.replacing(symbol: step.symbol, branches: step.branches, roadNames: matchedNames)
         default:
-            return step.replacing(symbol: step.symbol, branches: sideBranches(at: site, for: step))
+            return step.replacing(symbol: step.symbol, branches: sideBranches(at: site, for: step), roadNames: matchedNames)
         }
     }
 
@@ -458,7 +656,7 @@ struct RouteJunctionRoads {
             if candidates.count == 1 { oppositeEntranceLane = candidates.first }
         }
         return .init(arms: bearings, entrance: entrance, departure: exit, clockwise: true,
-                     oppositeEntranceLane: oppositeEntranceLane)
+                     oppositeEntranceLane: oppositeEntranceLane, entrySite: approach.node, exitSite: arms[exit].node)
     }
 
     private func matchingArm(_ arms: [Arm], in route: [MKMapPoint], entering: Bool,

@@ -101,6 +101,7 @@ class DestinationManager: ObservableObject {
     var isCalculatingRoute: Bool { routeRequest != nil }
     private var routeToken: UUID?
     private var routeTarget: CLLocationCoordinate2D?
+    private var routeRequestsAlternates = false
     private var routeAttemptAt: Date?
     private var routeResult: RouteResult?
     private var routeCompletions: [(RouteResult?) -> Void] = []
@@ -191,6 +192,7 @@ class DestinationManager: ObservableObject {
         routeRequest = nil
         routeToken = nil
         routeTarget = nil
+        routeRequestsAlternates = false
         routeAttemptAt = nil
         routeResult = nil
         let callbacks = routeCompletions
@@ -218,10 +220,16 @@ class DestinationManager: ObservableObject {
     // One request serves both the ETA and the visible route. Cached timestamps
     // remain unchanged, so distance interpolation is not restarted on every fix.
     func requestRoute(from currentLocation: CLLocationCoordinate2D, to destination: CLLocationCoordinate2D,
-                      force: Bool = false, completion: @escaping (RouteResult?) -> Void) {
+                      force: Bool = false, requestsAlternateRoutes: Bool = false,
+                      completion: @escaping (RouteResult?) -> Void) {
         guard routeUpdatesActive else { completion(nil); return }
         let sameTarget = routeTarget?.latitude == destination.latitude && routeTarget?.longitude == destination.longitude
-        if !sameTarget { invalidateRoute(); routeTarget = destination }
+            && routeRequestsAlternates == requestsAlternateRoutes
+        if !sameTarget {
+            invalidateRoute()
+            routeTarget = destination
+            routeRequestsAlternates = requestsAlternateRoutes
+        }
         if routeRequest != nil {
             // Do not queue another callback for every GPS fix. Explicit route
             // actions join the one request; automatic callers reuse its last result.
@@ -248,7 +256,7 @@ class DestinationManager: ObservableObject {
         request.destination = MKMapItem(placemark: MKPlacemark(coordinate: destination.wgs84ToGCJ02))
         request.transportType = .automobile
         
-        request.requestsAlternateRoutes = false
+        request.requestsAlternateRoutes = requestsAlternateRoutes
         let directions = MKDirections(request: request)
         let token = UUID()
         routeToken = token
@@ -258,7 +266,9 @@ class DestinationManager: ObservableObject {
             DispatchQueue.main.async {
                 guard let self, self.routeToken == token else { return }
                 self.routeRequest = nil
-                if let route = response?.routes.first, error == nil {
+                let routes = response?.routes
+                let route = requestsAlternateRoutes ? routes?.min(by: { $0.expectedTravelTime < $1.expectedTravelTime }) : routes?.first
+                if let route, error == nil {
                     self.routeResult = RouteResult(route: route, source: currentLocation, calculatedAt: Date())
                 }
                 let callbacks = self.routeCompletions

@@ -37,6 +37,7 @@ struct GorillaBackup: Codable, Sendable {
         "darkKnightMode", "colorGroupMode", "useTimeBasedOrb", "mapStyleIndex", "vlmRecognitionEnabled",
         "floorConvention", "kalmanSmoothingEnabled", "launchAnimationEnabled", "launchAnimationVariant", "parkingTimerColorHex",
         "bestRouteColorHex", "launchSoundVersion", "movementSoundVersion", "sfxAccelerationEnabled", "interactionHapticsEnabled",
+        "parkingStatusSoundVersion", "recognitionSoundVersion",
         "parallaxMode", "outputAnimationStyle", "floorCurveCarIcon", "llm_shortcut_name",
         "trip_replays_v1", "tripRecordingEnabled", "tripReplayEnabled", "tripReplayRetentionDays",
         "meterDetectionEnabled", "meterVehicle", "meterMapRadius", "meterDestinationRadius",
@@ -49,7 +50,7 @@ struct GorillaBackup: Codable, Sendable {
         "parkingFloorMode", "parking_altitude_results_v1", "parkingStartTime", "parkingEntryTime",
         "hasDeparted", "manualDeparted", "parkingDepartureTime", "timerRunning",
         "lastKnownArrivalDate", "isNonAutomotiveArrival", "parkingEntryLocation",
-        "parkingPhotoContributions", "parkingTimerColorHex", "bestRouteColorHex"
+        "parkingPhotoContributions", "parkingRecognitionEdits", "parkingTimerColorHex", "bestRouteColorHex"
     ]
 
     static func preferences(_ defaults: UserDefaults, keys: Set<String>, domain: String) throws -> Data {
@@ -77,7 +78,8 @@ struct GorillaBackup: Codable, Sendable {
             "car_exit_events_v1", "seen_car_bluetooth_devices_v1", "my_car_bluetooth_device_v1",
             "trip_predict_place_catalog_v1", "trip_predict_patterns_v1", "trip_predict_recent_history_v1",
             "parking_photos_list", "testItemOrder", "testItemFavorites", "parking_floor_store_v1",
-            "deleted_parking_points_v1", "deleted_places_v1", "parking_altitude_results_v1", "parkingPhotoContributions"]
+            "deleted_parking_points_v1", "deleted_places_v1", "parking_altitude_results_v1", "parkingPhotoContributions",
+            "parkingRecognitionEdits"]
         let strings: Set<String> = ["parkingTimerColorHex", "bestRouteColorHex", "floorCurveCarIcon",
             "llm_shortcut_name", "meterVehicle", "parkingEntryLocation", "parallaxMode", "speedUnit",
             "trafficCameraSpeechFormat", "trafficCameraSpeechLanguage"]

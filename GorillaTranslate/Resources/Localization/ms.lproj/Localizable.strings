@@ -962,7 +962,8 @@
 "開始行車路線去這個咪錶位" = "Mulakan arahan memandu ke meter letak kereta ini";
 "Include Location" = "Sertakan Lokasi";
 "將 %d 筆記錄的樓層修正為 %@？" = "Tukar tingkat daripada %d lawatan kepada %@?";
-"上次是 %@，這次是 %@。只保存這次，還是修正上次的樓層？" = "Kali terakhir: %@. Kali ini: %@. Adakah anda hanya ingin mengekalkan lawatan ini, atau juga membetulkan tingkat sebelumnya?";
+"上次是 %@，這次是 %@。" = "Kali terakhir: %@. Kali ini: %@.";
+"這次選錯樓層" = "Saya tersalah pilih tingkat";
 "登入後發送" = "Log masuk untuk menghantar";
 "距離學校" = "Jarak ke sekolah";
 "旅程與導航" = "Perjalanan dan Navigasi";
@@ -1467,3 +1468,122 @@
 "路線全覽只播放一次，起步和煞停更平滑。" = "Paparan keseluruhan laluan dimainkan sekali dengan mula dan henti yang lebih lancar.";
 "縮放地圖時保持路線線寬。" = "Ketebalan garis laluan kekal sama ketika mengezum peta.";
 "長距離路線先拉高鏡頭，再平滑飛往全覽或返回目前位置。" = "Untuk laluan jauh, kamera naik dahulu sebelum bergerak lancar ke paparan keseluruhan atau kembali ke lokasi anda.";
+
+"前往路線" = "Teruskan ke laluan";
+"即將" = "Sekarang";
+"出口 %@" = "Susur keluar %@";
+"第 %lld 個出口" = "Susur keluar ke-%lld";
+
+"展開路線" = "Kembangkan laluan";
+"收起路線" = "Kuncupkan laluan";
+
+/* Route guidance */
+"出發" = "Mula";
+"直行" = "Teruskan lurus";
+"向左轉" = "Belok kiri";
+"向右轉" = "Belok kanan";
+"稍向左轉" = "Susur sedikit ke kiri";
+"稍向右轉" = "Susur sedikit ke kanan";
+"分岔靠左" = "Ambil cabang kiri";
+"分岔靠右" = "Ambil cabang kanan";
+"向左匯入" = "Masuk ke laluan di kiri";
+"向右匯入" = "Masuk ke laluan di kanan";
+"左側出口" = "Ambil susur keluar di kiri";
+"右側出口" = "Ambil susur keluar di kanan";
+"掉頭" = "Buat pusingan U";
+"迴旋處" = "Bulatan";
+"到達目的地" = "Tiba di destinasi";
+"即將到達目的地" = "Hampir tiba di destinasi";
+"導航語音" = "Suara navigasi";
+"導航同交通相機共用朗讀語言同 iOS 聲線。" = "Navigasi dan amaran kamera trafik menggunakan bahasa bacaan dan suara iOS yang sama.";
+"沿路線行駛" = "Ikut laluan";
+"大老山公路 · 馬鞍山、九龍（東）" = "Tate’s Cairn Highway · Ma On Shan, Kowloon (E)";
+"試聽導航語音" = "Dengar contoh suara navigasi";
+
+"鐵路站" = "Stesen kereta api";
+
+"Live Activity Lock Screen Style" = "Gaya Skrin Kunci";
+"Live Activity Style Transparent" = "Lutsinar";
+"Live Activity Style Black Fade" = "Kecerunan hitam";
+"Live Activity Style Glow" = "Bercahaya";
+"Live Activity Style Solid" = "Legap";
+
+/* Recent update summaries */
+"停車點改用原生標記，保留長按拖曳與合併提示。" = "Titik parkir menggunakan penanda peta terbina dalam dan menyokong tekan lama, seret serta petunjuk gabungan.";
+"加入鎖屏即時動態外觀選項。" = "Pilih penampilan Aktiviti Langsung pada Skrin Kunci.";
+"更新深色和淺色 App 圖標。" = "Ikon aplikasi cerah dan gelap dikemas kini.";
+"鎖屏即時動態新增黑色漸透，下方可透出牆紙。" = "Kecerunan hitam baharu menampakkan hias latar di bahagian bawah.";
+"流光外觀的底色與邊框現在使用相同漸層。" = "Latar dan bingkai gaya bercahaya berkongsi kecerunan yang sama.";
+"鎖屏即時動態預設使用黑色漸透。" = "Kecerunan hitam kini menjadi gaya lalai Aktiviti Langsung pada Skrin Kunci.";
+"流光改用柔和青藍與銀灰，底色與邊框同色。" = "Gaya bercahaya menggunakan warna biru kehijauan dan kelabu perak yang lembut pada latar dan bingkai.";
+"修正升級後「今次更新」內容空白的問題。" = "Membaiki isu yang menyebabkan bahagian Perkara Baharu kosong selepas kemas kini.";
+
+/* Destination voice search */
+"語音搜尋" = "Carian Suara";
+"停止聆聽" = "Berhenti Mendengar";
+"請講目的地" = "Sebut destinasi";
+"正在辨認目的地" = "Mencari destinasi";
+"準備聆聽" = "Bersedia untuk mendengar";
+"聽唔到目的地，請再講一次。" = "Destinasi tidak dikesan. Sila sebut sekali lagi.";
+"「搜尋並前往」新增粵語語音搜尋，講完即可查看地點結果。" = "Cari dan Pergi kini menyokong carian suara dalam bahasa Kantonis dan menunjukkan hasil selepas anda selesai bercakap.";
+"收音時顯示 CuePin 方格粒子字幕，揀啱地點再撳「前往」。" = "Sari kata partikel CuePin muncul semasa anda bercakap. Pilih tempat dan ketik Pergi.";
+
+/* Destination confirmation and speech stopping */
+"請先選擇地點" = "Pilih tempat dahulu";
+"「前往」固定在搜尋頁底部，選好地點即可啟動導航。" = "Butang Pergi kekal di bahagian bawah carian. Pilih tempat untuk memulakan navigasi.";
+"語音搜尋加入「停止聆聽」掣，並改善背景嘈雜時的自動停止。" = "Carian suara menyediakan butang berhenti mendengar dan penamatan automatik yang lebih baik ketika ada bunyi latar.";
+
+/* Driving map updates */
+"降低行車追蹤的地圖視角，近處路口更清楚。" = "Paparan pemanduan lebih dekat supaya persimpangan berdekatan dapat dilihat dengan jelas.";
+"加粗地圖上的路線，方便辨認走向。" = "Garis laluan lebih tebal supaya arah lebih mudah dilihat pada peta.";
+
+"改用快捷指令" = "Tukar kepada Pintasan";
+"已複製" = "Disalin";
+"複製快捷指令設定" = "Salin arahan persediaan pintasan";
+"打開快捷指令" = "Buka Pintasan";
+
+"車位識別新增裝置相容狀態、試相及快捷指令設定。" = "Pengecaman petak parkir kini memaparkan keserasian peranti dan menyertakan ujian foto serta tetapan Pintasan.";
+"改善泊車照片辨識，分清車牌與車位號。" = "Pengecaman foto parkir kini lebih baik membezakan plat kenderaan daripada nombor petak parkir.";
+"泊車記錄、到訪記錄、地點管理及全港咪錶位移至設定。" = "Sejarah parkir, sejarah lawatan, pengurusan tempat dan meter parkir Hong Kong kini dalam Tetapan.";
+"內部測試工具移至關於頁，長按版本號即可開啟。" = "Tekan lama nombor versi di halaman Perihal untuk membuka alat ujian dalaman.";
+
+/* Parking photo recognition */
+"相片 %d" = "Foto %d";
+"重新識別車位資訊" = "Kenal pasti semula maklumat parkir";
+"等候快捷指令" = "Pintasan dalam giliran";
+"等候啟動快捷指令" = "Jalankan pintasan";
+"等候確認樓層" = "Sahkan tingkat";
+"識別完成" = "Pengecaman selesai";
+"已取消識別" = "Pengecaman dibatalkan";
+"未能讀取相片" = "Foto tidak dapat dibaca";
+"未採用相片識別嘅樓層" = "Tingkat yang dikesan tidak digunakan";
+"確認覆蓋" = "Sahkan penggantian";
+"保留原值" = "Kekalkan nilai asal";
+"覆蓋" = "Ganti";
+"等候確認覆蓋" = "Menunggu pengesahan";
+
+/* App update 1.1 (63) */
+"由深圳瀏覽香港地圖時，修正機場落客點及其他地標的標點偏移。" = "Membetulkan penanda tempat turun di lapangan terbang dan mercu tanda lain yang tersasar ketika melihat peta Hong Kong dari Shenzhen.";
+"泊車相片可以逐張重新識別，並分別顯示識別進度。" = "Kenal pasti semula foto parkir satu demi satu dan lihat kemajuan setiap foto.";
+"識別結果如要改寫已有車位、區域或樓層，會先顯示原值與新值，請你確認。" = "Semak nilai asal dan baharu sebelum mengesahkan penggantian petak, zon atau tingkat parkir yang disimpan.";
+"iPhone Duo 外屏的縮細地圖跟隨地址膠囊中線對齊。" = "Peta kecil pada skrin luar iPhone Duo sejajar dengan garis tengah kapsul alamat.";
+
+/* App update 1.1 (64) */
+"車位識別保留 A365 這類完整編號，區域只採用清楚的分區文字。" = "Pengecaman parkir mengekalkan kod penuh seperti A365 dan menggunakan label zon yang tertulis dengan jelas.";
+"重試掣與狀態對齊相框。開始拍攝時暫藏地圖工具，三張相的進度收成一列。" = "Butang cuba semula dan status sejajar dengan foto. Kamera menyembunyikan alat peta dan memaparkan kemajuan dalam satu baris.";
+"地址膠囊保持在地圖縮放掣上方，兩步導航加入陰影。" = "Kapsul alamat kekal di hadapan pemegang saiz peta. Panduan dua langkah mempunyai bayang.";
+"深圳搜尋與導航優先顯示對應的中文名稱，淺色搜尋頁按鈕更清楚。" = "Carian dan navigasi di Shenzhen mengutamakan nama Cina yang sepadan. Butang carian lebih jelas dalam mod cerah.";
+"設定頁改用多色圓角方形圖示。" = "Tetapan menggunakan ikon pelbagai warna pada petak berbucu bulat.";
+
+/* App update 1.1 (65) */
+"設定圖示改用 iOS 系統配色與白色符號。" = "Ikon Tetapan kini menggunakan warna sistem iOS dan simbol putih.";
+"識別狀態只在單張泊車相片右下角顯示，採用液態玻璃底色。" = "Status pengecaman hanya dipaparkan di sudut kanan bawah foto parkir yang dibuka, dengan latar Liquid Glass.";
+"重新識別時，入場計時光球接續當前位置與顏色，換色更流暢。" = "Apabila pengecaman diulang, cahaya pemasa parkir terus bergerak dan warnanya berubah dengan lancar.";
+"如這次選錯樓層，可以重新選擇，只修正這次泊車記錄。" = "Jika tersalah memilih tingkat, anda boleh membetulkan rekod parkir kali ini sahaja.";
+"重新開啟 App 並確認已泊車後，實時活動會同步顯示泊車中。" = "Apabila anda membuka semula app dan parkir disahkan, Aktiviti Langsung turut dikemas kini.";
+
+/* App update 1.1 (66) */
+"泊車識別完成音效移除額外的嗶聲，起音更柔和，尾音更長。" = "Bunyi tamat pengecaman parkir bermula dengan lebih lembut dan pudar dengan lebih perlahan. Bunyi bip tambahan telah dibuang.";
+
+/* App update 1.1 (67) */
+"交通相機距離提示會避開兩步導航與鍵盤，空間較窄時顯示圖示及距離。" = "Makluman jarak kamera trafik mengelakkan paparan navigasi dan papan kekunci. Jika ruang terhad, ikon dan jarak dipaparkan.";

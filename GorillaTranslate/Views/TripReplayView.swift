@@ -532,7 +532,7 @@ struct FixedSpeedDashboard<SpeedContent: View>: View {
                         .offset(y: -position * instrumentOffset)
                 }
             }
-            .ignoresSafeArea(.container, edges: .bottom)
+            .ignoresSafeArea(.container)
         }
         .foregroundStyle(foreground)
         .accessibilityElement(children: .contain)

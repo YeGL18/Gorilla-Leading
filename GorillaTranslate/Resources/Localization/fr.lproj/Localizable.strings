@@ -962,7 +962,8 @@
 "開始行車路線去這個咪錶位" = "Commencez à conduire jusqu'à ce parcmètre";
 "Include Location" = "Inclure l'emplacement";
 "將 %d 筆記錄的樓層修正為 %@？" = "Changer l'étage de  %d  visites à  %@  ?";
-"上次是 %@，這次是 %@。只保存這次，還是修正上次的樓層？" = "Dernière fois :  %@ . Cette fois-ci :  %@ . Gardez cette visite seulement, ou corrigez également l'étage précédent ?";
+"上次是 %@，這次是 %@。" = "La dernière fois : %@. Cette fois-ci : %@.";
+"這次選錯樓層" = "Je me suis trompé d’étage";
 "登入後發送" = "Connectez-vous pour envoyer";
 "距離學校" = "Distance jusqu'à l'école";
 "旅程與導航" = "Voyages et navigation";
@@ -1467,3 +1468,122 @@
 "路線全覽只播放一次，起步和煞停更平滑。" = "L’aperçu de l’itinéraire joue une seule fois, avec un départ et un arrêt plus fluides.";
 "縮放地圖時保持路線線寬。" = "Les lignes d’itinéraire gardent la même épaisseur pendant le zoom.";
 "長距離路線先拉高鏡頭，再平滑飛往全覽或返回目前位置。" = "Sur les longs trajets, la caméra prend de la hauteur avant d’afficher l’itinéraire complet ou de revenir à votre position.";
+
+"前往路線" = "Rejoindre l’itinéraire";
+"即將" = "Maintenant";
+"出口 %@" = "Sortie %@";
+"第 %lld 個出口" = "Sortie %lld";
+
+"展開路線" = "Développer l’itinéraire";
+"收起路線" = "Réduire l’itinéraire";
+
+/* Route guidance */
+"出發" = "Départ";
+"直行" = "Continuez tout droit";
+"向左轉" = "Tournez à gauche";
+"向右轉" = "Tournez à droite";
+"稍向左轉" = "Obliquez à gauche";
+"稍向右轉" = "Obliquez à droite";
+"分岔靠左" = "Restez à gauche à la bifurcation";
+"分岔靠右" = "Restez à droite à la bifurcation";
+"向左匯入" = "Insérez-vous à gauche";
+"向右匯入" = "Insérez-vous à droite";
+"左側出口" = "Prenez la sortie à gauche";
+"右側出口" = "Prenez la sortie à droite";
+"掉頭" = "Faites demi-tour";
+"迴旋處" = "Rond-point";
+"到達目的地" = "Arrivée à destination";
+"即將到達目的地" = "Vous approchez de votre destination";
+"導航語音" = "Guidage vocal";
+"導航同交通相機共用朗讀語言同 iOS 聲線。" = "Le guidage et les alertes de radar partagent la langue et la voix iOS.";
+"沿路線行駛" = "Suivez l’itinéraire";
+"大老山公路 · 馬鞍山、九龍（東）" = "Tate’s Cairn Highway · Ma On Shan, Kowloon (E)";
+"試聽導航語音" = "Écouter le guidage vocal";
+
+"鐵路站" = "Gare";
+
+"Live Activity Lock Screen Style" = "Style de l’écran verrouillé";
+"Live Activity Style Transparent" = "Transparent";
+"Live Activity Style Black Fade" = "Dégradé noir";
+"Live Activity Style Glow" = "Lumineux";
+"Live Activity Style Solid" = "Opaque";
+
+/* Recent update summaries */
+"停車點改用原生標記，保留長按拖曳與合併提示。" = "Les points de stationnement utilisent les repères natifs et conservent l’appui prolongé, le glissement et les indications de fusion.";
+"加入鎖屏即時動態外觀選項。" = "Choisissez l’apparence des activités en direct sur l’écran verrouillé.";
+"更新深色和淺色 App 圖標。" = "Les icônes claire et sombre ont été mises à jour.";
+"鎖屏即時動態新增黑色漸透，下方可透出牆紙。" = "Le nouveau dégradé noir laisse transparaître le fond d’écran en bas.";
+"流光外觀的底色與邊框現在使用相同漸層。" = "Le fond et la bordure du style lumineux partagent le même dégradé.";
+"鎖屏即時動態預設使用黑色漸透。" = "Le dégradé noir devient le style par défaut des activités en direct sur l’écran verrouillé.";
+"流光改用柔和青藍與銀灰，底色與邊框同色。" = "Le style lumineux associe des tons bleu-vert et gris argenté discrets, harmonisés entre le fond et la bordure.";
+"修正升級後「今次更新」內容空白的問題。" = "La section Nouveautés s’affiche correctement après la mise à jour.";
+
+/* Destination voice search */
+"語音搜尋" = "Recherche vocale";
+"停止聆聽" = "Arrêter l’écoute";
+"請講目的地" = "Dites une destination";
+"正在辨認目的地" = "Recherche de la destination";
+"準備聆聽" = "Préparation de l’écoute";
+"聽唔到目的地，請再講一次。" = "Aucune destination détectée. Répétez-la.";
+"「搜尋並前往」新增粵語語音搜尋，講完即可查看地點結果。" = "Rechercher et partir prend en charge la recherche vocale en cantonais et affiche les résultats dès que vous avez fini de parler.";
+"收音時顯示 CuePin 方格粒子字幕，揀啱地點再撳「前往」。" = "Les sous-titres animés de CuePin s’affichent pendant l’écoute. Choisissez un lieu, puis touchez Aller.";
+
+/* Destination confirmation and speech stopping */
+"請先選擇地點" = "Choisissez un lieu";
+"「前往」固定在搜尋頁底部，選好地點即可啟動導航。" = "Le bouton Aller reste en bas de la recherche. Choisissez un lieu pour lancer la navigation.";
+"語音搜尋加入「停止聆聽」掣，並改善背景嘈雜時的自動停止。" = "La recherche vocale dispose d’un bouton Arrêter l’écoute et s’arrête plus facilement en présence de bruit.";
+
+/* Driving map updates */
+"降低行車追蹤的地圖視角，近處路口更清楚。" = "La caméra se rapproche en conduite pour mieux voir les intersections proches.";
+"加粗地圖上的路線，方便辨認走向。" = "Le tracé plus épais rend l’itinéraire plus lisible sur la carte.";
+
+"改用快捷指令" = "Passer à Raccourcis";
+"已複製" = "Copié";
+"複製快捷指令設定" = "Copier la configuration du raccourci";
+"打開快捷指令" = "Ouvrir Raccourcis";
+
+"車位識別新增裝置相容狀態、試相及快捷指令設定。" = "La reconnaissance des places affiche la compatibilité de l’appareil et permet de tester une photo et de configurer les raccourcis.";
+"改善泊車照片辨識，分清車牌與車位號。" = "La reconnaissance des photos distingue mieux les plaques d’immatriculation des numéros de place.";
+"泊車記錄、到訪記錄、地點管理及全港咪錶位移至設定。" = "L’historique de stationnement, les visites, les lieux et les parcmètres de Hong Kong sont désormais dans Réglages.";
+"內部測試工具移至關於頁，長按版本號即可開啟。" = "Appuyez longuement sur le numéro de version dans À propos pour ouvrir les outils de test internes.";
+
+/* Parking photo recognition */
+"相片 %d" = "Photo %d";
+"重新識別車位資訊" = "Reconnaître à nouveau le stationnement";
+"等候快捷指令" = "Raccourci en attente";
+"等候啟動快捷指令" = "Lancer le raccourci";
+"等候確認樓層" = "Confirmer le niveau";
+"識別完成" = "Reconnaissance terminée";
+"已取消識別" = "Reconnaissance annulée";
+"未能讀取相片" = "Impossible de lire la photo";
+"未採用相片識別嘅樓層" = "Niveau détecté écarté";
+"確認覆蓋" = "Confirmer le remplacement";
+"保留原值" = "Conserver les valeurs";
+"覆蓋" = "Remplacer";
+"等候確認覆蓋" = "En attente de confirmation";
+
+/* App update 1.1 (63) */
+"由深圳瀏覽香港地圖時，修正機場落客點及其他地標的標點偏移。" = "Corrige le décalage des repères de dépose à l’aéroport et d’autres lieux sur la carte de Hong Kong consultée depuis Shenzhen.";
+"泊車相片可以逐張重新識別，並分別顯示識別進度。" = "Relancez la reconnaissance photo par photo et suivez la progression de chacune.";
+"識別結果如要改寫已有車位、區域或樓層，會先顯示原值與新值，請你確認。" = "Avant de remplacer une place, une zone ou un niveau enregistré, comparez les anciennes et nouvelles valeurs.";
+"iPhone Duo 外屏的縮細地圖跟隨地址膠囊中線對齊。" = "La carte compacte de l’écran externe de l’iPhone Duo s’aligne sur l’axe de la capsule d’adresse.";
+
+/* App update 1.1 (64) */
+"車位識別保留 A365 這類完整編號，區域只採用清楚的分區文字。" = "La reconnaissance conserve les codes complets comme A365 et utilise les noms de zone clairement écrits.";
+"重試掣與狀態對齊相框。開始拍攝時暫藏地圖工具，三張相的進度收成一列。" = "Le bouton de relance et l’état s’alignent sur la photo. La caméra masque les outils de carte et affiche la progression sur une ligne.";
+"地址膠囊保持在地圖縮放掣上方，兩步導航加入陰影。" = "La capsule d’adresse reste devant la poignée de redimensionnement. Le guidage à deux étapes gagne une ombre.";
+"深圳搜尋與導航優先顯示對應的中文名稱，淺色搜尋頁按鈕更清楚。" = "À Shenzhen, la recherche et le guidage privilégient les noms chinois correspondants. Les boutons de recherche sont plus lisibles en mode clair.";
+"設定頁改用多色圓角方形圖示。" = "Les réglages utilisent des icônes multicolores sur des carrés arrondis.";
+
+/* App update 1.1 (65) */
+"設定圖示改用 iOS 系統配色與白色符號。" = "Les icônes des réglages utilisent les couleurs système iOS et des symboles blancs.";
+"識別狀態只在單張泊車相片右下角顯示，採用液態玻璃底色。" = "L’état de la reconnaissance apparaît uniquement en bas à droite de la photo de stationnement ouverte, sur Liquid Glass.";
+"重新識別時，入場計時光球接續當前位置與顏色，換色更流暢。" = "En relançant la reconnaissance, les lumières du minuteur poursuivent leur mouvement et changent de couleur en douceur.";
+"如這次選錯樓層，可以重新選擇，只修正這次泊車記錄。" = "Si vous avez choisi le mauvais étage, vous pouvez corriger uniquement ce stationnement.";
+"重新開啟 App 並確認已泊車後，實時活動會同步顯示泊車中。" = "À la réouverture de l’app, une fois le stationnement confirmé, l’activité en direct l’indique aussi.";
+
+/* App update 1.1 (66) */
+"泊車識別完成音效移除額外的嗶聲，起音更柔和，尾音更長。" = "Le son de fin de reconnaissance du stationnement commence plus doucement et se prolonge. Le bip supplémentaire a été retiré.";
+
+/* App update 1.1 (67) */
+"交通相機距離提示會避開兩步導航與鍵盤，空間較窄時顯示圖示及距離。" = "L’alerte de distance de la caméra évite les instructions de navigation et le clavier. Si l’espace est réduit, elle affiche l’icône et la distance.";

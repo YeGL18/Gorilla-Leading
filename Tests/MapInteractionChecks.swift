@@ -117,21 +117,21 @@ final class MapInteractionCheckScene: UIResponder, UIWindowSceneDelegate {
         check(map.isAnnotationSelectionSuppressed, "Delayed selection after release remains blocked")
         map.beginAnnotationTouch()
         check(!map.isAnnotationSelectionSuppressed, "The next physical touch starts a fresh interaction")
-        let fixedMarker = ParkingRecordMarkerView(annotation: MKPointAnnotation(), reuseIdentifier: "fixed")
-        fixedMarker.configure(tint: .systemTeal, glyph: "S", title: "Stay record", subtitle: nil, scale: 1.3)
-        for style in [UIUserInterfaceStyle.light, .dark] {
-            let traits = UITraitCollection(userInterfaceStyle: style)
-            let labels = fixedMarker.subviews.compactMap { $0 as? UILabel }
-            check(labels.count == 2, "Both marker text labels are checked")
-            for label in labels {
-                let expected = style == .dark ? UIColor.white
-                    : UIColor(red: 0.40, green: 0.43, blue: 0.46, alpha: 1)
-                check(label.textColor.resolvedColor(with: traits).isEqual(expected),
-                      "Marker labels use medium gray in light appearance and white in dark appearance")
-                check(label.layer.shadowOpacity == 0, "Marker labels do not acquire a text shadow")
-            }
-        }
+        let stay = MKPointAnnotation()
+        stay.title = "Stay record"
+        stay.subtitle = "15 records"
+        let fixedMarker = ParkingRecordMarkerView(annotation: stay, reuseIdentifier: "fixed")
+        let nativeOffset = fixedMarker.centerOffset
+        fixedMarker.configure(tint: .systemTeal, glyph: "15", title: stay.title, subtitle: stay.subtitle, scale: 1.3)
+        check(fixedMarker.markerTintColor == .systemTeal && fixedMarker.glyphText == "15",
+              "Parking appearance uses the native tint and count glyph")
+        check(fixedMarker.annotation?.title ?? nil == stay.title && fixedMarker.titleVisibility == .visible &&
+              fixedMarker.subtitleVisibility == .visible, "MapKit displays the saved title and subtitle")
+        check(fixedMarker.accessibilityLabel == "Stay record, 15 records", "The accessible label includes the record count")
+        check(fixedMarker.centerOffset == nativeOffset && !fixedMarker.isDraggable && !fixedMarker.canShowCallout,
+              "The marker keeps its native anchor and uses app-owned gestures")
         let originalBounds = fixedMarker.bounds
+        fixedMarker.locksDragAppearance = true
         fixedMarker.animateHold(true)
         for index in 0..<1000 {
             fixedMarker.center = CGPoint(x: 100 + Double(index) * 0.01, y: 200)
@@ -139,7 +139,20 @@ final class MapInteractionCheckScene: UIResponder, UIWindowSceneDelegate {
             check(fixedMarker.bounds == originalBounds, "Movement and native selection cannot alter marker bounds")
             check(fixedMarker.transform == .identity, "The map-owned view never carries our hold enlargement")
         }
+        check(!fixedMarker.isSelected && fixedMarker.zPriority == .max,
+              "Held markers stay above other pins without switching to the selected shape")
+        check(abs(fixedMarker.layer.sublayerTransform.m11 - 1.56) < 0.00001,
+              "The held scale includes the latest-record scale")
         fixedMarker.animateHold(false)
+        fixedMarker.locksDragAppearance = false
+        fixedMarker.setSelected(true, animated: false)
+        check(fixedMarker.isSelected, "A normal selection can update the native marker after release")
+        fixedMarker.showMergeTarget(true)
+        check(abs(fixedMarker.layer.sublayerTransform.m11 - 1.3 * 1.14) < 0.00001,
+              "A merge target gains a temporary highlight")
+        fixedMarker.prepareForReuse()
+        check(fixedMarker.layer.sublayerTransform.m11 == 1 && !fixedMarker.isHolding && !fixedMarker.locksDragAppearance,
+              "Reused parking pins clear the previous hold and merge highlight")
         window.rootViewController!.view.addSubview(map)
         let origin = CLLocationCoordinate2D(latitude: 22.3193, longitude: 114.1694)
         let camera = MKMapCamera(lookingAtCenter: origin, fromDistance: 1400, pitch: 42, heading: 0)
@@ -162,7 +175,7 @@ final class MapInteractionCheckScene: UIResponder, UIWindowSceneDelegate {
         let pixels = CGContext(data: nil, width: 100, height: 40, bitsPerComponent: 8, bytesPerRow: 400,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         let route = OutlinedRoutePolylineRenderer(polyline: MKPolyline())
-        route.lineWidth = 5
+        route.lineWidth = OutlinedRoutePolylineRenderer.routeLineWidth
         route.strokeColor = .orange
         // A renderer must set the core explicitly, even when the inherited
         // context has a different colour/width (MapKit adjusts these at zoom).
@@ -171,7 +184,7 @@ final class MapInteractionCheckScene: UIResponder, UIWindowSceneDelegate {
         let path = CGMutablePath()
         path.move(to: CGPoint(x: 10, y: 20.5))
         path.addLine(to: CGPoint(x: 90, y: 20.5))
-        route.strokeOutlinedPath(path, in: pixels, width: 5)
+        route.strokeOutlinedPath(path, in: pixels, width: route.lineWidth)
         let rgba = pixels.data!.assumingMemoryBound(to: UInt8.self)
         let centerPixel = 20 * 400 + 50 * 4
         check(rgba[centerPixel + 3] > 240, "Route core stays opaque")
@@ -195,7 +208,7 @@ final class MapInteractionCheckScene: UIResponder, UIWindowSceneDelegate {
             route.drawOutlinedPath(zoomedPath, zoomScale: zoom, in: canvas)
             let data = canvas.data!.assumingMemoryBound(to: UInt8.self)
             let profile = (0..<40).map { data[$0 * 400 + 50 * 4 + 3] }
-            check(profile.filter { $0 > 240 }.count == 5, "Route core stays five screen points at zoom \(zoom)")
+            check(profile.filter { $0 > 240 }.count == 7, "Route core stays seven screen points at zoom \(zoom)")
             let shoulders = (0..<40).map { $0 * 400 + 50 * 4 }.filter { data[$0 + 3] > 100 && data[$0 + 3] < 180 }
             check(shoulders.count == 2, "Both one-point shoulders stay visible at zoom \(zoom)")
             check(shoulders.allSatisfy { data[$0] == data[$0 + 1] && data[$0 + 1] == data[$0 + 2] }, "Both shoulders stay white at zoom \(zoom)")

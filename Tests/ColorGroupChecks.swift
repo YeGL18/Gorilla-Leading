@@ -61,6 +61,32 @@ enum ColorGroupChecks {
         precondition(GorillaColorGroup.resolve(raw: 5, legacyDarkKnight: true, legacyTimeBased: true) == .monochrome)
         precondition(!GorillaColorGroup.monochrome.orbsEnabled(master: true, surface: true))
         precondition(!GorillaColorGroup.monochrome.usesSpecialMap)
-        print("PASS: six visual themes, legacy migration, palette colors, and preserved orb preferences")
+        checkMonochromeDefault(defaults, domain: suite)
+        print("PASS: six visual themes, one-time monochrome default, palette colors, and preserved orb preferences")
+    }
+
+    private static func checkMonochromeDefault(_ defaults: UserDefaults, domain: String) {
+        defaults.removePersistentDomain(forName: domain)
+        GorillaColorGroup.applyMonochromeDefaultIfNeeded(defaults)
+        precondition(GorillaColorGroup.load(defaults) == .monochrome)
+
+        for previousTheme in [nil] + GorillaColorGroup.allCases.map(Optional.init) {
+            defaults.removePersistentDomain(forName: domain)
+            if let previousTheme {
+                defaults.set(previousTheme.rawValue, forKey: GorillaColorGroup.preferenceKey)
+            }
+            defaults.set(true, forKey: "darkKnightMode")
+            defaults.set(true, forKey: "useTimeBasedOrb")
+            defaults.set(4, forKey: "orbColorPreset")
+            GorillaColorGroup.applyMonochromeDefaultIfNeeded(defaults)
+            precondition(GorillaColorGroup.load(defaults) == .monochrome)
+            precondition(!defaults.bool(forKey: "darkKnightMode"))
+            precondition(!defaults.bool(forKey: "useTimeBasedOrb"))
+            precondition(defaults.integer(forKey: "orbColorPreset") == 4)
+
+            defaults.set(GorillaColorGroup.m3Concept.rawValue, forKey: GorillaColorGroup.preferenceKey)
+            GorillaColorGroup.applyMonochromeDefaultIfNeeded(UserDefaults(suiteName: domain)!)
+            precondition(GorillaColorGroup.load(defaults) == .m3Concept)
+        }
     }
 }

@@ -264,11 +264,8 @@ struct RouteJunctionTestView: View {
                 route = first
                 let rect = first.polyline.boundingMapRect
                 mapPosition = .rect(rect.insetBy(dx: -max(500, rect.width * 0.17), dy: -max(500, rect.height * 0.17)))
-                let isHongKong = RouteJunctionRoads.covers(MKMapPoint(start)) &&
-                    RouteJunctionRoads.covers(MKMapPoint(end))
                 let unannotated = RouteJunctionStep.make(from: first)
                 steps = unannotated
-                guard isHongKong else { return }
                 loadingRoads = true
                 let roads = try? await RouteJunctionRoads.load(near: unannotated)
                 guard !Task.isCancelled else { return }
@@ -348,7 +345,8 @@ struct RouteJunctionTestView: View {
             (String(localized: "向右匯入"), .mergeRight, []),
             (String(localized: "左側出口"), .exitLeft, [0]),
             (String(localized: "右側出口"), .exitRight, [0]),
-            (String(localized: "掉頭"), .uTurn, []),
+            (String(localized: "掉頭"), .uTurn(left: false), []),
+            (String(localized: "掉頭"), .uTurn(left: true), []),
             (String(localized: "到達目的地"), .arrive, [])
         ]
         return cases.enumerated().map { index, entry in
@@ -364,7 +362,7 @@ private struct JunctionStepRow: View {
     var body: some View {
         let title = step.displayInstruction
         HStack(spacing: 14) {
-            JunctionGlyph(symbol: step.symbol, branches: step.branches)
+            JunctionGlyph(step: step)
                 .frame(width: 92, height: 80)
                 .background(Color(white: 0.10), in: RoundedRectangle(cornerRadius: 16))
                 .accessibilityHidden(true)
@@ -401,9 +399,13 @@ private struct JunctionStepRow: View {
     }
 }
 
-private struct JunctionGlyph: View {
-    let symbol: RouteJunctionStep.Symbol
-    let branches: [Double]
+struct JunctionGlyph: View, Animatable {
+    let step: RouteJunctionStep
+    var roundaboutProgress: Double = 0
+    var animatableData: Double {
+        get { roundaboutProgress }
+        set { roundaboutProgress = newValue }
+    }
     private let road = Color(white: 0.39)
     private let route = Color(white: 0.98)
 
@@ -413,7 +415,7 @@ private struct JunctionGlyph: View {
             var drawing = context
             drawing.translateBy(x: size.width / 2, y: size.height / 2)
             drawing.scaleBy(x: scale, y: scale)
-            switch symbol {
+            switch step.symbol {
             case let .roundabout(_, layout, clockwise):
                 roundabout(layout, clockwise: clockwise, in: drawing)
             default:
@@ -423,9 +425,10 @@ private struct JunctionGlyph: View {
     }
 
     private func intersection(in context: GraphicsContext) {
+        let symbol = step.symbol
         let joint = CGPoint(x: 0, y: 5)
         let stem = CGPoint(x: 0, y: 25)
-        for branch in branches {
+        for branch in step.branches {
             let end = ray(branch, radius: 35, center: joint)
             stroke(context, from: joint, to: end, color: road, width: 6.5)
         }
@@ -476,13 +479,14 @@ private struct JunctionGlyph: View {
             path.addCurve(to: CGPoint(x: 0, y: -16), control1: CGPoint(x: side * 22, y: 5),
                           control2: CGPoint(x: 0, y: 7))
             path.addLine(to: tip)
-        case .uTurn:
+        case let .uTurn(left):
+            let side: CGFloat = left ? -1 : 1
             heading = 180
-            tip = CGPoint(x: 19, y: 24)
-            path.move(to: CGPoint(x: -19, y: stem.y))
-            path.addLine(to: CGPoint(x: -19, y: -10))
-            path.addCurve(to: CGPoint(x: 19, y: -10), control1: CGPoint(x: -19, y: -37),
-                          control2: CGPoint(x: 19, y: -37))
+            tip = CGPoint(x: side * 19, y: 24)
+            path.move(to: CGPoint(x: -side * 19, y: stem.y))
+            path.addLine(to: CGPoint(x: -side * 19, y: -10))
+            path.addCurve(to: CGPoint(x: side * 19, y: -10), control1: CGPoint(x: -side * 19, y: -37),
+                          control2: CGPoint(x: side * 19, y: -37))
             path.addLine(to: tip)
         case .straight:
             path.move(to: stem)
@@ -515,8 +519,8 @@ private struct JunctionGlyph: View {
                 var path = Path()
                 path.addArc(center: center, radius: radius, startAngle: .degrees(90),
                             endAngle: .degrees(angle - 90), clockwise: !clockwise)
-                context.stroke(path, with: .color(route), style: StrokeStyle(lineWidth: 7.5, lineCap: .round))
-                arrow(context, tip: ray(angle, radius: radius, center: center), heading: angle + (clockwise ? 90 : -90))
+                drawRoundaboutRoute(path, tip: ray(angle, radius: radius, center: center),
+                                    heading: angle + (clockwise ? 90 : -90), in: context)
             }
             return
         }
@@ -554,8 +558,17 @@ private struct JunctionGlyph: View {
         path.addArc(center: center, radius: radius, startAngle: .degrees(90),
                     endAngle: .degrees(exitAngle - 90), clockwise: !layout.clockwise)
         path.addLine(to: tip)
-        context.stroke(path, with: .color(route), style: StrokeStyle(lineWidth: 7.5, lineCap: .round, lineJoin: .round))
-        arrow(context, tip: tip, heading: exitAngle)
+        drawRoundaboutRoute(path, tip: tip, heading: exitAngle, in: context)
+    }
+
+    private func drawRoundaboutRoute(_ path: Path, tip: CGPoint, heading: Double, in context: GraphicsContext) {
+        let style = StrokeStyle(lineWidth: 7.5, lineCap: .round, lineJoin: .round)
+        context.stroke(path, with: .color(route), style: style)
+        if roundaboutProgress > 0 {
+            let completed = path.trimmedPath(from: 0, to: min(1, roundaboutProgress))
+            context.stroke(completed, with: .color(Color(uiColor: .systemGreen)), style: style)
+        }
+        arrow(context, tip: tip, heading: heading, color: roundaboutProgress >= 1 ? Color(uiColor: .systemGreen) : route)
     }
 
     private func ray(_ heading: Double, radius: CGFloat, center: CGPoint) -> CGPoint {
@@ -571,12 +584,12 @@ private struct JunctionGlyph: View {
         context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round))
     }
 
-    private func arrow(_ context: GraphicsContext, tip: CGPoint, heading: Double) {
+    private func arrow(_ context: GraphicsContext, tip: CGPoint, heading: Double, color: Color? = nil) {
         var path = Path()
         path.move(to: ray(heading + 141, radius: 14, center: tip))
         path.addLine(to: tip)
         path.addLine(to: ray(heading - 141, radius: 14, center: tip))
-        context.stroke(path, with: .color(route), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+        context.stroke(path, with: .color(color ?? route), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
     }
 
     private func dot(_ context: GraphicsContext, at point: CGPoint) {

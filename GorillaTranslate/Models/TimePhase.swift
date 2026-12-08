@@ -6,13 +6,26 @@ import QuartzCore
 enum GorillaColorGroup: Int, CaseIterable {
     case normal = 0, darkKnight = 1, m3Concept = 2, timeBased = 3, fMode = 4, monochrome = 5
 
+    static let preferenceKey = "colorGroupMode"
+    static let defaultTheme = Self.monochrome
+    private static let monochromeDefaultAppliedKey = "hasAppliedMonochromeThemeDefault"
+
+    static func applyMonochromeDefaultIfNeeded(_ defaults: UserDefaults = .standard) {
+        guard !defaults.bool(forKey: monochromeDefaultAppliedKey) else { return }
+        defaults.set(defaultTheme.rawValue, forKey: preferenceKey)
+        // Match the picker so the old theme flags cannot override a later choice.
+        defaults.set(false, forKey: "darkKnightMode")
+        defaults.set(false, forKey: "useTimeBasedOrb")
+        defaults.set(true, forKey: monochromeDefaultAppliedKey)
+    }
+
     static func resolve(raw: Int, legacyDarkKnight: Bool, legacyTimeBased: Bool = false) -> Self {
         let group = Self(rawValue: raw) ?? (legacyDarkKnight ? .darkKnight : .normal)
         return group == .normal && legacyTimeBased ? .timeBased : group
     }
 
     static func load(_ defaults: UserDefaults = .standard) -> Self {
-        resolve(raw: defaults.object(forKey: "colorGroupMode") as? Int ?? -1,
+        resolve(raw: defaults.object(forKey: preferenceKey) as? Int ?? -1,
                 legacyDarkKnight: defaults.bool(forKey: "darkKnightMode"),
                 legacyTimeBased: defaults.bool(forKey: "useTimeBasedOrb"))
     }

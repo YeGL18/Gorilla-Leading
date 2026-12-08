@@ -166,6 +166,7 @@ struct VLMActionPrompt: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
     @Binding var isPresented: Bool
     let shortcutName: String
+    var photoNumber: Int? = nil
     let onReady: () -> Void
     let onCancel: () -> Void
 
@@ -177,7 +178,8 @@ struct VLMActionPrompt: ViewModifier {
                     Button("已準備好", action: onReady)
                     Button("取消", role: .cancel, action: onCancel)
                 } message: {
-                    Text(String(format: String(localized: "圖片已複製到剪貼簿。\n請按動作按鈕執行「%@」快捷指令。"), shortcutName))
+                    let photo = photoNumber.map { String(format: String(localized: "相片 %d"), $0) + "\n" } ?? ""
+                    Text(photo + String(format: String(localized: "圖片已複製到剪貼簿。\n請按動作按鈕執行「%@」快捷指令。"), shortcutName))
                 }
                 .tint(colorScheme == .dark ? .white : .accentColor)
         }

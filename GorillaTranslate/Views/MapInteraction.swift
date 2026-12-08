@@ -337,126 +337,110 @@ final class ParkingHoldGestureRecognizer: UILongPressGestureRecognizer {
     }
 }
 
-final class ParkingRecordMarkerView: MKAnnotationView {
-    private let content = UIView(frame: CGRect(x: 0, y: 0, width: 40, height: 44))
-    private let shape = CAShapeLayer()
-    private let glyph = UILabel(frame: CGRect(x: 0, y: 0, width: 40, height: 36))
-    private let titleLabel = UILabel()
-    private let subtitleLabel = UILabel()
-    private var holding = false
+final class ParkingRecordMarkerView: MKMarkerAnnotationView {
+    private(set) var isHolding = false
     private var isMergeTarget = false
-    var isHolding: Bool { holding }
     var sizeScale: CGFloat = 1 {
-        didSet { if sizeScale != oldValue { applyScale(animated: false) } }
-    }
-    var locksDragAppearance = false
-
-    override init(annotation: MKAnnotation?, reuseIdentifier: String?) {
-        super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
-        bounds = CGRect(x: 0, y: 0, width: 40, height: 44)
-        clipsToBounds = false
-        content.isUserInteractionEnabled = false
-        content.layer.anchorPoint = CGPoint(x: 0.5, y: 1)
-        content.layer.position = CGPoint(x: 20, y: 44)
-        let path = UIBezierPath()
-        path.move(to: CGPoint(x: 20, y: 43))
-        path.addCurve(to: CGPoint(x: 2, y: 19), controlPoint1: CGPoint(x: 13, y: 33), controlPoint2: CGPoint(x: 2, y: 30))
-        path.addCurve(to: CGPoint(x: 20, y: 1), controlPoint1: CGPoint(x: 2, y: 9), controlPoint2: CGPoint(x: 10, y: 1))
-        path.addCurve(to: CGPoint(x: 38, y: 19), controlPoint1: CGPoint(x: 30, y: 1), controlPoint2: CGPoint(x: 38, y: 9))
-        path.addCurve(to: CGPoint(x: 20, y: 43), controlPoint1: CGPoint(x: 38, y: 30), controlPoint2: CGPoint(x: 27, y: 33))
-        path.close()
-        shape.path = path.cgPath
-        shape.strokeColor = UIColor.white.cgColor
-        shape.lineWidth = 2
-        content.layer.addSublayer(shape)
-        glyph.font = .systemFont(ofSize: 22, weight: .bold)
-        glyph.textAlignment = .center
-        glyph.textColor = .white
-        content.addSubview(glyph)
-        addSubview(content)
-        for label in [titleLabel, subtitleLabel] {
-            label.textAlignment = .center
-            label.lineBreakMode = .byTruncatingMiddle
-            label.textColor = UIColor { traits in
-                traits.userInterfaceStyle == .dark ? .white
-                    : UIColor(red: 0.40, green: 0.43, blue: 0.46, alpha: 1)
-            }
-            label.layer.shadowOpacity = 0
-            addSubview(label)
+        didSet {
+            guard sizeScale != oldValue else { return }
+            updatePriority()
+            applyScale()
         }
-        titleLabel.font = .systemFont(ofSize: 13, weight: .semibold)
-        subtitleLabel.font = .systemFont(ofSize: 11)
-        isAccessibilityElement = true
+    }
+    var locksDragAppearance = false {
+        didSet {
+            if locksDragAppearance { setSelected(false, animated: false) }
+        }
     }
 
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    func configure(tint: UIColor, glyph text: String, title: String?, subtitle: String?, scale: CGFloat) {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        shape.fillColor = tint.cgColor
-        CATransaction.commit()
-        glyph.text = text
-        titleLabel.text = title
-        subtitleLabel.text = subtitle
-        let titleWidth = min(280, max(40, titleLabel.intrinsicContentSize.width + 8))
-        let subtitleWidth = min(280, max(40, subtitleLabel.intrinsicContentSize.width + 8))
-        titleLabel.frame = CGRect(x: 20 - titleWidth / 2, y: 48, width: titleWidth, height: 19)
-        subtitleLabel.frame = CGRect(x: 20 - subtitleWidth / 2, y: 68, width: subtitleWidth, height: 16)
+    func configure(tint: UIColor, glyph: String, title: String?, subtitle: String?, scale: CGFloat) {
+        if markerTintColor != tint { markerTintColor = tint }
+        if glyphText != glyph { glyphText = glyph }
+        titleVisibility = .visible
+        subtitleVisibility = .visible
+        canShowCallout = false
+        isDraggable = false
         accessibilityLabel = [title, subtitle].compactMap { $0 }.joined(separator: ", ")
+        isAccessibilityElement = true
         sizeScale = scale
+        updatePriority()
+    }
+
+    override func setSelected(_ selected: Bool, animated: Bool) {
+        let selected = selected && !locksDragAppearance
+        guard selected != isSelected else { return }
+        super.setSelected(selected, animated: animated)
     }
 
     func containsVisibleContent(_ point: CGPoint) -> Bool {
-        !isHidden && alpha > 0 && (bounds.contains(point) ||
-            (titleLabel.text?.isEmpty == false && titleLabel.frame.contains(point)) ||
-            (subtitleLabel.text?.isEmpty == false && subtitleLabel.frame.contains(point)))
+        guard !isHidden, !layer.isHidden, alpha > 0 else { return false }
+        if bounds.contains(point) { return true }
+        // Native labels can extend beyond the pin's bounds.
+        func contains(_ view: UIView) -> Bool {
+            guard !view.isHidden, !view.layer.isHidden, view.alpha > 0 else { return false }
+            return view.bounds.contains(convert(point, to: view)) || view.subviews.contains(where: contains)
+        }
+        return subviews.contains(where: contains)
     }
 
     func animateHold(_ pressed: Bool) {
-        guard holding != pressed else { return }
-        holding = pressed
-        displayPriority = pressed ? .required : (sizeScale > 1 ? .required : .defaultHigh)
-        zPriority = pressed ? .max : .defaultUnselected
-        applyScale(animated: true)
+        guard isHolding != pressed else { return }
+        isHolding = pressed
+        updatePriority()
+        applyScale(duration: pressed ? ParkingHoldGestureRecognizer.holdDuration : 0.24)
     }
 
     func showMergeTarget(_ highlighted: Bool) {
         guard isMergeTarget != highlighted else { return }
         isMergeTarget = highlighted
-        applyScale(animated: !UIAccessibility.isReduceMotionEnabled, duration: 0.16)
+        applyScale(duration: 0.16)
     }
 
     func playMergeConfirmation() {
         guard !UIAccessibility.isReduceMotionEnabled else { return }
-        let pulse = CAKeyframeAnimation(keyPath: "transform.scale")
+        let pulse = CAKeyframeAnimation(keyPath: "sublayerTransform.scale")
         pulse.values = [sizeScale, sizeScale * 1.22, sizeScale * 0.97, sizeScale]
         pulse.keyTimes = [0, 0.32, 0.73, 1]
         pulse.timingFunctions = Array(repeating: CAMediaTimingFunction(name: .easeInEaseOut), count: 3)
         pulse.duration = 0.38
-        content.layer.add(pulse, forKey: "parkingMerge")
+        layer.add(pulse, forKey: "parkingMerge")
     }
 
-    private func applyScale(animated: Bool, duration: TimeInterval? = nil) {
-        let scale = sizeScale * (holding ? 1.2 : 1) * (isMergeTarget ? 1.14 : 1)
-        let target = CGAffineTransform(scaleX: scale, y: scale)
-        guard animated else { content.transform = target; return }
-        UIView.animate(withDuration: duration ?? (holding ? ParkingHoldGestureRecognizer.holdDuration : 0.24),
-                       delay: 0, options: [.beginFromCurrentState, .allowUserInteraction, .curveEaseInOut]) {
-            self.content.transform = target
+    private func updatePriority() {
+        displayPriority = (isHolding || sizeScale > 1) ? .required : .defaultHigh
+        zPriority = isHolding ? .max : .defaultUnselected
+    }
+
+    private func applyScale(duration: TimeInterval = 0) {
+        let scale = sizeScale * (isHolding ? 1.2 : 1) * (isMergeTarget ? 1.14 : 1)
+        let current = layer.presentation()?.sublayerTransform ?? layer.sublayerTransform
+        let target = CATransform3DMakeScale(scale, scale, 1)
+        // Leave the view transform and the pin's anchor under MapKit's control.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        layer.sublayerTransform = target
+        CATransaction.commit()
+        layer.removeAnimation(forKey: "parkingScale")
+        if duration > 0, !UIAccessibility.isReduceMotionEnabled {
+            let animation = CABasicAnimation(keyPath: "sublayerTransform")
+            animation.fromValue = NSValue(caTransform3D: current)
+            animation.toValue = NSValue(caTransform3D: target)
+            animation.duration = duration
+            animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            layer.add(animation, forKey: "parkingScale")
         }
     }
 
     override func prepareForReuse() {
         super.prepareForReuse()
-        holding = false
+        isHolding = false
         isMergeTarget = false
         locksDragAppearance = false
-        content.layer.removeAllAnimations()
+        layer.removeAnimation(forKey: "parkingMerge")
         sizeScale = 1
-        applyScale(animated: false)
-        titleLabel.text = nil
-        subtitleLabel.text = nil
+        updatePriority()
+        applyScale()
+        accessibilityLabel = nil
     }
 }
 
@@ -561,6 +545,8 @@ private final class MapTouchDeliveryObserver: UIGestureRecognizer {
 /// The same narrow, translucent white casing used by trip replay. Draw it
 /// inside the renderer so route replacement and animation cannot orphan a line.
 class OutlinedRoutePolylineRenderer: MKPolylineRenderer {
+    static let routeLineWidth: CGFloat = 7
+
     override func draw(_ mapRect: MKMapRect, zoomScale: MKZoomScale, in context: CGContext) {
         if path == nil { createPath() }
         guard let path, zoomScale > 0 else { return }

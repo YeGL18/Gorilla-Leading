@@ -194,6 +194,22 @@ struct ParkingLevelChecks {
         precondition(reviewStore.barometer.completedResult?.selectedFloor == -5)
         reviewStore.setReferenceFloor(pointID: second.id, floor: -1)
         precondition(reviewStore.allPoints.first { $0.id == second.id }?.barometerReferenceFloorIndex == -1)
+
+        let wrongFloorCapture = freezeCapture(in: reviewStore, floor: -6) { date in
+            reviewStore.recordParkingPoint(coordinate: coordinate, address: "Test", createdAt: date,
+                predictedFloorIndex: nil, manualFloorIndex: nil, confidence: nil)
+        }
+        reviewStore.saveCapturedFloor(captureID: wrongFloorCapture, floor: -6, userConfirmed: true)
+        reviewStore.requestFloorReview(captureID: wrongFloorCapture)
+        let correction = reviewStore.floorReview!
+        precondition(correction.currentPointID == reviewStore.currentPoint?.id)
+        reviewStore.resolveFloorReview(correctPrevious: false)
+        reviewStore.correctCurrentFloor(for: correction, to: -4)
+        precondition(reviewStore.currentPoint?.effectiveFloorIndex == -4)
+        precondition(reviewStore.barometer.completedResult?.selectedFloor == -4)
+        precondition(reviewStore.allPoints.first { $0.id == second.id }?.manualFloorIndex == -5,
+                     "Correcting this visit must preserve the previous visit")
+
         var scopedGround = groundLot
         var scopedUnderground = undergroundLot
         scopedGround.floorScopeIndex = 0

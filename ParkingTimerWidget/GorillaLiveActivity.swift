@@ -2,26 +2,6 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-// MARK: - Design tokens (ported from design/live-activities-preview.html)
-
-enum GorillaLADesign {
-    static let timerColor = Color(red: 234/255, green: 234/255, blue: 234/255)  // #EAEAEA
-    static let pauseGlyph = Color(red: 29/255,  green: 27/255,  blue: 32/255)   // #1D1B20
-    /// Rainbow gradient from the reference design (look-screen 1.svg paint0_linear).
-    /// Kept as a design token for reference — info-row texts currently render white.
-    static let infoGradient = LinearGradient(
-        colors: [
-            Color(red: 190/255, green: 190/255, blue: 190/255),  // #BEBEBE
-            Color(red: 237/255, green: 117/255, blue: 250/255),  // #ED75FA
-            Color(red: 246/255, green: 43/255,  blue: 106/255),  // #F62B6A
-            Color(red: 247/255, green: 155/255, blue: 28/255),   // #F79B1C
-            Color(red: 3/255,   green: 170/255, blue: 246/255),  // #03AAF6
-            Color(red: 219/255, green: 127/255, blue: 251/255),  // #DB7FFB
-        ],
-        startPoint: .leading, endPoint: .trailing
-    )
-}
-
 // MARK: - Live Activity
 
 struct GorillaLiveActivity: Widget {
@@ -29,10 +9,8 @@ struct GorillaLiveActivity: Widget {
 
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: GorillaActivityAttributes.self) { context in
-            // Lock Screen banner — identical layout to the expanded island.
-            // Background: pure transparent (system Liquid Glass shows through).
             GorillaLockScreenView(state: context.state)
-                .activityBackgroundTint(.clear)
+                .activityBackgroundTint(context.state.lockScreenStyle.backgroundTint)
         } dynamicIsland: { context in
             DynamicIsland {
                 // Expanded — leading: tile icon + state name.
@@ -127,109 +105,6 @@ struct GorillaLiveActivity: Widget {
             .minimumScaleFactor(0.6)
             .frame(maxWidth: 60, alignment: .trailing)
             .environment(\.locale, Locale(identifier: state.languageCode ?? GorillaActivityLocalization.languageCode))
-    }
-}
-
-// MARK: - Shared timer text (SF Rounded semibold + tabular digits,
-// native .timer, using the host app's selected language)
-
-struct GorillaTimerText: View {
-    let startDate: Date
-    let size: CGFloat
-    let color: Color
-    let languageCode: String?
-
-    var body: some View {
-        Text(startDate, style: .timer)
-            .font(.system(size: size, weight: .semibold, design: .rounded))
-            .monospacedDigit()
-            .foregroundStyle(color)
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .multilineTextAlignment(.trailing)
-            .environment(\.locale, Locale(identifier: languageCode ?? GorillaActivityLocalization.languageCode))
-    }
-}
-
-// MARK: - Lock Screen view (pure transparent, same layout as Expanded)
-
-struct GorillaLockScreenView: View {
-    let state: GorillaActivityAttributes.ContentState
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // Top row: tile icon + state name | big timer
-            HStack {
-                HStack(spacing: 10) {
-                    Image(systemName: state.state.symbol)
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(state.state == .stationary ? GorillaLADesign.pauseGlyph : .white)
-                        .frame(width: 34, height: 34)
-                        .background(state.state.color, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    Text(state.state.localizedLabel(languageCode: state.languageCode))
-                        .font(.system(size: 21, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-                Spacer()
-                GorillaTimerText(startDate: state.startDate, size: 28, color: GorillaLADesign.timerColor,
-                                 languageCode: state.languageCode)
-            }
-
-            GorillaInfoRow(state: state)
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 20)
-        .frame(maxWidth: .infinity)
-        .frame(minHeight: 120)
-    }
-}
-
-// MARK: - Stable context: state changes update these; the system renders the timer.
-
-struct GorillaInfoRow: View {
-    let state: GorillaActivityAttributes.ContentState
-
-    private var moving: Bool { [.driving, .walking, .cycling].contains(state.state) }
-    private var place: String? {
-        let value = moving ? (state.destinationName ?? state.location) : state.location
-        return value?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false ? value : nil
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let place {
-                Label(place, systemImage: moving && state.destinationName != nil ? "flag.checkered" : "mappin.and.ellipse")
-                    .font(.system(size: 17, weight: .semibold))
-                    .lineLimit(2).minimumScaleFactor(0.85)
-            }
-            if !moving {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 18) { parkingDetails }
-                    VStack(alignment: .leading, spacing: 8) { parkingDetails }
-                }
-            }
-            if place == nil && (moving || (state.area == nil && state.floor == nil && state.spot == nil)) {
-                Text("Gorilla Leading").font(.subheadline.weight(.medium)).foregroundStyle(.white.opacity(0.65))
-            }
-        }
-        .foregroundStyle(.white)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder private var parkingDetails: some View {
-        if let area = state.area, !area.isEmpty { detail(area, symbol: "square.grid.2x2") }
-        if state.state != .nonAutomotiveParking {
-            if let floor = state.floor, !floor.isEmpty { detail(floor, symbol: "building.2") }
-            if let spot = state.spot, !spot.isEmpty { detail(spot, symbol: "parkingsign.circle") }
-        }
-    }
-
-    private func detail(_ value: String, symbol: String) -> some View {
-        Label { Text(value).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8) }
-            icon: { Image(systemName: symbol).foregroundStyle(state.state.color) }
-            .font(.system(size: 15, weight: .semibold))
     }
 }
 

@@ -1,5 +1,47 @@
 import SwiftUI
 
+struct GorillaLockScreenStylePreview: View {
+    let style: GorillaLockScreenStyle
+    @State private var anchor = Date(timeIntervalSinceNow: -3723)
+
+    var body: some View {
+        let cardShape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        GorillaLockScreenView(state: .init(
+            state: .parking, startDate: anchor, location: String(localized: "停車場"),
+            floor: "B2", spot: "128", languageCode: LanguageManager.languageCode,
+            lockScreenStyleRaw: style.rawValue
+        ))
+        .background {
+            switch style {
+            case .solid:
+                style.backgroundTint
+            case .transparent:
+                Rectangle().fill(.ultraThinMaterial)
+            case .blackFade, .glow:
+                EmptyView()
+            }
+        }
+        .clipShape(cardShape)
+        .overlay {
+            if style != .glow {
+                cardShape.strokeBorder(.white.opacity(0.14), lineWidth: 1)
+            }
+        }
+        .padding(12)
+        .background {
+            LinearGradient(
+                colors: [Color(red: 0.21, green: 0.31, blue: 0.51),
+                         Color(red: 0.43, green: 0.35, blue: 0.40),
+                         Color(red: 0.59, green: 0.43, blue: 0.33)],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 29, style: .continuous))
+        }
+        .environment(\.colorScheme, .dark)
+        .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Test gallery: all Live Activity style × state combinations
 // Ported 1:1 from design/live-activities-preview.html
 

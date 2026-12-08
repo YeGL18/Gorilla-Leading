@@ -57,6 +57,26 @@ final class EnergyRuntimeTests: XCTestCase {
         XCTAssertNil(decoded.stablePresentation.distanceText)
     }
 
+    func testLiveActivityLockScreenStylesPreserveExistingActivities() throws {
+        typealias Content = GorillaActivityAttributes.ContentState
+        let previous = Content(state: .parking, startDate: Date(timeIntervalSince1970: 1_000), floor: "B2")
+        let decoder = JSONDecoder()
+        let encoder = JSONEncoder()
+        let legacy = try decoder.decode(Content.self, from: encoder.encode(previous))
+        XCTAssertEqual(legacy.lockScreenStyle, .blackFade)
+
+        var activity = legacy
+        for style in GorillaLockScreenStyle.allCases {
+            activity.lockScreenStyleRaw = style.rawValue
+            let restored = try decoder.decode(Content.self, from: encoder.encode(activity.stablePresentation))
+            XCTAssertEqual(restored.lockScreenStyle, style)
+            XCTAssertEqual(restored.startDate, legacy.startDate)
+            XCTAssertEqual(restored.floor, legacy.floor)
+        }
+        activity.lockScreenStyleRaw = "future"
+        XCTAssertEqual(activity.lockScreenStyle, .blackFade)
+    }
+
     func testAutomaticRequestsCoalesceAndBackOff() async {
         var callbacks: [(MKDirections.Response?, Error?) -> Void] = []
         let manager = DestinationManager { _, callback in callbacks.append(callback) }

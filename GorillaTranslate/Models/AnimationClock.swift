@@ -71,6 +71,71 @@ class AnimationClock: ObservableObject {
     }
 }
 
+/// The parking orbs keep their traveled phase when recognition changes their speed.
+struct ParkingOrbMotion {
+    enum Mode {
+        case idle, recognizing, success
+    }
+
+    struct Sample {
+        let phase: Double
+        let speed: Double
+        let colorMix: Double
+    }
+
+    private var mode = Mode.idle
+    private var startedAt: TimeInterval = 0
+    private var start = Sample(phase: 0, speed: 1, colorMix: 0)
+
+    mutating func transition(to mode: Mode, at time: TimeInterval) {
+        start = sample(at: time)
+        startedAt = time
+        self.mode = mode
+    }
+
+    func sample(at time: TimeInterval) -> Sample {
+        let elapsed = max(0, time - startedAt)
+        let speed: Ramp
+        switch mode {
+        case .idle: speed = Ramp(from: start.speed, to: 1, duration: 3)
+        case .recognizing: speed = Ramp(from: start.speed, to: 5, duration: 3)
+        case .success: speed = Ramp(from: start.speed, to: 2.6, duration: 1.8)
+        }
+        let success = mode == .success
+        let color = Ramp(from: start.colorMix, to: success ? 1 : 0, duration: success ? 1.25 : 0.9)
+
+        let fadeStart: TimeInterval = 3.8
+        if success, elapsed > fadeStart {
+            let fadeElapsed = elapsed - fadeStart
+            let slowing = Ramp(from: speed.value(at: fadeStart), to: 1, duration: 3)
+            let fading = Ramp(from: color.value(at: fadeStart), to: 0, duration: 3)
+            return Sample(phase: start.phase + speed.integral(at: fadeStart) + slowing.integral(at: fadeElapsed),
+                          speed: slowing.value(at: fadeElapsed), colorMix: fading.value(at: fadeElapsed))
+        }
+        return Sample(phase: start.phase + speed.integral(at: elapsed),
+                      speed: speed.value(at: elapsed), colorMix: color.value(at: elapsed))
+    }
+
+    private struct Ramp {
+        let from: Double
+        let to: Double
+        let duration: TimeInterval
+
+        func value(at elapsed: TimeInterval) -> Double {
+            let fraction = min(elapsed / duration, 1)
+            return from + (to - from) * fraction * fraction * (3 - 2 * fraction)
+        }
+
+        func integral(at elapsed: TimeInterval) -> Double {
+            // Integrate smoothstep so a rate change only affects future travel.
+            let fraction = min(elapsed / duration, 1)
+            let rampTime = fraction * duration
+            let easedArea = fraction * fraction * fraction * (1 - 0.5 * fraction)
+            return from * rampTime + (to - from) * duration * easedArea + to * (elapsed - rampTime)
+        }
+    }
+}
+
 // Ownership stays in the parent; only this small rendering surface observes ticks.
 struct ClockDrivenContent<Content: View>: View {
     let clock: AnimationClock

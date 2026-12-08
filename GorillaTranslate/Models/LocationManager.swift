@@ -348,6 +348,7 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var visits: [VisitRecord] = []
     @Published var lastLocation: CLLocation?
     @Published var heading: Double = 0
+    private(set) var navigationHeading: CLHeading?
 
     /// Map camera seed: a weak or briefly stale fix is still better than an unrelated city.
     var mapReferenceLocation: CLLocation? {
@@ -1593,6 +1594,7 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
         let h = newHeading.magneticHeading
         DispatchQueue.main.async {
+            self.navigationHeading = newHeading
             self.heading = h
         }
     }
@@ -2090,7 +2092,7 @@ enum MapRegionJudge {
     /// 幾何判定：坐標係咪香港（WGS-84 圖框）。
     /// 注意深圳同香港貼住邊境，純矩形框必然包埋深圳（福田 22.54°N 比沙頭角仲南），
     /// 所以要用邊境分界線近似。
-    private static func isHongKongGeometric(_ c: CLLocationCoordinate2D) -> Bool {
+    static func isHongKongGeometric(_ c: CLLocationCoordinate2D) -> Bool {
         let lat = c.latitude, lon = c.longitude
         // 香港外框
         guard lat >= 22.15 && lat <= 22.60 && lon >= 113.83 && lon <= 114.45 else { return false }
@@ -2148,14 +2150,48 @@ enum MapRegionJudge {
 
 // MARK: - GCJ-02 Coordinate Transformation (China map offset fix)
 
+/// Use the device's map reference for the display frame. Panning across the
+/// border must not change how the same map places app-owned annotations.
+enum MapCoordinateFrame: Hashable {
+    case regional
+    case mainland
+
+    init(reference: CLLocationCoordinate2D?) {
+        self = reference.map(MapRegionJudge.isMainland) == true ? .mainland : .regional
+    }
+
+    func display(_ coordinate: CLLocationCoordinate2D) -> CLLocationCoordinate2D {
+        guard usesOffset(at: coordinate) else { return coordinate }
+        return coordinate.gcj02OffsetCoordinate
+    }
+
+    func storage(_ coordinate: CLLocationCoordinate2D) -> CLLocationCoordinate2D {
+        guard usesOffset(at: coordinate) else { return coordinate }
+        var wgs = coordinate
+        for _ in 0..<5 {
+            let shifted = self == .mainland ? wgs.gcj02OffsetCoordinate : display(wgs)
+            wgs = CLLocationCoordinate2D(
+                latitude: wgs.latitude + (coordinate.latitude - shifted.latitude),
+                longitude: wgs.longitude + (coordinate.longitude - shifted.longitude)
+            )
+        }
+        return wgs
+    }
+
+    private func usesOffset(at coordinate: CLLocationCoordinate2D) -> Bool {
+        MapRegionJudge.isMainland(coordinate) || (self == .mainland && MapRegionJudge.isHongKongGeometric(coordinate))
+    }
+}
+
 extension CLLocationCoordinate2D {
     /// Convert WGS-84 coordinate to GCJ-02 (China's offset coordinate system).
     /// In China, Apple Maps tiles use GCJ-02, but GPS returns WGS-84.
     /// The blue dot is auto-corrected by iOS, but manually placed annotations need conversion.
     var wgs84ToGCJ02: CLLocationCoordinate2D {
-        // 香港/澳門/台灣/海外 = WGS-84 圖框，唔使轉換（內地圖框先係 GCJ-02）
-        guard MapRegionJudge.isMainland(self) else { return self }
+        MapCoordinateFrame.regional.display(self)
+    }
 
+    fileprivate var gcj02OffsetCoordinate: CLLocationCoordinate2D {
         let a: Double = 6378245.0
         let ee: Double = 0.00669342162296594323
 
@@ -2194,18 +2230,7 @@ extension CLLocationCoordinate2D {
     /// everything as WGS-84 and converts to GCJ-02 only at display/route time,
     /// China search/map-picked coordinates must be converted back before saving.
     var gcj02ToWGS84: CLLocationCoordinate2D {
-        // 同 wgs84ToGCJ02 一致：內地圖框先有 GCJ-02 偏移，其他地方係 no-op
-        guard MapRegionJudge.isMainland(self) else { return self }
-        var wgs = self
-        // 5 iterations converge to sub-millimetre accuracy.
-        for _ in 0..<5 {
-            let shifted = wgs.wgs84ToGCJ02
-            wgs = CLLocationCoordinate2D(
-                latitude: wgs.latitude + (latitude - shifted.latitude),
-                longitude: wgs.longitude + (longitude - shifted.longitude)
-            )
-        }
-        return wgs
+        MapCoordinateFrame.regional.storage(self)
     }
 }
 
@@ -2305,6 +2330,8 @@ struct ParkingFloorCalibration {
 
 struct ParkingFloorReview: Identifiable {
     let id = UUID()
+    let captureID: UUID
+    let currentPointID: UUID?
     let previousPointID: UUID
     let previousFloor: Int
     let selectedFloor: Int
@@ -2631,7 +2658,8 @@ final class ParkingFloorStore: ObservableObject {
                   $0.id != result.pointID && $0.createdAt < result.startedAt && $0.manualFloorIndex != nil
               }).max(by: { $0.createdAt < $1.createdAt }),
               let floor = previous.manualFloorIndex, floor != selected else { return }
-        floorReview = ParkingFloorReview(previousPointID: previous.id, previousFloor: floor,
+        floorReview = ParkingFloorReview(captureID: captureID, currentPointID: result.pointID,
+                                        previousPointID: previous.id, previousFloor: floor,
                                         selectedFloor: selected, coordinate: coordinate)
     }
 
@@ -2640,6 +2668,15 @@ final class ParkingFloorStore: ObservableObject {
         floorReview = nil
         if correctPrevious {
             setManualFloor(pointID: review.previousPointID, floorIndex: review.selectedFloor)
+        }
+    }
+
+    func correctCurrentFloor(for review: ParkingFloorReview, to floor: Int) {
+        guard floor != review.selectedFloor, (-10...30).contains(floor) else { return }
+        let isCurrentCapture = barometer.completedResult?.id == review.captureID
+        saveCapturedFloor(captureID: review.captureID, floor: floor, userConfirmed: true)
+        if !isCurrentCapture, let pointID = review.currentPointID {
+            setManualFloor(pointID: pointID, floorIndex: floor)
         }
     }
 
@@ -2676,7 +2713,7 @@ final class ParkingFloorStore: ObservableObject {
         // 之後先寫樓層文字 —— 編輯器輸入嘅牌面文字唔會被自己清走
         if let floorIndex {
             if userConfirmedFloor {
-                setManualFloor(pointID: point.id, floorIndex: floorIndex)
+                setManualFloor(pointID: point.id, floorIndex: floorIndex, persistChanges: false)
             } else if !point.isFloorConfirmed {
                 lots[lotIdx].points[pointIdx].predictedFloorIndex = floorIndex
                 lots[lotIdx].points[pointIdx].manualFloorIndex = nil

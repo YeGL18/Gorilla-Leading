@@ -3,7 +3,7 @@ import CoreLocation
 import MapKit
 
 struct MapCameraMotion {
-    static let drivingDistance: CLLocationDistance = 1800
+    static let drivingDistance: CLLocationDistance = 1_500
     static let trackingPointDownshift: CGFloat = 20
     static let predictionHorizon: TimeInterval = 4
     static let meterOverviewDuration: TimeInterval = 2.4
@@ -13,7 +13,7 @@ struct MapCameraMotion {
     static let airportCenter = CLLocationCoordinate2D(latitude: 22.3162, longitude: 113.9366)
 
     static func drivingDistance(landscape: Bool) -> CLLocationDistance {
-        landscape ? 1_620 : drivingDistance
+        landscape ? drivingDistance * 0.9 : drivingDistance
     }
 
     struct RouteOverviewLayout: Equatable {

@@ -17,9 +17,9 @@ final class MeterAnnotation: NSObject, MKAnnotation {
     let meter: ParkingMeter
     dynamic var coordinate: CLLocationCoordinate2D
     var title: String? { "\(meter.displayStreet) \(meter.id)" }
-    init(_ meter: ParkingMeter) {
+    init(_ meter: ParkingMeter, frame: MapCoordinateFrame = .regional) {
         self.meter = meter
-        coordinate = meter.coordinate.wgs84ToGCJ02
+        coordinate = frame.display(meter.coordinate)
         super.init()
     }
 }
@@ -30,11 +30,11 @@ final class MeterGroupAnnotation: NSObject, MKAnnotation {
     let title: String?
     let subtitle: String?
 
-    init(_ meters: [ParkingMeter]) {
+    init(_ meters: [ParkingMeter], frame: MapCoordinateFrame = .regional) {
         self.meters = meters
         let latitude = meters.reduce(0) { $0 + $1.latitude } / Double(meters.count)
         let longitude = meters.reduce(0) { $0 + $1.longitude } / Double(meters.count)
-        coordinate = CLLocationCoordinate2D(latitude: latitude, longitude: longitude).wgs84ToGCJ02
+        coordinate = frame.display(CLLocationCoordinate2D(latitude: latitude, longitude: longitude))
         title = meters[0].bayType.title
         subtitle = String(format: String(localized: "%d 個咪錶位"), meters.count)
         super.init()
@@ -73,6 +73,7 @@ final class MeterAnnotationView: FadingMarkerAnnotationView {
 @MainActor
 final class MeterMapLayer {
     private var annotations: [String: MeterAnnotation] = [:]
+    private var coordinateFrame = MapCoordinateFrame.regional
     private var lastRevision = -1
     private var lastMeters: [ParkingMeter]?
     private var overviewAnnotations: [String: MKAnnotation] = [:]
@@ -89,7 +90,21 @@ final class MeterMapLayer {
         }
         return []
     }
-    func sync(map: MKMapView, meters: [ParkingMeter], manager: ParkingMeterManager) {
+    private func updateFrame(_ frame: MapCoordinateFrame, map: MKMapView) {
+        guard coordinateFrame != frame else { return }
+        coordinateFrame = frame
+        map.removeAnnotations(Array(annotations.values))
+        map.removeAnnotations(Array(overviewAnnotations.values))
+        annotations.removeAll()
+        overviewAnnotations.removeAll()
+        overviewMembers.removeAll()
+        overviewRegion = nil
+        lastMeters = nil
+    }
+
+    func sync(map: MKMapView, meters: [ParkingMeter], manager: ParkingMeterManager,
+              frame: MapCoordinateFrame = .regional) {
+        updateFrame(frame, map: map)
         if overviewRegion != nil {
             map.removeAnnotations(Array(overviewAnnotations.values))
             overviewAnnotations.removeAll()
@@ -105,7 +120,7 @@ final class MeterMapLayer {
             annotations.removeValue(forKey: item.meter.id)
         }
         map.removeAnnotations(removed)
-        let added = meters.filter { annotations[$0.id] == nil }.map(MeterAnnotation.init)
+        let added = meters.filter { annotations[$0.id] == nil }.map { MeterAnnotation($0, frame: frame) }
         for item in added { annotations[item.meter.id] = item }
         map.addAnnotations(added)
         if lastRevision != manager.revision || !removed.isEmpty || !added.isEmpty {
@@ -122,8 +137,11 @@ final class MeterMapLayer {
         }
     }
 
-    func syncOverview(map: MKMapView, meters: [ParkingMeter], manager: ParkingMeterManager) {
+    func syncOverview(map: MKMapView, meters: [ParkingMeter], manager: ParkingMeterManager,
+                      frame: MapCoordinateFrame = .regional) {
+        updateFrame(frame, map: map)
         let region = map.region
+        let center = frame.storage(region.center)
         if let previous = overviewRegion, overviewRevision == manager.revision, overviewCount == meters.count,
            previous.center.latitude == region.center.latitude, previous.center.longitude == region.center.longitude,
            previous.span.latitudeDelta == region.span.latitudeDelta,
@@ -133,15 +151,15 @@ final class MeterMapLayer {
             annotations.removeAll()
         }
         lastMeters = nil
-        let groups = MeterOverviewGrouping.groups(meters, latitude: region.center.latitude,
-            longitude: region.center.longitude, latitudeDelta: region.span.latitudeDelta,
+        let groups = MeterOverviewGrouping.groups(meters, latitude: center.latitude,
+            longitude: center.longitude, latitudeDelta: region.span.latitudeDelta,
             longitudeDelta: region.span.longitudeDelta)
         let removedKeys = overviewMembers.keys.filter { groups[$0] != overviewMembers[$0] }
         let removed = removedKeys.compactMap { overviewAnnotations.removeValue(forKey: $0) }
         if !removed.isEmpty { map.removeAnnotations(removed) }
         var added: [MKAnnotation] = []
         for (key, group) in groups where overviewAnnotations[key] == nil {
-            let annotation: MKAnnotation = group.count == 1 ? MeterAnnotation(group[0]) : MeterGroupAnnotation(group)
+            let annotation: MKAnnotation = group.count == 1 ? MeterAnnotation(group[0], frame: frame) : MeterGroupAnnotation(group, frame: frame)
             overviewAnnotations[key] = annotation
             added.append(annotation)
         }
@@ -207,6 +225,9 @@ struct MeterSettingsSection: View {
     var body: some View {
         Section {
             Toggle("咪錶探測", isOn: $enabled)
+            NavigationLink { ParkingMeterTestView() } label: {
+                Label("全港咪錶位", systemImage: "map")
+            }
             DisclosureGroup("詳細設定") {
             Stepper(value: $statusRefreshInterval, in: 30...300, step: 30) {
                 LabeledContent(String(localized: "咪錶狀態刷新時間"),
@@ -692,6 +713,7 @@ struct MeterPaymentHelp: ViewModifier {
 }
 
 struct ParkingMeterTestView: View {
+    var showsDiagnostics = false
     @ObservedObject private var manager = ParkingMeterManager.shared
     @State private var search = ""
     @State private var includeTest = false
@@ -716,7 +738,9 @@ struct ParkingMeterTestView: View {
                     ForEach(MeterBayType.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
                 }
                 Spacer()
-                Toggle("測試咪錶", isOn: $includeTest).fixedSize()
+                if showsDiagnostics {
+                    Toggle("測試咪錶", isOn: $includeTest).fixedSize()
+                }
             }.font(.caption).padding(.horizontal)
             MeterTestMap(meters: filtered, revision: manager.revision, onSelect: { meter in
                 withAnimation(.easeOut(duration: 0.28)) { selected = meter }
@@ -752,11 +776,14 @@ struct ParkingMeterTestView: View {
                     .transition(MeterDetailOverlay.popupTransition)
             }
         }
-        .navigationTitle("全港咪錶測試").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(LocalizedStringKey(showsDiagnostics ? "全港咪錶測試" : "全港咪錶位"))
+        .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: "車位編號、街道、地區")
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { showSimulation = true } label: { Image(systemName: "speedometer") }.accessibilityLabel("範圍與速度模擬")
+            if showsDiagnostics {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showSimulation = true } label: { Image(systemName: "speedometer") }.accessibilityLabel("範圍與速度模擬")
+                }
             }
         }
         .onAppear { manager.prepare(); manager.isTestPageActive = true; filter(); Task { await manager.refreshStatus() } }
@@ -774,7 +801,7 @@ struct ParkingMeterTestView: View {
     }
     private func filter() {
         filtered = manager.allMeters.filter {
-            (includeTest || !$0.isTest) && (type == "all" || $0.bayType.rawValue == type)
+            ((showsDiagnostics && includeTest) || !$0.isTest) && (type == "all" || $0.bayType.rawValue == type)
                 && (search.isEmpty || "\($0.id) \($0.street) \($0.district)".localizedCaseInsensitiveContains(search))
         }
     }
@@ -815,7 +842,8 @@ struct MeterTestMap: UIViewRepresentable {
         var parent: MeterTestMap
         private var displayed: [MKAnnotation] = []
         private var meterIDs: [String] = []
-        private var lastRevision = -1
+        private var coordinateFrame = MapCoordinateFrame.regional
+    private var lastRevision = -1
         var lastRadius: Double?
         init(_ parent: MeterTestMap) { self.parent = parent }
 

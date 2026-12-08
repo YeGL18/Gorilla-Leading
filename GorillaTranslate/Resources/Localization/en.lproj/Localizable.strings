@@ -938,7 +938,8 @@
 "樓層與上次不同" = "Different Parking Floor";
 "這次停另一樓層" = "Different Floor This Time";
 "上次記錯了，一併修正" = "Also Correct the Previous Visit";
-"上次是 %@，這次是 %@。只保存這次，還是修正上次的樓層？" = "Last time: %@. This time: %@. Keep this visit only, or also correct the previous floor?";
+"上次是 %@，這次是 %@。" = "Last time: %@. This time: %@.";
+"這次選錯樓層" = "I Picked the Wrong Floor";
 "起點樓層" = "Starting Floor";
 "起點 %@" = "Start %@";
 "氣壓計只能量度高度變化。起點預設為地面；若已在停車場內開始探測，請選擇實際起點樓層。" = "The barometer measures height changes, not absolute floors. The starting floor defaults to ground level. If detection started inside a car park, select the actual starting floor.";
@@ -1670,3 +1671,132 @@
 "路線全覽只播放一次，起步和煞停更平滑。" = "The route overview plays once, with smoother starts and stops.";
 "縮放地圖時保持路線線寬。" = "Route lines keep a consistent width as you zoom.";
 "長距離路線先拉高鏡頭，再平滑飛往全覽或返回目前位置。" = "On long routes, the camera rises before moving to the overview or flying back to your location.";
+
+"前往路線" = "Proceed to the route";
+"即將" = "Now";
+"出口 %@" = "Exit %@";
+"第 %lld 個出口" = "Exit %lld";
+
+"展開路線" = "Expand route";
+"收起路線" = "Collapse route";
+
+/* Route guidance */
+"出發" = "Start";
+"直行" = "Continue straight";
+"向左轉" = "Turn left";
+"向右轉" = "Turn right";
+"稍向左轉" = "Bear left";
+"稍向右轉" = "Bear right";
+"分岔靠左" = "Keep left at the fork";
+"分岔靠右" = "Keep right at the fork";
+"向左匯入" = "Merge left";
+"向右匯入" = "Merge right";
+"左側出口" = "Take the left exit";
+"右側出口" = "Take the right exit";
+"掉頭" = "Make a U-turn";
+"迴旋處" = "Roundabout";
+"到達目的地" = "Arrive at the destination";
+"即將到達目的地" = "Approaching the destination";
+"導航語音" = "Navigation voice";
+"導航同交通相機共用朗讀語言同 iOS 聲線。" = "Navigation and speed camera alerts share the speech language and iOS voice.";
+"沿路線行駛" = "Follow the route";
+"大老山公路 · 馬鞍山、九龍（東）" = "Tate’s Cairn Highway · Ma On Shan, Kowloon (E)";
+"試聽導航語音" = "Try Navigation Voice";
+
+"鐵路站" = "Train station";
+
+"Live Activity Lock Screen Style" = "Lock Screen Style";
+"Live Activity Style Transparent" = "Transparent";
+"Live Activity Style Black Fade" = "Black Fade";
+"Live Activity Style Glow" = "Glow";
+"Live Activity Style Solid" = "Solid";
+
+/* Recent update summaries */
+"停車點改用原生標記，保留長按拖曳與合併提示。" = "Parking points use native map markers and still support holding, dragging, and merge hints.";
+"加入鎖屏即時動態外觀選項。" = "Choose a Lock Screen appearance for Live Activities.";
+"更新深色和淺色 App 圖標。" = "Updated the light and dark app icons.";
+"鎖屏即時動態新增黑色漸透，下方可透出牆紙。" = "Live Activities on the Lock Screen now have a Black Fade style that reveals the wallpaper near the bottom.";
+"流光外觀的底色與邊框現在使用相同漸層。" = "The Glow background and border share the same gradient.";
+"鎖屏即時動態預設使用黑色漸透。" = "Black Fade is now the default Lock Screen style for Live Activities.";
+"流光改用柔和青藍與銀灰，底色與邊框同色。" = "Glow uses muted teal and silver-gray, with matching colors across the background and border.";
+"修正升級後「今次更新」內容空白的問題。" = "Fixed an issue that left What’s New blank after updating.";
+
+/* Destination voice search */
+"語音搜尋" = "Voice Search";
+"停止聆聽" = "Stop Listening";
+"請講目的地" = "Say a destination";
+"正在辨認目的地" = "Finding your destination";
+"準備聆聽" = "Preparing to listen";
+"聽唔到目的地，請再講一次。" = "No destination detected. Please say it again.";
+"「搜尋並前往」新增粵語語音搜尋，講完即可查看地點結果。" = "Search and Go now supports Cantonese voice search and shows place results when you finish speaking.";
+"收音時顯示 CuePin 方格粒子字幕，揀啱地點再撳「前往」。" = "CuePin’s particle captions appear while you speak. Choose a place, then tap Go.";
+"請喺設定容許使用咪高峰，然後再試。" = "Allow microphone access in Settings and try again.";
+"請喺設定容許語音辨識，然後再試。" = "Allow speech recognition in Settings and try again.";
+"呢部裝置未能喺本機辨識香港廣東話。" = "On-device Hong Kong Cantonese recognition is unavailable on this device.";
+"廣東話語音辨識暫時未能使用，請再試。" = "Cantonese recognition is temporarily unavailable. Try again.";
+"未能使用咪高峰，請檢查音訊裝置後再試。" = "The microphone is unavailable. Check your audio device and try again.";
+"未能開啟咪高峰，請再試。" = "Couldn’t start the microphone. Try again.";
+"未能辨識到語音，請再試。" = "No speech recognized. Please try again.";
+"收音已停止，請再試。" = "Listening stopped. Please try again.";
+"收音中斷咗，請再試。" = "Listening was interrupted. Please try again.";
+"音訊裝置已變更，請再試。" = "The audio device changed. Please try again.";
+
+/* Destination confirmation and speech stopping */
+"請先選擇地點" = "Choose a place first";
+"「前往」固定在搜尋頁底部，選好地點即可啟動導航。" = "The Go button stays at the bottom of search. Choose a place to start navigation.";
+"語音搜尋加入「停止聆聽」掣，並改善背景嘈雜時的自動停止。" = "Voice search adds a Stop Listening button and improves automatic stopping in noisy places.";
+
+/* Driving map updates */
+"降低行車追蹤的地圖視角，近處路口更清楚。" = "The driving camera is closer for a clearer view of nearby junctions.";
+"加粗地圖上的路線，方便辨認走向。" = "Thicker route lines make directions easier to see on the map.";
+
+"改用快捷指令" = "Switch to Shortcuts";
+"已複製" = "Copied";
+"複製快捷指令設定" = "Copy Shortcut Setup";
+"打開快捷指令" = "Open Shortcuts";
+
+"車位識別新增裝置相容狀態、試相及快捷指令設定。" = "Parking spot recognition now shows device compatibility, lets you try a photo, and includes Shortcuts setup.";
+"改善泊車照片辨識，分清車牌與車位號。" = "Improved parking photo recognition distinguishes license plates from parking space numbers.";
+"泊車記錄、到訪記錄、地點管理及全港咪錶位移至設定。" = "Parking history, visit history, place management, and Hong Kong parking meters are now in Settings.";
+"內部測試工具移至關於頁，長按版本號即可開啟。" = "Open internal testing tools by pressing and holding the version number on the About page.";
+
+/* Parking photo recognition */
+"相片 %d" = "Photo %d";
+"重新識別車位資訊" = "Recognize parking info again";
+"等候快捷指令" = "Shortcut queued";
+"等候啟動快捷指令" = "Start the shortcut";
+"等候確認樓層" = "Confirm floor";
+"識別完成" = "Recognition complete";
+"已取消識別" = "Recognition cancelled";
+"未能讀取相片" = "Could not read photo";
+"未採用相片識別嘅樓層" = "Recognized floor was discarded";
+"確認覆蓋" = "Confirm Replacement";
+"保留原值" = "Keep Existing";
+"覆蓋" = "Replace";
+"等候確認覆蓋" = "Awaiting confirmation";
+
+/* App update 1.1 (63) */
+"由深圳瀏覽香港地圖時，修正機場落客點及其他地標的標點偏移。" = "Fixes offset airport drop-off pins and other landmarks when browsing Hong Kong from Shenzhen.";
+"泊車相片可以逐張重新識別，並分別顯示識別進度。" = "Rerun recognition for individual parking photos and see each photo’s progress.";
+"識別結果如要改寫已有車位、區域或樓層，會先顯示原值與新值，請你確認。" = "When a result would replace a saved spot, area, or floor, review the old and new values before confirming.";
+"iPhone Duo 外屏的縮細地圖跟隨地址膠囊中線對齊。" = "The compact map on the iPhone Duo cover display follows the address capsule’s centerline.";
+
+/* App update 1.1 (64) */
+"車位識別保留 A365 這類完整編號，區域只採用清楚的分區文字。" = "Parking recognition keeps full bay codes such as A365 and uses clearly written zone labels.";
+"重試掣與狀態對齊相框。開始拍攝時暫藏地圖工具，三張相的進度收成一列。" = "Retry and status now align with the photo. The camera hides map tools and shows photo progress in one row.";
+"地址膠囊保持在地圖縮放掣上方，兩步導航加入陰影。" = "The address capsule stays above the map resize handle, and two-step guidance has a shadow.";
+"深圳搜尋與導航優先顯示對應的中文名稱，淺色搜尋頁按鈕更清楚。" = "Search and directions in Shenzhen prefer matching Chinese names. Search buttons are clearer in Light mode.";
+"設定頁改用多色圓角方形圖示。" = "Settings uses multicolored icons on rounded squares.";
+
+/* App update 1.1 (65) */
+"設定圖示改用 iOS 系統配色與白色符號。" = "Settings icons now use iOS system colors and white symbols.";
+"識別狀態只在單張泊車相片右下角顯示，採用液態玻璃底色。" = "Recognition status appears only in the lower-right corner of an opened parking photo, on Liquid Glass.";
+"重新識別時，入場計時光球接續當前位置與顏色，換色更流暢。" = "When you rerun recognition, the parking timer lights keep moving and blend smoothly from their current colors.";
+"如這次選錯樓層，可以重新選擇，只修正這次泊車記錄。" = "If you picked the wrong floor, choose it again to correct this parking visit only.";
+"重新開啟 App 並確認已泊車後，實時活動會同步顯示泊車中。" = "Once the app confirms you are parked after reopening, Live Activities switch to Parked.";
+
+/* App update 1.1 (66) */
+"泊車識別完成音效移除額外的嗶聲，起音更柔和，尾音更長。" = "The parking recognition completion sound has a softer attack and a longer fade, with the extra beep removed.";
+
+/* App update 1.1 (67) */
+"交通相機距離提示會避開兩步導航與鍵盤，空間較窄時顯示圖示及距離。" = "Traffic camera distance alerts stay clear of navigation and the keyboard. In tight spaces, they show the camera icon and distance.";

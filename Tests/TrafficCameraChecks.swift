@@ -1,8 +1,38 @@
 import Foundation
+import CoreGraphics
 import CoreLocation
 
 @main enum CameraChecks {
+    private static func checkWarningPlacement() {
+        let full = CGSize(width: 210, height: 54)
+        let portrait = CGRect(x: 0, y: 0, width: 402, height: 760)
+        precondition(TrafficCameraWarningPlacement.frame(for: full, in: portrait, avoiding: [])?.minY == 70)
+
+        let header = CGRect(x: 16, y: 16, width: 370, height: 44)
+        let guidance = CGRect(x: 12, y: 76, width: 378, height: 174)
+        let address = CGRect(x: 16, y: 366, width: 370, height: 80)
+        let withKeyboard = CGRect(x: 0, y: 0, width: 402, height: 456)
+        let below = TrafficCameraWarningPlacement.frame(
+            for: full, in: withKeyboard, avoiding: [header, guidance, address]
+        )!
+        precondition(below.minY == guidance.maxY + 10 && below.maxY < address.minY)
+
+        let landscape = CGRect(x: 0, y: 0, width: 780, height: 190)
+        let rightGuidance = CGRect(x: 404, y: 64, width: 360, height: 116)
+        let alongside = TrafficCameraWarningPlacement.frame(for: full, in: landscape, avoiding: [rightGuidance])!
+        precondition(alongside.maxX + 10 <= rightGuidance.minX && alongside.minY == 70)
+
+        let narrow = CGRect(x: 0, y: 0, width: 340, height: 160)
+        let tallGuidance = CGRect(x: 140, y: 30, width: 184, height: 120)
+        precondition(TrafficCameraWarningPlacement.frame(for: full, in: narrow, avoiding: [tallGuidance]) == nil)
+        let compact = TrafficCameraWarningPlacement.frame(for: CGSize(width: 104, height: 54),
+                                                           in: narrow, avoiding: [tallGuidance])!
+        precondition(compact.maxX + 10 <= tallGuidance.minX)
+        print("PASS: camera warning clears navigation, address and keyboard in portrait and landscape")
+    }
+
     static func main() {
+        checkWarningPlacement()
         struct Catalog: Decodable { let cameras: [TrafficCamera] }
         let catalog = try! JSONDecoder().decode(Catalog.self, from: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1])))
         precondition(!catalog.cameras.filter { $0.roadSpeedLimitKmh != nil }.isEmpty)

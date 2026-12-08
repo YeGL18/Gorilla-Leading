@@ -2,26 +2,104 @@ import Foundation
 import AVFoundation
 import CoreHaptics
 import UIKit
+import os
 
 @preconcurrency import AVFoundation
+
+enum GorillaAudioSession {
+    private enum VoiceSearchError: Error { case alreadyRecording }
+    private static let voiceSearchActive = OSAllocatedUnfairLock(initialState: false)
+
+    static func beginVoiceSearch() throws {
+        try voiceSearchActive.withLock { active in
+            guard !active else { throw VoiceSearchError.alreadyRecording }
+            let session = AVAudioSession.sharedInstance()
+            do {
+                try session.setCategory(.playAndRecord, mode: .measurement,
+                                        options: [.mixWithOthers, .allowBluetoothHFP, .defaultToSpeaker])
+                try session.setActive(true)
+                active = true
+            } catch {
+                try? session.setCategory(.ambient, mode: .default, options: .mixWithOthers)
+                throw error
+            }
+        }
+    }
+
+    static func endVoiceSearch() {
+        voiceSearchActive.withLock { active in
+            guard active else { return }
+            let session = AVAudioSession.sharedInstance()
+            try? session.setActive(false, options: .notifyOthersOnDeactivation)
+            try? session.setCategory(.ambient, mode: .default, options: .mixWithOthers)
+            active = false
+        }
+    }
+
+    @discardableResult
+    static func preparePlayback(category: AVAudioSession.Category, options: AVAudioSession.CategoryOptions) -> Bool {
+        voiceSearchActive.withLock { active in
+            guard !active else { return false }
+            let session = AVAudioSession.sharedInstance()
+            try? session.setCategory(category, mode: .default, options: options)
+            try? session.setActive(true)
+            return true
+        }
+    }
+}
 
 enum SFXPreferences {
     static let launchKey = "launchSoundVersion"
     static let movementKey = "movementSoundVersion"
+    static let parkingStatusKey = "parkingStatusSoundVersion"
+    static let recognitionKey = "recognitionSoundVersion"
+    static let defaultLaunchVersion = 2
+    static let defaultMovementVersion = 2
+    static let defaultParkingStatusVersion = 1
+    static let defaultRecognitionVersion = 1
     static let parkingReminderFile = "sfx_parking_time_notifi.caf"
+    static let liveActivityFile = "gorilla_live_activity.caf"
 
     static func launchName(defaults: UserDefaults = .standard) -> String {
-        defaults.integer(forKey: launchKey) == 1 ? "gorilla_launch2" : "gorilla_launch"
+        switch version(for: launchKey, newest: defaultLaunchVersion, in: defaults) {
+        case 0: "gorilla_launch"
+        case 1: "gorilla_launch2"
+        default: "gorilla_launch3"
+        }
     }
 
     static func movementVersion(defaults: UserDefaults = .standard) -> Int {
-        (defaults.object(forKey: movementKey) as? Int) == 0 ? 0 : 1
+        version(for: movementKey, newest: defaultMovementVersion, in: defaults)
     }
 
     static func movementNames(version: Int) -> (stationary: String, driving: String) {
-        version == 0
-            ? ("sfx_enter_stationary", "sfx_enter_driving")
-            : ("sfx_enter_stationary_v2", "sfx_enter_driving_v2")
+        switch version {
+        case 0: ("sfx_enter_stationary", "sfx_enter_driving")
+        case 1: ("sfx_enter_stationary_v2", "sfx_enter_driving_v2")
+        default: ("sfx_enter_stationary_v3", "sfx_enter_driving_v3")
+        }
+    }
+
+    static func parkingStatusFile(arrived: Bool, defaults: UserDefaults = .standard) -> String {
+        if version(for: parkingStatusKey, newest: defaultParkingStatusVersion, in: defaults) == 0 {
+            return "gorilla_parking_status_v1.caf"
+        }
+        return arrived ? "gorilla_parking_arrived_v2.caf" : "gorilla_parking_departed_v2.caf"
+    }
+
+    static func recognitionVersion(defaults: UserDefaults = .standard) -> Int {
+        version(for: recognitionKey, newest: defaultRecognitionVersion, in: defaults)
+    }
+
+    static func recognitionNames(version: Int) -> (loading: String, done: String) {
+        return version == 0
+            ? ("gorilla_ai_loading", "gorilla_ai_done")
+            : ("gorilla_ai_loading_v2", "gorilla_ai_done_v2")
+    }
+
+    private static func version(for key: String, newest: Int, in defaults: UserDefaults) -> Int {
+        guard let value = defaults.object(forKey: key) as? Int, (0...newest).contains(value) else { return newest }
+        return value
     }
 }
 
@@ -50,6 +128,7 @@ final class SFXPlayer: ObservableObject {
 
     private var vlmLoadingPlayer: AVAudioPlayer?
     private var vlmDonePlayer: AVAudioPlayer?
+    private var loadedRecognitionVersion: Int?
     private let vlmHaptics = AudioEnvelopeHaptics()
     private var vlmFadeTimer: Timer?
     private var vlmDoneWork: DispatchWorkItem?
@@ -76,14 +155,14 @@ final class SFXPlayer: ObservableObject {
     func playEnterStationary() {
         prepareMovementPlayers()
         drivingPlayer?.stop()
-        let names = SFXPreferences.movementNames(version: loadedMovementVersion ?? 1)
+        let names = SFXPreferences.movementNames(version: loadedMovementVersion ?? SFXPreferences.defaultMovementVersion)
         playOnce(&stationaryPlayer, fallbackName: names.stationary, volumeMultiplier: 1.5)
     }
 
     func playEnterDriving() {
         prepareMovementPlayers()
         stationaryPlayer?.stop()
-        let names = SFXPreferences.movementNames(version: loadedMovementVersion ?? 1)
+        let names = SFXPreferences.movementNames(version: loadedMovementVersion ?? SFXPreferences.defaultMovementVersion)
         playOnce(&drivingPlayer, fallbackName: names.driving, volumeMultiplier: 1.5)
     }
 
@@ -127,11 +206,9 @@ final class SFXPlayer: ObservableObject {
     private static var launchPlayer: AVAudioPlayer?
 
     func playLaunchSound() {
-        let session = AVAudioSession.sharedInstance()
         // 避免 main thread 阻塞：setCategory + setActive 都放 background
         DispatchQueue.global(qos: .userInitiated).async {
-            try? session.setCategory(.playback, mode: .default, options: [])
-            try? session.setActive(true, options: [])
+            guard GorillaAudioSession.preparePlayback(category: .playback, options: []) else { return }
             DispatchQueue.main.async {
                 if let url = self.resolveURL(name: SFXPreferences.launchName()) {
                     let p = try? AVAudioPlayer(contentsOf: url)
@@ -269,9 +346,7 @@ final class SFXPlayer: ObservableObject {
     
     private func configureAudioSession() {
         DispatchQueue.global(qos: .userInitiated).async {
-            let session = AVAudioSession.sharedInstance()
-            try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
-            try? session.setActive(true, options: [])
+            GorillaAudioSession.preparePlayback(category: .ambient, options: .mixWithOthers)
         }
     }
     
@@ -319,8 +394,15 @@ final class SFXPlayer: ObservableObject {
         vlmDonePlayer?.stop()
         configureAudioSession()
         vlmLoadingStopAfterCurrent = false
+        let version = SFXPreferences.recognitionVersion()
+        if loadedRecognitionVersion != version {
+            vlmLoadingPlayer?.stop()
+            vlmLoadingPlayer = nil
+            vlmDonePlayer = nil
+            loadedRecognitionVersion = version
+        }
         if vlmLoadingPlayer == nil {
-            vlmLoadingPlayer = loadPlayer(name: "gorilla_ai_loading", volume: baseVolume)
+            vlmLoadingPlayer = loadPlayer(name: SFXPreferences.recognitionNames(version: version).loading, volume: baseVolume)
         }
         guard let p = vlmLoadingPlayer else { return }
         p.numberOfLoops = -1  // 無限循環
@@ -406,7 +488,8 @@ final class SFXPlayer: ObservableObject {
             guard let self else { return }
             self.configureAudioSession()
             if self.vlmDonePlayer == nil {
-                self.vlmDonePlayer = self.loadPlayer(name: "gorilla_ai_done", volume: self.baseVolume)
+                let version = self.loadedRecognitionVersion ?? SFXPreferences.recognitionVersion()
+                self.vlmDonePlayer = self.loadPlayer(name: SFXPreferences.recognitionNames(version: version).done, volume: self.baseVolume)
             }
             guard let p = self.vlmDonePlayer else { return }
             p.numberOfLoops = 0

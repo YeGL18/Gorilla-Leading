@@ -450,8 +450,7 @@ struct SpeedView: View {
             let digitsPadding: CGFloat = 12
             let font = Font.system(size: min(96, max(20, (geo.size.height - 30 - 2 * digitsPadding) / 1.25)),
                                    weight: .heavy, design: .rounded)
-            VStack(spacing: 2) {
-                Spacer(minLength: 0)
+            VStack(spacing: digitsPadding + 2) {
                 ZStack {
                     if speedBlurEnabled {
                         ForEach([20, 10, 4], id: \.self) { radius in
@@ -466,10 +465,8 @@ struct SpeedView: View {
                         color: instrumentForeground.opacity(gpsLostAnim ? 0.3 : 1), hidden: speedNumberHidden)
                         .accessibilityIdentifier("speedDigits")
                 }
-                .padding(.vertical, digitsPadding)
                 Text(speedUnit.symbol).font(.system(size: geo.size.height < 100 ? 12 : 20)).opacity(speedNumberHidden ? 0 : 0.65)
                     .accessibilityIdentifier("speedUnit")
-                Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .allowsHitTesting(false)

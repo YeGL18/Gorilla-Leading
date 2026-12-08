@@ -17,6 +17,9 @@
 		TC10002 /* traffic_cameras.json in Resources */ = {isa = PBXBuildFile; fileRef = TC20002; };
 		LPG10001 /* LPGStation.swift in Sources */ = {isa = PBXBuildFile; fileRef = LPG20001; };
 		LPG10002 /* lpg_stations.json in Resources */ = {isa = PBXBuildFile; fileRef = LPG20002; };
+		AB51C91BE08245AD97B00501 /* mtr_station_names.json in Resources */ = {isa = PBXBuildFile; fileRef = AB51C91BE08245AD97B00502; };
+		AB51C91BE08245AD97B00503 /* hk_road_names.json in Resources */ = {isa = PBXBuildFile; fileRef = AB51C91BE08245AD97B00504; };
+		AB51C91BE08245AD97B00505 /* hk_address_names.json in Resources */ = {isa = PBXBuildFile; fileRef = AB51C91BE08245AD97B00506; };
 		TC10003 /* camera_alert.wav in Resources */ = {isa = PBXBuildFile; fileRef = TC20003; };
 		05B1C5DB301837BB00589328 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 05B1C5DA301837BB00589328 /* WidgetKit.framework */; };
 		05B1C5DD301837BB00589328 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 05B1C5DC301837BB00589328 /* SwiftUI.framework */; };
@@ -30,9 +33,16 @@
 		A10002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20002 /* ContentView.swift */; };
 		A10011 /* ColorExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20011 /* ColorExtension.swift */; };
 		A10012 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20012 /* Assets.xcassets */; };
+		243A71AC2A16BA5A00DA3811 /* AppUpdateNotes.plist in Resources */ = {isa = PBXBuildFile; fileRef = 243A71AC2A16BA5A00DA3812 /* AppUpdateNotes.plist */; };
+		GLIC0001 /* GorillaAppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = GLIC0002 /* GorillaAppIcon.icon */; };
 		A10013 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20013 /* Preview Assets.xcassets */; };
 		A10014 /* AnimatedBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20014 /* AnimatedBackground.swift */; };
 		A10016 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20016 /* SettingsView.swift */; };
+		AB126FB572884539AB9D5801 /* DestinationVoiceSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB126FB572884539AB9D5811 /* DestinationVoiceSearch.swift */; };
+		AB126FB572884539AB9D5802 /* CantoneseSpeechCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB126FB572884539AB9D5812 /* CantoneseSpeechCapture.swift */; };
+		AB126FB572884539AB9D5803 /* DestinationExtraction.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB126FB572884539AB9D5813 /* DestinationExtraction.swift */; };
+		AB126FB572884539AB9D5804 /* SpeechParticleField.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB126FB572884539AB9D5814 /* SpeechParticleField.swift */; };
+		AB126FB572884539AB9D5805 /* SpeechCaptionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB126FB572884539AB9D5815 /* SpeechCaptionView.swift */; };
 		A10018 /* AnimationClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20019 /* AnimationClock.swift */; };
 		A10019 /* DotMatrixView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20020 /* DotMatrixView.swift */; };
 		A10021 /* AppLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20021 /* AppLanguage.swift */; };
@@ -51,6 +61,8 @@
 		AM10009 /* PredictionTestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AM20009 /* PredictionTestView.swift */; };
 		1C1A73F8438908DDA0027101 /* RouteJunctionTestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C1A73F8438908DDA0027103 /* RouteJunctionTestView.swift */; };
 		1C1A73F8438908DDA0027102 /* RouteJunctionPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C1A73F8438908DDA0027104 /* RouteJunctionPreview.swift */; };
+		1C1A73F8438908DDA0027111 /* RouteGuidance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C1A73F8438908DDA0027113 /* RouteGuidance.swift */; };
+		1C1A73F8438908DDA0027112 /* RouteGuidanceCapsule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C1A73F8438908DDA0027114 /* RouteGuidanceCapsule.swift */; };
 		CDA917100000000000000001 /* DestinationPredictionSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDA917100000000000000002 /* DestinationPredictionSettingsView.swift */; };
 		B10001 /* LocationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20001 /* LocationManager.swift */; };
 		B10002 /* SpeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20002 /* SpeedView.swift */; };
@@ -105,6 +117,19 @@
 		TR10003 /* TripReplayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = TR20003 /* TripReplayView.swift */; };
 		TR10004 /* TripReplayCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = TR20004 /* TripReplayCapture.swift */; };
 		VL10001 /* VLMActionPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = VL20001 /* VLMActionPrompt.swift */; };
+		75636C647ADD584BF7C71647 /* gorilla_launch3.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 3E6C8F72B7B09E9B09336255 /* gorilla_launch3.mp3 */; };
+		E27F263BD8B407E25A813659 /* sfx_enter_stationary_v3.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 420D338C6C7780D1C62936D3 /* sfx_enter_stationary_v3.mp3 */; };
+		611A9517AB9692C207C6D482 /* sfx_enter_driving_v3.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = E800AEE1DD55E71E215C02B5 /* sfx_enter_driving_v3.mp3 */; };
+		859F67523385111362BADE57 /* gorilla_parking_status_v1.caf in Resources */ = {isa = PBXBuildFile; fileRef = 961D9D51AD3248C4CAC1DCD8 /* gorilla_parking_status_v1.caf */; };
+		E2BAF43AB7E74FD202BB9D46 /* gorilla_parking_arrived_v2.caf in Resources */ = {isa = PBXBuildFile; fileRef = 27D75B1AFA768A8BCCC5BF22 /* gorilla_parking_arrived_v2.caf */; };
+		EE1D417FFD583ED3B839F291 /* gorilla_parking_departed_v2.caf in Resources */ = {isa = PBXBuildFile; fileRef = 8A19FC37E6F40D6AD3DC02A1 /* gorilla_parking_departed_v2.caf */; };
+		A8FA9CDB49EAAF4452AE2B1E /* sfx_destination_predict.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 4B2BCDD415CABBF421E89217 /* sfx_destination_predict.mp3 */; };
+		E71C2E4D9842645441670E98 /* gorilla_ai_loading_v2.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 37EE2C3D6B678C9AF4308C6E /* gorilla_ai_loading_v2.mp3 */; };
+		9C3D05EA2DF1915D31B83A42 /* gorilla_ai_done_v2.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 9211E9CEE20A9BF19893144B /* gorilla_ai_done_v2.mp3 */; };
+		492E2B6A9C68F383C1AA17AF /* gorilla_live_activity.caf in Resources */ = {isa = PBXBuildFile; fileRef = 40F2608A2636D6C855835A75 /* gorilla_live_activity.caf */; };
+		A6F99234A021C5DC428AD4A7 /* gorilla_parking_community.caf in Resources */ = {isa = PBXBuildFile; fileRef = 19FE19714D9BD00B0347CD99 /* gorilla_parking_community.caf */; };
+		D759C823B0A7B6E46806BB3E /* sfx_navigation_prefix.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 55279BF32E5D97A387714A4B /* sfx_navigation_prefix.mp3 */; };
+		C0FD269652E518E92D6E83B9 /* sfx_navigation_arrival.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 0E9C26360504059A28AC1A1D /* sfx_navigation_arrival.mp3 */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -122,6 +147,11 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		AB126FB572884539AB9D5811 /* DestinationVoiceSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DestinationVoiceSearch.swift; sourceTree = "<group>"; };
+		AB126FB572884539AB9D5812 /* CantoneseSpeechCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CantoneseSpeechCapture.swift; sourceTree = "<group>"; };
+		AB126FB572884539AB9D5813 /* DestinationExtraction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DestinationExtraction.swift; sourceTree = "<group>"; };
+		AB126FB572884539AB9D5814 /* SpeechParticleField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechParticleField.swift; sourceTree = "<group>"; };
+		AB126FB572884539AB9D5815 /* SpeechCaptionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechCaptionView.swift; sourceTree = "<group>"; };
         APD20001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirportDropOff.swift; sourceTree = "<group>"; };
         APD20002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Views/AirportDropOffGuide.swift; sourceTree = "<group>"; };
         APD20003 = {isa = PBXFileReference; lastKnownFileType = text.json; path = airport_drop_off.json; sourceTree = "<group>"; };
@@ -132,6 +162,9 @@
 		TC20002 = {isa = PBXFileReference; lastKnownFileType = text.json; path = traffic_cameras.json; sourceTree = "<group>"; };
 		LPG20001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LPGStation.swift; sourceTree = "<group>"; };
 		LPG20002 = {isa = PBXFileReference; lastKnownFileType = text.json; path = lpg_stations.json; sourceTree = "<group>"; };
+		AB51C91BE08245AD97B00502 /* mtr_station_names.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = mtr_station_names.json; sourceTree = "<group>"; };
+		AB51C91BE08245AD97B00504 /* hk_road_names.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = hk_road_names.json; sourceTree = "<group>"; };
+		AB51C91BE08245AD97B00506 /* hk_address_names.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = hk_address_names.json; sourceTree = "<group>"; };
 		TC20003 = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = camera_alert.wav; sourceTree = "<group>"; };
 		05B1C5D33018374D00589328 /* GorillaTranslate.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GorillaTranslate.entitlements; sourceTree = "<group>"; };
 		05B1C5D8301837BA00589328 /* ParkingTimerWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ParkingTimerWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -148,6 +181,8 @@
 		A20002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		A20011 /* ColorExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorExtension.swift; sourceTree = "<group>"; };
 		A20012 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		243A71AC2A16BA5A00DA3812 /* AppUpdateNotes.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = AppUpdateNotes.plist; path = Resources/AppUpdateNotes.plist; sourceTree = "<group>"; };
+		GLIC0002 /* GorillaAppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = GorillaAppIcon.icon; sourceTree = "<group>"; };
 		A20013 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		A20014 /* AnimatedBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimatedBackground.swift; sourceTree = "<group>"; };
 		A20016 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -167,6 +202,8 @@
 		AM20009 /* PredictionTestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredictionTestView.swift; sourceTree = "<group>"; };
 		1C1A73F8438908DDA0027103 /* RouteJunctionTestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteJunctionTestView.swift; sourceTree = "<group>"; };
 		1C1A73F8438908DDA0027104 /* RouteJunctionPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteJunctionPreview.swift; sourceTree = "<group>"; };
+		1C1A73F8438908DDA0027113 /* RouteGuidance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteGuidance.swift; sourceTree = "<group>"; };
+		1C1A73F8438908DDA0027114 /* RouteGuidanceCapsule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteGuidanceCapsule.swift; sourceTree = "<group>"; };
 		CDA917100000000000000002 /* DestinationPredictionSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DestinationPredictionSettingsView.swift; sourceTree = "<group>"; };
 		B20001 /* LocationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationManager.swift; sourceTree = "<group>"; };
 		B20002 /* SpeedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeedView.swift; sourceTree = "<group>"; };
@@ -261,6 +298,19 @@
 		TR20003 /* TripReplayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripReplayView.swift; sourceTree = "<group>"; };
 		TR20004 /* TripReplayCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripReplayCapture.swift; sourceTree = "<group>"; };
 		VL20001 /* VLMActionPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VLMActionPrompt.swift; sourceTree = "<group>"; };
+		3E6C8F72B7B09E9B09336255 /* gorilla_launch3.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = gorilla_launch3.mp3; sourceTree = "<group>"; };
+		420D338C6C7780D1C62936D3 /* sfx_enter_stationary_v3.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = sfx_enter_stationary_v3.mp3; sourceTree = "<group>"; };
+		E800AEE1DD55E71E215C02B5 /* sfx_enter_driving_v3.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = sfx_enter_driving_v3.mp3; sourceTree = "<group>"; };
+		961D9D51AD3248C4CAC1DCD8 /* gorilla_parking_status_v1.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = gorilla_parking_status_v1.caf; sourceTree = "<group>"; };
+		27D75B1AFA768A8BCCC5BF22 /* gorilla_parking_arrived_v2.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = gorilla_parking_arrived_v2.caf; sourceTree = "<group>"; };
+		8A19FC37E6F40D6AD3DC02A1 /* gorilla_parking_departed_v2.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = gorilla_parking_departed_v2.caf; sourceTree = "<group>"; };
+		4B2BCDD415CABBF421E89217 /* sfx_destination_predict.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = sfx_destination_predict.mp3; sourceTree = "<group>"; };
+		37EE2C3D6B678C9AF4308C6E /* gorilla_ai_loading_v2.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = gorilla_ai_loading_v2.mp3; sourceTree = "<group>"; };
+		9211E9CEE20A9BF19893144B /* gorilla_ai_done_v2.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = gorilla_ai_done_v2.mp3; sourceTree = "<group>"; };
+		40F2608A2636D6C855835A75 /* gorilla_live_activity.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = gorilla_live_activity.caf; sourceTree = "<group>"; };
+		19FE19714D9BD00B0347CD99 /* gorilla_parking_community.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = gorilla_parking_community.caf; sourceTree = "<group>"; };
+		55279BF32E5D97A387714A4B /* sfx_navigation_prefix.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = sfx_navigation_prefix.mp3; sourceTree = "<group>"; };
+		0E9C26360504059A28AC1A1D /* sfx_navigation_arrival.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = sfx_navigation_arrival.mp3; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -298,6 +348,18 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		AB126FB572884539AB9D5820 /* CuePin Speech */ = {
+			isa = PBXGroup;
+			children = (
+				AB126FB572884539AB9D5812 /* CantoneseSpeechCapture.swift */,
+				AB126FB572884539AB9D5813 /* DestinationExtraction.swift */,
+				AB126FB572884539AB9D5814 /* SpeechParticleField.swift */,
+				AB126FB572884539AB9D5815 /* SpeechCaptionView.swift */,
+			);
+			name = "CuePin Speech";
+			path = TaxiVoice/Sources;
+			sourceTree = SOURCE_ROOT;
+		};
 		05938E103061627200FFA463 /* Recovered References */ = {
 			isa = PBXGroup;
 			children = (
@@ -338,10 +400,13 @@
 				A20002 /* ContentView.swift */,
 				A40003 /* Models */,
 				A40004 /* Views */,
+				AB126FB572884539AB9D5820 /* CuePin Speech */,
 				A40007 /* Extensions */,
 				F3A0B001B2C3D4E5F6071829 /* Resources */,
 				P10003 /* Shaders */,
 				A20012 /* Assets.xcassets */,
+				243A71AC2A16BA5A00DA3812 /* AppUpdateNotes.plist */,
+				GLIC0002 /* GorillaAppIcon.icon */,
 				A40008 /* Preview Content */,
 			);
 			path = GorillaTranslate;
@@ -361,6 +426,7 @@
 				ME20001 /* MeterData.swift */,
 				MC20001 /* MapCameraMotion.swift */,
 				1C1A73F8438908DDA0027104 /* RouteJunctionPreview.swift */,
+				1C1A73F8438908DDA0027113 /* RouteGuidance.swift */,
 				PC022001 /* ParkingCommunity.swift */,
 				ME20002 /* ParkingMeterManager.swift */,
 				A20021 /* AppLanguage.swift */,
@@ -385,6 +451,7 @@
 		A40004 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				AB126FB572884539AB9D5811 /* DestinationVoiceSearch.swift */,
 				TR20003 /* TripReplayView.swift */,
 				TR20004 /* TripReplayCapture.swift */,
 				BACC2002 /* DataToolsView.swift */,
@@ -419,6 +486,7 @@
 				AM20007 /* CapsuleLightEffect.swift */,
 				AM20009 /* PredictionTestView.swift */,
 				1C1A73F8438908DDA0027103 /* RouteJunctionTestView.swift */,
+				1C1A73F8438908DDA0027114 /* RouteGuidanceCapsule.swift */,
 				CDA917100000000000000002 /* DestinationPredictionSettingsView.swift */,
 			);
 			path = Views;
@@ -456,6 +524,9 @@
 			children = (
 				TC20002,
 				LPG20002,
+				AB51C91BE08245AD97B00502,
+				AB51C91BE08245AD97B00504,
+				AB51C91BE08245AD97B00506,
                 APD20003,
 				TC20003,
 				F3A0B002B2C3D4E5F6071829 /* Audio */,
@@ -490,6 +561,19 @@
 				F3A0A010B2C3D4E5F6071829 /* sfx_floor_curve_appear.mp3 */,
 				F3A0A011B2C3D4E5F6071829 /* sfx_floor_curve_locked.mp3 */,
 				F3A0A012B2C3D4E5F6071829 /* sfx_meter_destination.mp3 */,
+				3E6C8F72B7B09E9B09336255 /* gorilla_launch3.mp3 */,
+				420D338C6C7780D1C62936D3 /* sfx_enter_stationary_v3.mp3 */,
+				E800AEE1DD55E71E215C02B5 /* sfx_enter_driving_v3.mp3 */,
+				961D9D51AD3248C4CAC1DCD8 /* gorilla_parking_status_v1.caf */,
+				27D75B1AFA768A8BCCC5BF22 /* gorilla_parking_arrived_v2.caf */,
+				8A19FC37E6F40D6AD3DC02A1 /* gorilla_parking_departed_v2.caf */,
+				4B2BCDD415CABBF421E89217 /* sfx_destination_predict.mp3 */,
+				37EE2C3D6B678C9AF4308C6E /* gorilla_ai_loading_v2.mp3 */,
+				9211E9CEE20A9BF19893144B /* gorilla_ai_done_v2.mp3 */,
+				40F2608A2636D6C855835A75 /* gorilla_live_activity.caf */,
+				19FE19714D9BD00B0347CD99 /* gorilla_parking_community.caf */,
+				55279BF32E5D97A387714A4B /* sfx_navigation_prefix.mp3 */,
+				0E9C26360504059A28AC1A1D /* sfx_navigation_arrival.mp3 */,
 			);
 			path = SFX;
 			sourceTree = "<group>";
@@ -531,6 +615,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = A70001 /* Build configuration list for PBXNativeTarget "GorillaTranslate" */;
 			buildPhases = (
+				243A71AC2A16BA5A00DA3813 /* Check Update Summary */,
 				A60001 /* Sources */,
 				A30001 /* Frameworks */,
 				A60002 /* Resources */,
@@ -619,6 +704,9 @@
 			files = (
 				TC10002,
 				LPG10002,
+				AB51C91BE08245AD97B00501,
+				AB51C91BE08245AD97B00503,
+				AB51C91BE08245AD97B00505,
                 APD10003,
 				TC10003,
 				F11A10000000000000000001 /* PrivacyInfo.xcprivacy in Resources */,
@@ -627,6 +715,8 @@
 				A10023 /* Localizable.strings in Resources */,
 				A10025 /* InfoPlist.strings in Resources */,
 				A10012 /* Assets.xcassets in Resources */,
+				243A71AC2A16BA5A00DA3811 /* AppUpdateNotes.plist in Resources */,
+				GLIC0001 /* GorillaAppIcon.icon in Resources */,
 				A10013 /* Preview Assets.xcassets in Resources */,
 				F3A0C004B2C3D4E5F6071829 /* sfx_acceleration_overlay.mp3 in Resources */,
 				F3A0C009B2C3D4E5F6071829 /* gorilla_launch.mp3 in Resources */,
@@ -640,10 +730,43 @@
 				F3A0C010B2C3D4E5F6071829 /* sfx_floor_curve_appear.mp3 in Resources */,
 				F3A0C011B2C3D4E5F6071829 /* sfx_floor_curve_locked.mp3 in Resources */,
 				F3A0C012B2C3D4E5F6071829 /* sfx_meter_destination.mp3 in Resources */,
+				75636C647ADD584BF7C71647 /* gorilla_launch3.mp3 in Resources */,
+				E27F263BD8B407E25A813659 /* sfx_enter_stationary_v3.mp3 in Resources */,
+				611A9517AB9692C207C6D482 /* sfx_enter_driving_v3.mp3 in Resources */,
+				859F67523385111362BADE57 /* gorilla_parking_status_v1.caf in Resources */,
+				E2BAF43AB7E74FD202BB9D46 /* gorilla_parking_arrived_v2.caf in Resources */,
+				EE1D417FFD583ED3B839F291 /* gorilla_parking_departed_v2.caf in Resources */,
+				A8FA9CDB49EAAF4452AE2B1E /* sfx_destination_predict.mp3 in Resources */,
+				E71C2E4D9842645441670E98 /* gorilla_ai_loading_v2.mp3 in Resources */,
+				9C3D05EA2DF1915D31B83A42 /* gorilla_ai_done_v2.mp3 in Resources */,
+				492E2B6A9C68F383C1AA17AF /* gorilla_live_activity.caf in Resources */,
+				A6F99234A021C5DC428AD4A7 /* gorilla_parking_community.caf in Resources */,
+				D759C823B0A7B6E46806BB3E /* sfx_navigation_prefix.mp3 in Resources */,
+				C0FD269652E518E92D6E83B9 /* sfx_navigation_arrival.mp3 in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		243A71AC2A16BA5A00DA3813 /* Check Update Summary */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/GorillaTranslate/Resources/AppUpdateNotes.plist",
+				"$(SRCROOT)/distribution/CheckUpdateSummary.sh",
+			);
+			name = "Check Update Summary";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$SCRIPT_INPUT_FILE_1\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		05B1C5D4301837BA00589328 /* Sources */ = {
@@ -674,6 +797,11 @@
 				IP10002 /* AppHaptics.swift in Sources */,
 				A10014 /* AnimatedBackground.swift in Sources */,
 				A10016 /* SettingsView.swift in Sources */,
+				AB126FB572884539AB9D5801 /* DestinationVoiceSearch.swift in Sources */,
+				AB126FB572884539AB9D5802 /* CantoneseSpeechCapture.swift in Sources */,
+				AB126FB572884539AB9D5803 /* DestinationExtraction.swift in Sources */,
+				AB126FB572884539AB9D5804 /* SpeechParticleField.swift in Sources */,
+				AB126FB572884539AB9D5805 /* SpeechCaptionView.swift in Sources */,
 				VL10001 /* VLMActionPrompt.swift in Sources */,
 				0B1000010B1000010B100001 /* GorillaOnboardingView.swift in Sources */,
 				0B1000020B1000020B100002 /* GorillaPageView.swift in Sources */,
@@ -727,6 +855,8 @@
 				AM10009 /* PredictionTestView.swift in Sources */,
 				1C1A73F8438908DDA0027101 /* RouteJunctionTestView.swift in Sources */,
 				1C1A73F8438908DDA0027102 /* RouteJunctionPreview.swift in Sources */,
+				1C1A73F8438908DDA0027111 /* RouteGuidance.swift in Sources */,
+				1C1A73F8438908DDA0027112 /* RouteGuidanceCapsule.swift in Sources */,
 				CDA917100000000000000001 /* DestinationPredictionSettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -982,7 +1112,7 @@
 		A90003 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = GorillaAppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = GorillaTranslate/GorillaTranslate.entitlements;
 				PARKING_APNS_ENVIRONMENT = development;
@@ -1002,7 +1132,7 @@
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "This app uses your location to display your current speed.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "This app needs microphone access for voice input.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "This app uses motion history to identify driving and walking journeys, and altitude data to detect parking floor level.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "This app uses speech recognition to convert your voice to text for translation.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Gorilla uses speech recognition to find destinations you say.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO;
 				INFOPLIST_KEY_UIApplicationSupportsDocumentBrowser = YES;
@@ -1031,7 +1161,7 @@
 		A90004 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = GorillaAppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = GorillaTranslate/GorillaTranslate.entitlements;
 				PARKING_APNS_ENVIRONMENT = production;
@@ -1051,7 +1181,7 @@
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "This app uses your location to display your current speed.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "This app needs microphone access for voice input.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "This app uses motion history to identify driving and walking journeys, and altitude data to detect parking floor level.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "This app uses speech recognition to convert your voice to text for translation.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Gorilla uses speech recognition to find destinations you say.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO;
 				INFOPLIST_KEY_UIApplicationSupportsDocumentBrowser = YES;

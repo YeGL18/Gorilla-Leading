@@ -16,13 +16,15 @@ import Foundation
         }
         let name = "\(UUID()).jpg"
         let photoList = try JSONSerialization.data(withJSONObject: [["fileName": name]])
+        let parkingEdits = try JSONEncoder().encode(["spot": "P128", "area": ""])
         let before = GorillaBackup(createdAt: Date(), appVersion: "1", standard: try plist([
             "visit_records": Data("[]".utf8), "parking_photos_list": photoList, "appearanceMode": 2,
             "parallaxMode": "subtle", "speedUnit": "mph", "interactionHapticsEnabled": false,
             "trafficCameraSpeechFormat": "short", "trafficCameraSpeechLanguage": "ja",
             "trip_replays_v1": Data("{\"version\":1,\"trips\":[]}".utf8),
             "tripReplayEnabled": true, "tripReplayRetentionDays": 30
-        ]), shared: try plist(["parkingEntryTime": Date(timeIntervalSince1970: 123)]), photos: [name: Data([1, 2, 3])])
+        ]), shared: try plist(["parkingEntryTime": Date(timeIntervalSince1970: 123),
+                               "parkingRecognitionEdits": parkingEdits]), photos: [name: Data([1, 2, 3])])
         let after = GorillaBackup(createdAt: Date(), appVersion: "2", standard: try plist([
             "saved_destinations": Data("[]".utf8), "appearanceMode": 1
         ]), shared: try plist(["parking_floor_store_v1": Data("[]".utf8)]), photos: [:])
@@ -32,6 +34,7 @@ import Foundation
         let decoded = try GorillaBackup.decode(encoded)
         precondition(decoded.photos == before.photos && decoded.standard == before.standard)
         try transaction.apply(before)
+        precondition(shared.data(forKey: "parkingRecognitionEdits") == parkingEdits)
         standard.set(["zh-Hant"], forKey: "AppleLanguages")
         standard.set("secret", forKey: "unrelatedKey")
         try transaction.restore(after, safety: before)
@@ -41,6 +44,7 @@ import Foundation
         precondition(standard.object(forKey: "trip_replays_v1") == nil)
         precondition(standard.object(forKey: "tripReplayEnabled") == nil)
         precondition(standard.object(forKey: "visit_records") == nil)
+        precondition(shared.object(forKey: "parkingRecognitionEdits") == nil)
         precondition(standard.string(forKey: "unrelatedKey") == "secret")
         precondition(standard.stringArray(forKey: "AppleLanguages") == ["zh-Hant"])
         precondition(!fm.fileExists(atPath: root.appendingPathComponent("parking_photos/\(name)").path))
@@ -68,6 +72,7 @@ import Foundation
         try transaction.recoverIfNeeded()
         precondition(standard.integer(forKey: "appearanceMode") == 2)
         precondition(shared.object(forKey: "parkingEntryTime") as? Date == Date(timeIntervalSince1970: 123))
+        precondition(shared.data(forKey: "parkingRecognitionEdits") == parkingEdits)
         let replayURL = root.appendingPathComponent("replays/history.json")
         let fileTransaction = BackupTransaction(standard: standard, shared: shared, documents: root,
             recoveryURL: root.appendingPathComponent("file-journal"), replayURL: replayURL)

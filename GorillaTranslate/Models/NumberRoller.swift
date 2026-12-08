@@ -26,6 +26,7 @@ final class NumberRoller: ObservableObject {
     private var link: CADisplayLink?
     private var lastTick: TimeInterval = 0
     private var interpolated: Double = 0
+    private var finiteTarget: Double?
 
     func start() {
         guard link == nil else { return }
@@ -43,6 +44,7 @@ final class NumberRoller: ObservableObject {
     func stop() {
         link?.invalidate()
         link = nil
+        finiteTarget = nil
     }
 
     /// 強制重建 display link（回前景用）：app 懸停之後舊 link 可能已經
@@ -58,13 +60,20 @@ final class NumberRoller: ObservableObject {
         display = value
     }
 
+    func roll(to value: Double) {
+        finiteTarget = value
+        start()
+    }
+
     @objc private func tick(_ link: CADisplayLink) {
         let now = link.timestamp
         let dt = lastTick > 0 ? min(max(now - lastTick, 0.001), 0.1) : 1.0 / 120.0
         lastTick = now
 
         let resolved: Double?
-        if let ext = extrapolation {
+        if let finiteTarget {
+            resolved = finiteTarget
+        } else if let ext = extrapolation {
             // 剩餘距離按車速遞減（沿路線行緊，剩餘距離就係以車速減少）
             let elapsed = max(0, Date().timeIntervalSince(ext.at))
             resolved = max(0, ext.base - max(0, ext.speedKmh()) / 3.6 * elapsed)
@@ -78,6 +87,11 @@ final class NumberRoller: ObservableObject {
         // 幀率無關嘅指數平滑：60Hz 同 120Hz 手感一致
         let alpha = 1 - exp(-dt / tau)
         interpolated += (t - interpolated) * alpha
+        if finiteTarget != nil, abs(t - interpolated) < 0.75 {
+            setDisplay(t)
+            stop()
+            return
+        }
         // Consumers only render Int(display). Keep interpolation at display rate,
         // but avoid invalidating SwiftUI when the visible digit has not changed.
         if Int(interpolated) != Int(display) {

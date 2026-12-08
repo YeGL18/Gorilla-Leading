@@ -4,7 +4,7 @@
 "NSLocationWhenInUseUsageDescription" = "現在の速度を表示するために位置情報を使用します。";
 "NSMicrophoneUsageDescription" = "音声入力のためにマイクを使用します。";
 "NSMotionUsageDescription" = "移動履歴から運転と歩行を識別し、高度データから駐車した階を検知します。";
-"NSSpeechRecognitionUsageDescription" = "音声を翻訳用の文字に変換するために音声認識を使用します。";
+"NSSpeechRecognitionUsageDescription" = "Gorilla は音声認識を使用して、話した目的地を検索します。";
 
 /* Additional interface translations, generated and checked locally. */
 "NSLocalNetworkUsageDescription" = "同じローカルネットワーク上の Windows PC に接続して、Assetto Corsa のゲームテレメトリを受信してください。";

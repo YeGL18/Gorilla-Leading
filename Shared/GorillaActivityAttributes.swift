@@ -115,6 +115,33 @@ enum GorillaActivityState: String, Codable, Hashable {
 
 // MARK: - Activity Attributes
 
+enum GorillaLockScreenStyle: String, CaseIterable {
+    case transparent
+    case blackFade
+    case glow
+    case solid
+
+    static let preferenceKey = "gorillaLiveActivityLockScreenStyle"
+    static let defaultStyle: Self = .blackFade
+
+    static func resolve(_ rawValue: String?) -> Self {
+        rawValue.flatMap(Self.init(rawValue:)) ?? defaultStyle
+    }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .transparent: "Live Activity Style Transparent"
+        case .blackFade: "Live Activity Style Black Fade"
+        case .glow: "Live Activity Style Glow"
+        case .solid: "Live Activity Style Solid"
+        }
+    }
+
+    var backgroundTint: Color {
+        self == .solid ? Color(red: 0.045, green: 0.047, blue: 0.055) : .clear
+    }
+}
+
 struct GorillaActivityAttributes: ActivityAttributes {
     /// Dynamic content that updates over the activity's lifetime.
     public struct ContentState: Codable, Hashable {
@@ -143,6 +170,9 @@ struct GorillaActivityAttributes: ActivityAttributes {
         var distanceText: String?     // 46.1 km
         /// The host app's selected language; optional for activities created by older builds.
         var languageCode: String? = nil
+        /// Missing or unrecognized values use the default Lock Screen style.
+        var lockScreenStyleRaw: String? = nil
+        var lockScreenStyle: GorillaLockScreenStyle { .resolve(lockScreenStyleRaw) }
         /// Foreground-refresh nonce: guarantees the update payload differs from
         /// the archived render so the system re-renders with the latest widget
         /// binary (otherwise iOS can keep showing a stale render forever).

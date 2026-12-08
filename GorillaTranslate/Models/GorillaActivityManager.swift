@@ -27,6 +27,9 @@ final class GorillaActivityManager {
         guard !isRestoring, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         var content = newState.stablePresentation
         content.languageCode = LanguageManager.languageCode
+        content.lockScreenStyleRaw = GorillaLockScreenStyle.resolve(
+            UserDefaults.standard.string(forKey: GorillaLockScreenStyle.preferenceKey)
+        ).rawValue
         content.renderNonce = forceRefresh
             ? Int(Date().timeIntervalSince1970 * 1_000)
             : desiredContent?.renderNonce
@@ -100,7 +103,7 @@ final class GorillaActivityManager {
                         GorillaActivityLocalization.string("Gorilla 泊車記憶", languageCode: content.languageCode)),
                     body: LocalizedStringResource(stringLiteral:
                         content.state.localizedLabel(languageCode: content.languageCode)),
-                    sound: .default
+                    sound: .named(SFXPreferences.liveActivityFile)
                 )
                 await activity.update(payload, alertConfiguration: alert)
             } else {

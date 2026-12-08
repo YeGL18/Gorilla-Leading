@@ -11,8 +11,6 @@ end
 content = File.read("#{repo}/GorillaTranslate/ContentView.swift")
 camera = section(content, 'struct CameraPreviewView:', '// MARK: - Camera Photo Item')
 button = section(content, '    private var cameraButton:', '    // MARK: - GPS Status Badge')
-activity = File.read("#{repo}/ParkingTimerWidget/GorillaLiveActivity.swift")
-row = section(activity, 'struct GorillaInfoRow:', '// MARK: - Preview')
 fixture = <<~SWIFT
   import SwiftUI
   import UIKit
@@ -20,7 +18,6 @@ fixture = <<~SWIFT
   import CoreImage
   extension Notification.Name { static let captureParkingPhoto = Notification.Name("cameraPauseCheck") }
   #{camera}
-  #{row}
   final class PhotoStorage { static let maxPhotos = 4; var photos: [Int] = [] }
   struct Fixture: View {
     @State private var active = true
@@ -68,7 +65,9 @@ project = Xcodeproj::Project.new("#{root}/CameraPauseChecks.xcodeproj")
 app = project.new_target(:application, 'CameraPauseChecks', :ios, '26.0')
 tests = project.new_target(:ui_test_bundle, 'CameraPauseUITests', :ios, '26.0')
 app.source_build_phase.add_file_reference(project.main_group.new_file("#{root}/Fixture.swift"))
-app.source_build_phase.add_file_reference(project.main_group.new_file("#{repo}/Shared/GorillaActivityAttributes.swift"))
+%w[GorillaActivityAttributes.swift GorillaLockScreenView.swift SpeedUnit.swift].each do |source|
+  app.source_build_phase.add_file_reference(project.main_group.new_file("#{repo}/Shared/#{source}"))
+end
 %w[Models/AnimationClock.swift Extensions/ColorExtension.swift].each do |source|
   app.source_build_phase.add_file_reference(project.main_group.new_file("#{repo}/GorillaTranslate/#{source}"))
 end

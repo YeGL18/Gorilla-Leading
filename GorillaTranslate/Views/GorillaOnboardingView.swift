@@ -531,6 +531,9 @@ struct AboutGorillaLeadingView: View {
     @EnvironmentObject private var locationManager: LocationManager
     @AppStorage("parkingTimerColorHex") private var parkingTimerColorHex = "46ADB8"
     @State private var showTour = false
+    #if DEBUG || GORILLA_INTERNAL_TESTING
+    @State private var showInternalTools = false
+    #endif
 
     private var versionText: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
@@ -558,6 +561,13 @@ struct AboutGorillaLeadingView: View {
                     Text(versionText)
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.tertiary)
+                        .accessibilityIdentifier("gorillaAboutVersion")
+                    #if DEBUG || GORILLA_INTERNAL_TESTING
+                        .padding(.vertical, 12)
+                        .contentShape(Rectangle())
+                        .onLongPressGesture(minimumDuration: 1) { showInternalTools = true }
+                        .accessibilityAction(named: Text("測試")) { showInternalTools = true }
+                    #endif
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 18)
@@ -597,6 +607,9 @@ struct AboutGorillaLeadingView: View {
         }
         .navigationTitle("關於 Gorilla Leading")
         .navigationBarTitleDisplayMode(.inline)
+        #if DEBUG || GORILLA_INTERNAL_TESTING
+        .navigationDestination(isPresented: $showInternalTools) { ParkingFloorTestView() }
+        #endif
         .fullScreenCover(isPresented: $showTour) {
             GorillaOnboardingView(isReplay: true) {
                 showTour = false

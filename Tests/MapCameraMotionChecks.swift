@@ -11,9 +11,9 @@ struct MapCameraMotionChecks {
             checks += 1
         }
         let origin = CLLocationCoordinate2D(latitude: 22.3193, longitude: 114.1694)
-        check(MapCameraMotion.drivingDistance == 1800, "Normal driving camera distance is 1800m")
-        check(MapCameraMotion.drivingDistance(landscape: false) == 1800, "Portrait retains its driving camera distance")
-        check(MapCameraMotion.drivingDistance(landscape: true) == 1620, "Landscape driving sits ten percent closer")
+        check(MapCameraMotion.drivingDistance == 1_500, "Normal driving camera distance is 1,500m")
+        check(MapCameraMotion.drivingDistance(landscape: false) == 1_500, "Portrait uses the closer driving view")
+        check(MapCameraMotion.drivingDistance(landscape: true) == 1_350, "Landscape driving sits ten percent closer")
         check(MapCameraMotion.trackingPointDownshift == 20, "Tracking point is shifted down 20pt")
         check(MapCameraMotion.meterOverviewDuration == 2.4, "Meter overview takes 2.4 seconds")
         let routeFrame = CGRect(x: 20, y: 100, width: 360, height: 650)
